@@ -2,7 +2,7 @@
 # shim pxemu que le pone carcasa web. Umbrel no permite `build:` en los compose: la imagen
 # tiene que venir hecha y multi-arch. El Rust de `extmod/foundation-rust` compila contra el
 # host, asi que cada arquitectura se construye en su runner nativo (ver images.yml).
-ARG PASSPORT_TAG=v2.3.11
+ARG PASSPORT_TAG=v2.4.0
 
 FROM python:3.11-slim-bookworm AS builder
 ARG PASSPORT_TAG
