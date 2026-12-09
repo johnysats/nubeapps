@@ -1,7 +1,7 @@
 # Firmware de SeedSigner (upstream, sin parches) + el shim ssemu que reemplaza el
 # hardware. Umbrel no permite `build:` en los compose: la imagen tiene que venir hecha
 # y multi-arch. Aca no se compila nada nativo, asi que alcanza con buildx normal.
-ARG SEEDSIGNER_TAG=0.8.7
+ARG SEEDSIGNER_TAG=0.8.8
 
 FROM python:3.11-slim-bookworm AS builder
 ARG SEEDSIGNER_TAG
