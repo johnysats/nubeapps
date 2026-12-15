@@ -635,11 +635,18 @@ app, el `ARG` del Dockerfile y las imágenes de GHCR que se tagean con esa versi
 1. `.github/workflows/upstream-check.yml` (cron diario) recorre **todas** las entradas de
    `versions.yml`, compara contra el último tag upstream que pasa el filtro y, si hay novedad,
    abre un PR que bumpea `versions.yml`, el `ARG` del Dockerfile y el `version:` del manifest.
+   Es **un solo PR** sobre la rama fija `upstream-bump`, que se reescribe cada día con todo lo
+   pendiente. Si los bumps se hacen a mano en `main`, ese PR queda viejo (y hasta puede volver
+   atrás lo ya hecho): se cierra y se borra la rama; el chequeo la recrea cuando haya novedad.
 2. Al mergear, `images.yml` reconstruye las imágenes y el job `pin` recorre otra vez
    `versions.yml` para escribir el digest del índice multi-arch en los `docker-compose.yml`
    (el sed toca `nubeapps-*`, así `ccq1-web` queda igual en las dos apps que lo usan).
 3. Queda manual a propósito: changelog upstream, `releaseNotes` (EN/ES) y probar el simulador.
    umbrelOS ofrece la actualización cuando cambia `version:` del manifest.
+   **El smoke solo vale si el build anduvo**: corre contra `<img>:test`, así que con un build
+   fallido prueba la imagen del build anterior y da verde. Chequear el exit de `docker build`
+   (`if docker build ...; then echo BUILD_OK`), nunca el de un `| tail`. Al terminar, borrar las
+   `:test` y `docker builder prune -af`: la caché de build llegó a 93 GB en un ciclo de bumps.
 
 Bump a mano: editar `versions.yml` y pushear a `main` (o `workflow_dispatch`).
 
@@ -738,6 +745,10 @@ curl -XPOST localhost:6080/api/button -d key=ENTER      # ENTER / PAGE / PAGE_PR
 curl -XPOST localhost:6080/api/camera -d file=seed.txt  # a qué archivo apunta la cámara
 curl -s localhost:6080/frame.png -o /tmp/shot.png       # la pantalla, para inspeccionarla
 ```
+
+En un bump de Jade el PR solo cambia `JADE_VERSION`: el default de `JADE_BUILDER` del
+Dockerfile queda con la toolchain vieja. El CI no lo usa (saca el digest del tag), pero un build
+local sí, así que hay que actualizarlo a mano con el `FROM` del `Dockerfile.qemu` del tag nuevo.
 
 Para el simulador de Jade hay que tener en cuenta que el firmware tarda ~50 min en compilar
 (1351 objetos) y que el stage que lo compila es amd64: en un server arm64 hay que registrar
