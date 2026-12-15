@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-donate
 category: Bitcoin
 name: Donar a NubeApps
-version: "1.5.2"
+version: "1.5.3"
 tagline: Support the developer of this app store / Apoya al desarrollador de esta tienda
 description: >-
   Mantengo NubeApps yo solo y el store es gratis. Esta app es una pagina con el boton de
@@ -31,7 +31,18 @@ description: >-
   an invoice. Blink's widget is served from this app itself, with three changes from the
   original: no font loaded from Google, no icons fetched from GitHub, and no parameter
   sending your Umbrel's address when you click the logo.
-releaseNotes: ""
+releaseNotes: >-
+  Blink donate widget updated to 1.5.3: when the recipient wallet is in USD, the invoice now
+  quotes the exact sat amount you chose. Same page, same privacy patches (no fonts, images or
+  tracking loaded from outside).
+
+
+  --- En espanol ---
+
+
+  Widget de donacion de Blink actualizado a 1.5.3: cuando la billetera que recibe esta en
+  dolares, la factura ahora cotiza exactamente los sats que elegiste. Misma pagina y mismos
+  parches de privacidad (nada de fuentes, imagenes ni rastreo cargados desde afuera).
 
 developer: johnysats / NubeApps
 website: https://github.com/johnysats/nubeapps

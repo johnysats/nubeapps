@@ -114,9 +114,9 @@ firmwares:
     # antes de aplicarlo, asi que si el widget movio esas lineas, el build falla y avisa.
     repo: blinkbitcoin/donation-button.blink.sv
     auto_bump: false
-    tag: b4a03fcedde903705a2fc2127849c7991adf81fe
+    tag: 5b4a7919ee6e5d65c23da4645e21415071d7b0de
     version_from: tag
-    version: "1.5.2"
+    version: "1.5.3"
     app: nubeapps-donate
     dockerfile: images/donate/Dockerfile
     build_arg: DONATE_JS_COMMIT

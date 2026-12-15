@@ -3,7 +3,7 @@
 # pero nunca la etiqueta), asi que en vez de pinnear un tag como el resto de las apps se
 # pinnea el commit que toco el archivo por ultima vez. No hay firma PGP que verificar:
 # upstream no publica ninguna.
-ARG DONATE_JS_COMMIT=b4a03fcedde903705a2fc2127849c7991adf81fe
+ARG DONATE_JS_COMMIT=5b4a7919ee6e5d65c23da4645e21415071d7b0de
 
 FROM --platform=$BUILDPLATFORM alpine:3.22 AS fetch
 ARG DONATE_JS_COMMIT
