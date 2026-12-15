@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-jadeplus
 category: Bitcoin
 name: Jade Plus Simulator
-version: "1.0.41-5"
+version: "1.0.42"
 tagline: Blockstream Jade firmware in your browser, no device / El firmware de Blockstream Jade en tu navegador, sin dispositivo
 description: >-
   WARNING: this is a simulator for learning and testing. It is not a secure wallet, it does not
@@ -51,34 +51,22 @@ description: >-
   La flash emulada se guarda en los datos de la app, asi que el PIN, la seed cifrada y la
   configuracion sobreviven a un reinicio, igual que en el dispositivo real.
 releaseNotes: >-
-  Follow-up to the previous update: if an app still opened another NubeApps simulator's
-  screen after updating, it was your browser showing a copy it had saved while the bug was
-  active. The simulator page is now sent with an explicit "check with the server first"
-  header, so the browser can no longer keep a stale page like that.
-
-
-  If you still see the wrong device, open that app and force a reload once: Ctrl+Shift+R
-  (Cmd+Shift+R on Mac).
-
-
-  No firmware change: same simulator, same controls, same data.
+  Firmware update to Jade 1.0.42, which upstream flags as an important security release.
+  Highlights: recover a wallet by entering BIP39 word indices; clearer warnings and explicit
+  approval for unverified inputs when signing; warnings for unusual derivation paths in
+  descriptors; message signing limited to 4 KB with unprintable characters shown as '?';
+  smoother text scrolling and lower memory use.
 
 
   --- En espanol ---
 
 
-  Complemento de la actualizacion anterior: si despues de actualizar una app seguia abriendo
-  la pantalla de otro simulador de NubeApps, era tu navegador mostrando una copia que habia
-  guardado mientras estaba el bug. La pagina del simulador ahora sale con un encabezado que le
-  pide al navegador consultar siempre al servidor, asi ya no puede quedarse con una pagina
-  vieja de esa forma.
-
-
-  Si todavia ves el dispositivo equivocado, abri esa app y forza la recarga una vez:
-  Ctrl+Shift+R (Cmd+Shift+R en Mac).
-
-
-  Sin cambios de firmware: mismo simulador, mismos controles, mismos datos.
+  Actualizacion del firmware a Jade 1.0.42, que upstream marca como una actualizacion de
+  seguridad importante. Lo principal: recuperar una billetera ingresando los indices de las
+  palabras BIP39; avisos mas claros y aprobacion explicita de entradas no verificadas al firmar;
+  avisos ante rutas de derivacion inusuales en descriptores; la firma de mensajes queda limitada
+  a 4 KB y los caracteres no imprimibles se muestran como '?'; texto que se desplaza mas suave y
+  menos uso de memoria.
 developer: Blockstream (firmware) / NubeApps (paquete)
 website: https://blockstream.com/jade/
 dependencies: []

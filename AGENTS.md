@@ -741,7 +741,10 @@ curl -s localhost:6080/frame.png -o /tmp/shot.png       # la pantalla, para insp
 
 Para el simulador de Jade hay que tener en cuenta que el firmware tarda ~50 min en compilar
 (1351 objetos) y que el stage que lo compila es amd64: en un server arm64 hay que registrar
-binfmt (`docker run --privileged --rm tonistiigi/binfmt --install amd64`). Para iterar sobre
+binfmt (`docker run --privileged --rm tonistiigi/binfmt --install amd64`). Tiene que ser el
+qemu de tonistiigi: con el `qemu-user` de la distro (`/usr/libexec/qemu-binfmt/x86_64-binfmt-P`)
+la toolchain de 1.0.42 segfaultea en el primer `grep` del `switch_to.sh` (`QEMU internal SIGSEGV`).
+Si ya estaba registrado, primero `--uninstall qemu-x86_64`. Para iterar sobre
 `jxemu` sin recompilarlo, conviene guardar el `flash_image.bin` de un build anterior y armar
 un Dockerfile que empiece en el `FROM python` y lo copie del contexto:
 
