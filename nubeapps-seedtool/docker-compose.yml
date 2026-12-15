@@ -10,7 +10,7 @@ services:
   # Un unico servicio: nginx sirviendo el index.html firmado del release de upstream.
   # La app no guarda nada, asi que no hay bind mounts ni usuario 1000:1000 que respetar.
   web:
-    image: ghcr.io/johnysats/seedtool:2.4.0@sha256:92865856867c43d4f7780d236dcdea57ace20b03453e83226349e935d32b4551
+    image: ghcr.io/johnysats/seedtool:2.4.1@sha256:bebfc5c0887aeea87d899fcfbfc3fe074d66ce62f239259d25254e928cf807c7
     restart: on-failure
     read_only: true
     tmpfs:

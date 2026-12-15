@@ -10,7 +10,7 @@ services:
   # Router: / -> carcasa web del simulador, /files -> explorador de la MicroSD.
   # Misma imagen que nubeapps-ccq1: su nginx ya rutea a sim:6080 y files:80.
   web:
-    image: ghcr.io/johnysats/ccq1-web:6.6.1QX@sha256:4f2ccc80ca9b0758d861fc168faf90a6c942a6eb101c7102dfa2aa922376ba4b
+    image: ghcr.io/johnysats/ccq1-web:6.6.2QX@sha256:43c9b8d963809415129a5dfcf0034047fec54f5de95d24a6f4da3137232d91e2
     restart: on-failure
     environment:
       # Nombres completos de contenedor, no los cortos del compose: todas las apps de
@@ -23,7 +23,7 @@ services:
       - files
 
   sim:
-    image: ghcr.io/johnysats/kern-sim:0.0.20@sha256:7bf2c59dbe7664f274d97798eb9d90054fc8a92e8b6a6b4f799814d56be09c0e
+    image: ghcr.io/johnysats/kern-sim:0.0.23@sha256:e6dbabf03baf0d7fce146c2afacabe935ea1f9ed692f2a6b0a6e497bffea8f2b
     user: "1000:1000"
     init: true
     restart: on-failure
