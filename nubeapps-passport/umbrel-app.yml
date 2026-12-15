@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-passport
 category: Bitcoin
 name: Passport 2 Simulator
-version: "2.3.11-5"
+version: "2.4.0"
 tagline: Passport 2 firmware in your browser, no hardware wallet / El firmware de Passport 2 en tu navegador, sin billetera física
 description: >-
   WARNING: this is a simulator for learning and testing. It is not a secure wallet, it does not
@@ -59,34 +59,43 @@ description: >-
     para un PSBT). Import Seed > Save Seed > SeedQR lee una seed asi, y un PSBT firmado
     escaneado muestra el resultado en pantalla, guardado en la tarjeta con la tecla izquierda (x)
 releaseNotes: >-
-  Follow-up to the previous update: if an app still opened another NubeApps simulator's
-  screen after updating, it was your browser showing a copy it had saved while the bug was
-  active. The simulator page is now sent with an explicit "check with the server first"
-  header, so the browser can no longer keep a stale page like that.
+  Firmware update to 2.4.0, a large release with security fixes:
 
 
-  If you still see the wrong device, open that app and force a reload once: Ctrl+Shift+R
-  (Cmd+Shift+R on Mac).
+  - Miniscript support: register Native SegWit wallet policies (including Liana single-key,
+    multisig and inheritance wallets), review each spending path in plain language and sign.
 
+  - BIP-322 message signing for Taproot addresses, and message signing via microSD.
 
-  No firmware change: same simulator, same controls, same data.
+  - Connection flows for Unchained, the Blockstream app, Coconut Wallet and Bitcoin Safe.
+
+  - Safer transaction review: you must scroll to the end before signing, OP_RETURN amounts and
+    timelocks are shown, and change outputs are verified as yours before the review.
+
+  - Fix for "Unable to decode PSBT" when spending from more than one address type, plus a long
+    list of hardening fixes, many reported by independent security researchers.
 
 
   --- En espanol ---
 
 
-  Complemento de la actualizacion anterior: si despues de actualizar una app seguia abriendo
-  la pantalla de otro simulador de NubeApps, era tu navegador mostrando una copia que habia
-  guardado mientras estaba el bug. La pagina del simulador ahora sale con un encabezado que le
-  pide al navegador consultar siempre al servidor, asi ya no puede quedarse con una pagina
-  vieja de esa forma.
+  Actualizacion de firmware a 2.4.0, una version grande con arreglos de seguridad:
 
 
-  Si todavia ves el dispositivo equivocado, abri esa app y forza la recarga una vez:
-  Ctrl+Shift+R (Cmd+Shift+R en Mac).
+  - Soporte de Miniscript: registrar politicas de billetera Native SegWit (incluidas las de
+    Liana: una clave, multifirma y herencia), revisar cada camino de gasto en lenguaje claro y
+    firmar.
 
+  - Firma de mensajes BIP-322 para direcciones Taproot, y firma de mensajes por microSD.
 
-  Sin cambios de firmware: mismo simulador, mismos controles, mismos datos.
+  - Flujos de conexion para Unchained, la app de Blockstream, Coconut Wallet y Bitcoin Safe.
+
+  - Revision de transacciones mas segura: hay que bajar hasta el final antes de firmar, se
+    muestran los montos OP_RETURN y los timelocks, y el cambio se verifica como propio antes
+    de la revision.
+
+  - Arreglo de "Unable to decode PSBT" al gastar desde mas de un tipo de direccion, y una larga
+    lista de refuerzos, muchos reportados por investigadores de seguridad independientes.
 developer: Foundation Devices (firmware) / NubeApps (paquete)
 website: https://foundationdevices.com
 dependencies: []
