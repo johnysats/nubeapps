@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-passport
 category: Bitcoin
 name: Passport 2 Simulator
-version: "2.3.11-5"
+version: "2.4.0"
 tagline: Passport 2 firmware in your browser, no hardware wallet / El firmware de Passport 2 en tu navegador, sin billetera física
 description: >-
   WARNING: this is a simulator for learning and testing. It is not a secure wallet, it does not

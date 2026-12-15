@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-seedsigner
 category: Bitcoin
 name: SeedSigner Simulator
-version: "0.8.7-5"
+version: "0.8.8"
 tagline: SeedSigner firmware in your browser, no Raspberry Pi / El firmware de SeedSigner en tu navegador, sin Raspberry Pi
 description: >-
   WARNING: this is a simulator for learning and testing. It is not a secure wallet, it does not
