@@ -46,3 +46,12 @@ if patched == source:
     sys.exit("ksemu: el parche 'mod simulator' no encontro lo que esperaba.")
 open(path, "w").write(patched)
 PY
+
+# 4. El largo guardado de un dato no cuenta el '\0' final. Desde 4.0.x el firmware relee y
+# verifica cada guardado de la configuracion (VerifyDeviceSettingsWrite): escribe el JSON con
+# su '\0' y anota `size` sin el, pero StorageGetDataSize del simulador devuelve el largo del
+# archivo, que si lo incluye. La verificacion falla, el checkpoint del alta no se guarda y el
+# dispositivo vuelve a la bienvenida sin la billetera.
+STORAGE="$SRC/ui_simulator/simulator_storage.c"
+grep -q '^    \*(uint32_t \*)buffer = readBytes;$' "$STORAGE" || fallar "StorageGetDataSize"
+sed -i 's|^    \*(uint32_t \*)buffer = readBytes;$|    *(uint32_t *)buffer = (readBytes > 0 \&\& tmpBuff[readBytes - 1] == 0) ? readBytes - 1 : readBytes; // ksemu|' "$STORAGE"

@@ -2,7 +2,7 @@
 # Umbrel no permite `build:` en los compose: la imagen tiene que venir hecha y multi-arch.
 # El Rust de `rust/` compila contra el host, asi que se construye nativo en cada
 # arquitectura y el indice se arma despues (igual que kern y passport).
-ARG KEYSTONE_TAG=3.1.0
+ARG KEYSTONE_TAG=4.0.2
 
 FROM debian:bookworm-slim AS builder
 ARG KEYSTONE_TAG
@@ -44,10 +44,6 @@ RUN mkdir -p build && cd build \
     && make -j"$(nproc)" \
     && strip simulator
 
-# Las plantillas de las pantallas de transaccion, que upstream no incluye armadas.
-COPY extraer-layouts.py /extraer-layouts.py
-RUN python3 /extraer-layouts.py /src /layouts
-
 # El encoder de UR que usa ksemu/camera.py; el runtime no trae git para bajarlo el mismo.
 RUN git clone --depth 1 https://github.com/Foundation-Devices/foundation-ur-py.git /ur-py
 
@@ -69,7 +65,6 @@ RUN pip install --no-cache-dir Pillow
 # jade-sim y passport-sim.
 COPY --from=builder /ur-py/ur /usr/local/lib/python3.12/site-packages/ur
 
-COPY --from=builder /layouts /app/layouts
 COPY --from=builder /src/build/simulator /usr/local/bin/keystone3-simulator
 COPY ksemu /app/ksemu
 COPY help /app/help

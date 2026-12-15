@@ -368,7 +368,13 @@ def smoke():
     tap(240, 743)  # Continuar
     wait_stable(timeout=30)
     shot("home")
-    print("ok: la seed se importo (el dispositivo entro al home)")
+    # La pantalla sola no alcanza: en 4.0.2 sin el parche 4 el alta fallaba al guardar y el
+    # firmware volvia a la bienvenida, que tambien es una pantalla quieta. La prueba es que
+    # el secreto de la cuenta haya quedado escrito en la flash simulada.
+    stored = subprocess.run(
+        ["docker", "exec", CONTAINER, "test", "-s", "/data/assets/user1_secret.json"]
+    ).returncode == 0
+    check(stored, "la seed se importo y quedo guardada (user1_secret.json no esta vacio)")
 
     # 7. Escanear el PSBT por la camara virtual.
     put_file(PSBT_NAME, make_psbt())
@@ -377,8 +383,8 @@ def smoke():
     tap(240, 733, wait=3)  # ESCANEAR
     shot("confirmar")
 
-    # La pantalla de firmar se arma con las plantillas JSON que instala el arranque: sin
-    # ellas el titulo y el boton se ven igual, pero donde va el monto queda un hueco negro.
+    # La pantalla de firmar se arma con plantillas JSON (embebidas en el firmware desde 4.0.x):
+    # sin ellas el titulo y el boton se ven igual, pero donde va el monto queda un hueco negro.
     amount = frame().convert("L").crop((50, 410, 440, 540)).getextrema()
     check(amount[1] > 150, "la pantalla de la transaccion muestra el monto")
 

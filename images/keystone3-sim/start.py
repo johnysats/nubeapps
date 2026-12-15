@@ -66,7 +66,6 @@ def start_xvfb():
 
 def main():
     seed_help()
-    device.install_layouts()
     start_xvfb()
     camera.start()
     device.start()

@@ -503,14 +503,19 @@ coreano): es la única app del store cuya UI se lee en español sin capa nuestra
 
 Decisiones que no son obvias:
 
-- **Sin las plantillas JSON, la pantalla de firmar sale vacía.** Cada pantalla de transacción
-  se arma desde un JSON que el firmware lleva embebido como string, pero el simulador lee de
-  un archivo (`C:/assets/page_btc.json`) que **upstream no incluye en el repo**: su doc te
-  manda a extraerlo a mano. Sin él se ven el título y el botón de firmar, y un hueco negro
-  donde iban el monto, el destino y la comisión. `extraer-layouts.py` saca las dos ramas del
-  mismo `#ifndef COMPILE_SIMULATOR` -el string embebido y el nombre del archivo- y escribe
-  una con el nombre de la otra, así que sigue a upstream sola en cada bump. `start.py` las
-  copia a `assets/` en cada arranque, pisando: son de la imagen, no del usuario.
+- **Las plantillas JSON de las pantallas de transacción ya vienen embebidas** (desde 4.0.x):
+  hasta 3.x el simulador las leía de `C:/assets/page_btc.json`, que upstream no incluía, y un
+  `extraer-layouts.py` nuestro las sacaba del `#ifndef COMPILE_SIMULATOR` (sin eso la pantalla
+  de firmar salía vacía). Ahora `ParseTransactionTemplate()` solo abre un archivo si el config
+  no empieza con `{`, y el de btc_only es el string embebido. Si un bump vuelve a mostrar un
+  hueco negro donde van monto, destino y comisión, mirar ahí primero.
+- **En 4.0.x el simulador de upstream no completa el alta** sin el parche 4 de
+  `patches/aplicar.sh`: el firmware ahora verifica cada guardado de la configuración y el
+  `StorageGetDataSize` simulado cuenta el `\0` final que el firmware no cuenta. El síntoma es
+  engañoso: después de confirmar el backup aparece una pantalla quieta (la bienvenida, con la
+  versión) y la billetera no quedó guardada. Por eso el smoke chequea `user1_secret.json`.
+  La salida del firmware no llega a `docker logs` (stdout bufferado): para verla, montar un
+  wrapper con `stdbuf -oL` en `/usr/local/bin/keystone3-simulator`.
 - **`SDL_Init()` segfaultea si `sim_qr_reader` está linkeado**: ese crate arrastra una copia
   estática de libdbus dentro de `librust_c.a` (240 símbolos `dbus_*`) que choca con la
   `libdbus-1.so` que usa SDL2, y el crash es en el primer `SDL_Init`, antes de dibujar nada.

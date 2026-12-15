@@ -1,7 +1,8 @@
 # Parches al simulador de upstream
 
-Tres cambios, y los tres son la misma decision: **la camara del simulador tiene que ser un
-archivo, no la pantalla del escritorio**.
+Los tres primeros cambios son la misma decision: **la camara del simulador tiene que ser un
+archivo, no la pantalla del escritorio**. El cuarto arregla un bug del almacenamiento simulado
+(ver al final).
 
 Upstream compila el simulador con dos caminos para la camara (`ui_simulator/simulator_model.c`):
 
@@ -28,6 +29,18 @@ son opcionales aunque el codigo C ya no lo llame:
 De paso, sin ese crate el binario tampoco necesita `-lxcb` (que hay que agregar a mano, porque
 `CMAKE_EXE_LINKER_FLAGS` pone la libreria antes de los objetos y el linker la descarta).
 
-Van como `sed` y no como `.patch`: son tres lineas sobre archivos que upstream toca seguido y
+## 4. El largo guardado no cuenta el `\0` final
+
+Desde 4.0.x el firmware **relee y verifica** cada guardado de la configuracion
+(`VerifyDeviceSettingsWrite` en `src/device_settings.c`): escribe el JSON con su `\0` final
+(`size + 1` bytes) y anota `size` aparte. El simulador no guarda ese largo: lo deduce del
+archivo en `StorageGetDataSize` (`ui_simulator/simulator_storage.c`), y el archivo **si** tiene
+el `\0`. Sale `263 != 262`, falla el `SaveSetupCheckpoint` del alta (`save setup recovery
+checkpoint err` en la salida del firmware), la billetera no se escribe -`user1_secret.json`
+queda en 0 bytes- y el dispositivo vuelve a la bienvenida. El parche descuenta el `\0` si el
+archivo termina en uno, asi que no toca los datos que se guardan sin terminador. Vale un PR a
+upstream: su simulador no completa el alta en 4.0.x.
+
+Van como `sed` y no como `.patch`: son lineas sueltas sobre archivos que upstream toca seguido y
 un `.patch` fallaria por contexto en cada bump. Cada paso verifica su patron y corta el build
 con un mensaje claro si upstream lo cambio.
