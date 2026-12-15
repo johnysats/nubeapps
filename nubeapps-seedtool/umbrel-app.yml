@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-seedtool
 category: Bitcoin
 name: Bitcoin Seed Tool en Español
-version: "2.4.0"
+version: "2.4.1"
 tagline: Learn how seeds, entropy and derivation work / Aprende como funcionan las seeds, la entropia y la derivacion
 description: >-
   WARNING: this is a learning and verification tool that runs in your browser. It is not a
@@ -89,43 +89,26 @@ description: >-
   - Dos funciones si tocan la red desde tu navegador: los avatares PayNym (con un checkbox
     que hay que marcar) y el resolver DNS de BIP-353. Todo lo demas es local.
 releaseNotes: >-
-  Firmware update to 2.4.0:
+  Upstream update to 2.4.1: mobile layout fixes and one SeedQR button. No changes to how
+  seeds, keys or addresses are generated.
 
 
-  - QR scanning: read SeedQR, Compact SeedQR and seed-words QR codes from an image, animated
-    PSBT QR codes included. The live camera option needs HTTPS, so it does not work at the
-    plain http:// address umbrelOS uses; pick an image instead.
-
-  - Seed XOR split: split a seed into multiple shares that must be combined to recover it.
-
-  - New outputs: Nostr keys, output descriptors, BIP-85 base85 passwords and dice rolls.
-
-  - Printable backup sheets to fill in by hand.
-
-  - Security fixes: several places where the tool could show a wrong seed as valid, or leave
-    seed material on the page after Clear seed.
+  - A single SeedQR button, with a switch between SeedQR and Compact SeedQR that remembers your
+    choice (also for BIP-85 child seeds and Seed XOR shares).
+  - On phones: word boxes, seed cards, dropdowns and text boxes no longer overflow or get cut.
 
 
   --- En espanol ---
 
 
-  Actualizacion de firmware a 2.4.0:
+  Actualizacion a 2.4.1: arreglos de diseno en el celular y un solo boton de SeedQR. No cambia
+  como se generan las seeds, las claves ni las direcciones.
 
 
-  - Escaneo de QR: lee codigos SeedQR, Compact SeedQR y QR de palabras desde una imagen,
-    incluidos los QR animados de PSBT. La camara en vivo necesita HTTPS, asi que no funciona
-    en la direccion http:// que usa umbrelOS: elegi una imagen en su lugar.
-
-  - Seed XOR split: divide una seed en multiples partes que deben combinarse para recuperarla.
-
-  - Nuevas salidas: claves Nostr, descriptores de salida, passwords BIP-85 base85 y tiradas de
-    dados.
-
-  - Hojas de backup imprimibles para completar a mano.
-
-  - Correcciones de seguridad: varios lugares donde la herramienta podia mostrar una seed
-    incorrecta como valida, o dejar material de la seed en la pagina despues de limpiar.
-
+  - Un solo boton SeedQR, con un selector entre SeedQR y Compact SeedQR que recuerda tu
+    eleccion (tambien para seeds hijas BIP-85 y partes de Seed XOR).
+  - En el celular: las casillas de palabras, las tarjetas de seed, los desplegables y los
+    cuadros de texto ya no se desbordan ni se cortan.
 developer: Bitcoin QnA / SuperPhatArrow (herramienta) / NubeApps (paquete)
 website: https://bitcoiner.guide/seed
 dependencies: []

@@ -1,7 +1,7 @@
 # Firmware de SeedSigner (upstream, sin parches) + el shim ssemu que reemplaza el
 # hardware. Umbrel no permite `build:` en los compose: la imagen tiene que venir hecha
 # y multi-arch. Aca no se compila nada nativo, asi que alcanza con buildx normal.
-ARG SEEDSIGNER_TAG=0.8.7
+ARG SEEDSIGNER_TAG=0.8.8
 
 FROM python:3.11-slim-bookworm AS builder
 ARG SEEDSIGNER_TAG
@@ -17,8 +17,11 @@ RUN git clone --depth 1 --branch "${SEEDSIGNER_TAG}" --recurse-submodules --shal
 
 # numpy no esta en requirements.txt pero hardware/camera.py lo necesita:
 # Image.fromarray(frame.astype(...)) solo funciona con arrays de numpy.
+# Desde 0.8.8 requirements.txt va con hashes (--require-hashes implicito): cualquier paquete
+# sin hash en la misma invocacion la hace fallar, asi que los nuestros van en otra.
 RUN python3 -m venv /opt/venv \
-    && /opt/venv/bin/pip install --no-cache-dir -r /app/requirements.txt numpy Babel
+    && /opt/venv/bin/pip install --no-cache-dir -r /app/requirements.txt \
+    && /opt/venv/bin/pip install --no-cache-dir numpy Babel
 
 WORKDIR /app
 # Los .po del submodulo son fuentes: sin compilar a .mo la UI queda toda en ingles.

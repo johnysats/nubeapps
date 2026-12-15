@@ -21,9 +21,9 @@ firmwares:
   ccq1:
     repo: Coldcard/firmware
     tag_filter: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}-v[0-9.]+QX$'
-    tag: 2026-08-31T1604-v6.6.1QX
+    tag: 2026-11-17T1902-v6.6.2QX
     version_from: after-last-v
-    version: "6.6.1QX"
+    version: "6.6.2QX"
     app: nubeapps-ccq1
     dockerfile: images/ccq1-simulator/Dockerfile
     build_arg: FIRMWARE_TAG
@@ -32,9 +32,9 @@ firmwares:
   seedsigner:
     repo: SeedSigner/seedsigner
     tag_filter: '^[0-9]+\.[0-9]+\.[0-9]+$'
-    tag: "0.8.7"
+    tag: "0.8.8"
     version_from: tag
-    version: "0.8.7-3"
+    version: "0.8.8"
     app: nubeapps-seedsigner
     dockerfile: images/seedsigner-sim/Dockerfile
     build_arg: SEEDSIGNER_TAG
@@ -64,9 +64,9 @@ firmwares:
     # manual: el job "kern-smoke" de images.yml recorre el simulador y firma un PSBT.
     repo: odudex/Kern
     tag_filter: '^[0-9]+\.[0-9]+\.[0-9]+$'
-    tag: "0.0.20"
+    tag: "0.0.23"
     version_from: tag
-    version: "0.0.20"
+    version: "0.0.23"
     app: nubeapps-kern
     dockerfile: images/kern-sim/Dockerfile
     build_arg: KERN_TAG
@@ -85,9 +85,9 @@ firmwares:
   seedtool:
     repo: BitcoinQnA/seedtool
     tag_filter: '^[0-9]+\.[0-9]+\.[0-9]+$'
-    tag: "2.4.0"
+    tag: "2.4.1"
     version_from: tag
-    version: "2.4.0"
+    version: "2.4.1"
     app: nubeapps-seedtool
     dockerfile: images/seedtool/Dockerfile
     build_arg: SEEDTOOL_TAG

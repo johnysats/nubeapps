@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-kern
 category: Bitcoin
 name: Kern
-version: "0.0.20"
+version: "0.0.23"
 tagline: The experimental Kern signer in your browser, no ESP32-P4 device / El firmware experimental de Kern en tu navegador, sin dispositivo ESP32-P4
 description: >-
   WARNING: Kern is a research and development project, not a product. Its own author publishes
@@ -76,37 +76,33 @@ description: >-
   viviria en el eFuse del chip aca es una constante fija (asi que las palabras anti-phishing
   tampoco son las que te mostraria un dispositivo de verdad).
 releaseNotes: >-
-  Two upstream firmware updates (0.0.19 and 0.0.20):
+  Three upstream firmware updates (0.0.21 to 0.0.23):
 
 
-  - Descriptor backups encrypted with BIP-138: after loading a descriptor you can save it on
-    flash or SD card under a name, encrypted to the descriptor's own public keys. Only
-    approved backups that pass keyed validation are restored.
-
-  - Animated QR exports stream their frames instead of caching up to 100, so large exports
-    are no longer capped. Non-UR sequences also get playback controls (pause, step, jump)
-    and a frame counter.
-
-  - A keyboard shortcut loads a QR straight into the BIP-39 passphrase and KEF key fields,
-    so a long secret can come from a QR instead of being typed.
+  - Faster everything: BIP-39 seeds derive on the SHA accelerator, and PSBT review, signing and
+    address checks are much quicker (large batch PSBTs no longer freeze the screen).
+  - Fix: a BIP-322 message request could be signed as a transaction without showing the
+    message. Owned outputs are now recognised up to address index 1000.
+  - Self Test in the pre-login settings, and the address beside its QR can be shown in 4 or
+    6 character blocks.
+  - Secure Boot can be enabled from Settings on real hardware. It does nothing in this
+    simulator.
 
 
   --- En espanol ---
 
 
-  Dos actualizaciones de firmware upstream (0.0.19 y 0.0.20):
+  Tres actualizaciones del firmware (0.0.21 a 0.0.23):
 
 
-  - Backups de descriptores cifrados con BIP-138: despues de cargar un descriptor podes
-    guardarlo en flash o MicroSD con un nombre, cifrado con las propias claves publicas del
-    descriptor. Solo se restauran los backups aprobados que pasan la validacion con clave.
-
-  - Las exportaciones en QR animado ahora transmiten los frames en vez de cachear hasta 100,
-    asi que las exportaciones grandes ya no tienen ese limite. Las secuencias no-UR tambien
-    tienen controles de reproduccion (pausa, paso a paso, saltar) y un contador de frames.
-
-  - Un atajo de teclado carga un QR directo en los campos de passphrase BIP-39 y clave KEF,
-    asi un secreto largo puede venir por QR en vez de tipeado.
+  - Todo mas rapido: la seed BIP-39 se deriva en el acelerador SHA, y revisar y firmar PSBTs y
+    chequear direcciones es mucho mas rapido (los PSBT grandes ya no congelan la pantalla).
+  - Correccion: un pedido de mensaje BIP-322 podia firmarse como transaccion sin mostrar el
+    mensaje. Las salidas propias se reconocen hasta el indice de direccion 1000.
+  - Self Test en los ajustes previos al login, y la direccion junto a su QR se puede ver en
+    bloques de 4 o 6 caracteres.
+  - En el dispositivo real se puede activar Secure Boot desde los ajustes. En este simulador
+    no tiene efecto.
 developer: odudex (firmware) / NubeApps (paquete)
 website: https://github.com/odudex/Kern
 dependencies: []

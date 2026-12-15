@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-ccq1
 category: Bitcoin
 name: Coldcard Q1 Simulator
-version: "6.6.1QX-3"
+version: "6.6.2QX"
 tagline: The official Coldcard Q1 simulator in your browser / El simulador oficial de la Coldcard Q1, en tu navegador
 description: >-
   WARNING: this is a simulator for learning and testing. It is not a secure wallet and it does
@@ -74,34 +74,31 @@ description: >-
   Arranca sin seed, con PIN 12-12 (flag -l del simulador). La seed se importa a mano desde el
   menu del dispositivo.
 releaseNotes: >-
-  Follow-up to the previous update: if an app still opened another NubeApps simulator's
-  screen after updating, it was your browser showing a copy it had saved while the bug was
-  active. The simulator page is now sent with an explicit "check with the server first"
-  header, so the browser can no longer keep a stale page like that.
+  Firmware update to Edge 6.6.2QX:
 
 
-  If you still see the wrong device, open that app and force a reload once: Ctrl+Shift+R
-  (Cmd+Shift+R on Mac).
-
-
-  No firmware change: same simulator, same controls, same data.
+  - Codex32 (BIP-93) and Shamir secret sharing: generate or import Codex32 wallets, split the
+    active wallet into 2 to 9 shares with Shamir Split and restore it with Shamir Recover.
+  - PSBTv2 per-input height and time locktimes, and a warning for block-height nLockTime more
+    than ten years ahead.
+  - Warning before installing firmware signed by an external contributor or downgrading.
+  - Many descriptor and Taproot/MuSig fixes: conflicting xpubs and duplicate keys in BIP-388
+    policies are rejected, and segwit v1+ outputs show as bech32m addresses.
 
 
   --- En espanol ---
 
 
-  Complemento de la actualizacion anterior: si despues de actualizar una app seguia abriendo
-  la pantalla de otro simulador de NubeApps, era tu navegador mostrando una copia que habia
-  guardado mientras estaba el bug. La pagina del simulador ahora sale con un encabezado que le
-  pide al navegador consultar siempre al servidor, asi ya no puede quedarse con una pagina
-  vieja de esa forma.
+  Actualizacion del firmware a Edge 6.6.2QX:
 
 
-  Si todavia ves el dispositivo equivocado, abri esa app y forza la recarga una vez:
-  Ctrl+Shift+R (Cmd+Shift+R en Mac).
-
-
-  Sin cambios de firmware: mismo simulador, mismos controles, mismos datos.
+  - Codex32 (BIP-93) y Shamir: generar o importar billeteras Codex32, partir la billetera
+    activa en 2 a 9 partes con Shamir Split y recuperarla con Shamir Recover.
+  - Locktimes por input (altura y tiempo) en PSBTv2, y aviso si un nLockTime por altura queda
+    a mas de diez anos.
+  - Aviso antes de instalar firmware firmado por un colaborador externo o de bajar de version.
+  - Muchas correcciones de descriptores y Taproot/MuSig: se rechazan xpubs en conflicto y claves
+    duplicadas en politicas BIP-388, y las salidas segwit v1+ se muestran como direccion bech32m.
 developer: Coinkite (firmware) / NubeApps (paquete)
 website: https://coldcard.com
 dependencies: []

@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-seedsigner
 category: Bitcoin
 name: SeedSigner Simulator
-version: "0.8.7-5"
+version: "0.8.8"
 tagline: SeedSigner firmware in your browser, no Raspberry Pi / El firmware de SeedSigner en tu navegador, sin Raspberry Pi
 description: >-
   WARNING: this is a simulator for learning and testing. It is not a secure wallet, it does not
@@ -57,34 +57,32 @@ description: >-
   - Firmas: el PSBT firmado sale como QR animado en pantalla y ademas queda como
     <nombre>-signed.psbt para descargarlo desde /files
 releaseNotes: >-
-  Follow-up to the previous update: if an app still opened another NubeApps simulator's
-  screen after updating, it was your browser showing a copy it had saved while the bug was
-  active. The simulator page is now sent with an explicit "check with the server first"
-  header, so the browser can no longer keep a stale page like that.
+  Firmware update to 0.8.8, a security hardening release. Upgrade your real SeedSigner too.
 
 
-  If you still see the wrong device, open that app and force a reload once: Ctrl+Shift+R
-  (Cmd+Shift+R on Mac).
-
-
-  No firmware change: same simulator, same controls, same data.
+  - Six signing issues fixed (one High, five Medium). With a malicious coordinator and your
+    approval, 0.8.7 could show as "your change" an output at a derivation path, key order or
+    script your wallet does not use, accept a legacy input lying about its amount, or hide sats
+    burned in an OP_RETURN. Most of these PSBTs are now refused as soon as they are read.
+  - New high fee warning, and stronger prompts to scan your descriptor for multisig change.
+  - Image entropy is protected against a blocked camera or skipping steps.
 
 
   --- En espanol ---
 
 
-  Complemento de la actualizacion anterior: si despues de actualizar una app seguia abriendo
-  la pantalla de otro simulador de NubeApps, era tu navegador mostrando una copia que habia
-  guardado mientras estaba el bug. La pagina del simulador ahora sale con un encabezado que le
-  pide al navegador consultar siempre al servidor, asi ya no puede quedarse con una pagina
-  vieja de esa forma.
+  Actualizacion del firmware a 0.8.8, una version de endurecimiento de seguridad. Actualiza
+  tambien tu SeedSigner real.
 
 
-  Si todavia ves el dispositivo equivocado, abri esa app y forza la recarga una vez:
-  Ctrl+Shift+R (Cmd+Shift+R en Mac).
-
-
-  Sin cambios de firmware: mismo simulador, mismos controles, mismos datos.
+  - Seis problemas de firma corregidos (uno alto, cinco medios). Con un coordinador malicioso y
+    tu aprobacion, 0.8.7 podia mostrar como "tu cambio" una salida en un path de derivacion,
+    orden de claves o script que tu billetera no usa, aceptar un input legacy que miente su
+    monto, o esconder sats quemados en un OP_RETURN. La mayoria de esos PSBT ahora se rechazan
+    apenas se leen.
+  - Nuevo aviso de comision alta, y mas insistencia en escanear el descriptor para el cambio
+    multifirma.
+  - La entropia por imagen queda protegida contra la camara tapada o saltear pasos.
 developer: SeedSigner (firmware) / NubeApps (paquete)
 website: https://seedsigner.com
 dependencies: []
