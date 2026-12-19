@@ -13,6 +13,12 @@ imagen, en el formato que el firmware espera:
 | texto largo (descriptor multisig) | UR `bytes` animado |
 | imagen (foto de las palabras escritas, un QR) | la imagen tal cual: el sim la encuadra |
 
+Con la pagina abierta por HTTPS hay una segunda fuente: la **webcam del navegador**. La pagina
+manda cuadros JPEG de 480x360 (`POST /api/camera/frame`) y se escriben tal cual en la misma
+imagen: el sim lee JPEG igual que PNG (stb_image mira el contenido, no la extension). 480x360
+y no 240x180: es el tamano de la foto "mas nitida" que el sim recorta al leer palabras
+escritas a mano (CAM_ZOOM 2), asi que mandar menos le quitaria detalle a esa lectura.
+
 Dos detalles que no son obvios:
 
 - **El mtime se fuerza a cambiar en cada cuadro.** El sim lo compara en segundos
@@ -24,10 +30,12 @@ Dos detalles que no son obvios:
 """
 import base64
 import binascii
+import io
 import logging
 import os
 import threading
 import time
+from pathlib import Path
 
 import qrcode
 from mnemonic import Mnemonic
@@ -51,6 +59,13 @@ UR_MAX_PARTS = 120
 MAX_STATIC_TEXT = 150
 # Un dispositivo real anima a ~5 cuadros por segundo; el escaner del sim no sigue mucho mas.
 PART_INTERVAL = 0.2
+# Cuadros de la webcam: lo que se acepta del navegador. Un JPEG de 480x360 pesa 20-60 KB.
+WEBCAM_MAX_BYTES = 1 << 20
+WEBCAM_MAX_SIDE = 1280
+# Sin cuadros nuevos en este tiempo (pestana cerrada o en segundo plano), la camara se tapa:
+# si no, el sim seguiria viendo el ultimo cuadro congelado como si fuera la escena.
+WEBCAM_STALE = 2.0
+SOURCES = ("file", "webcam")
 
 
 def _is_psbt(data: bytes) -> bool:
@@ -166,6 +181,8 @@ class Camera:
         self._index = 0
         self._stamp = 1_000_000  # mtime ficticio: solo tiene que cambiar en cada cuadro
         self._lock = threading.Lock()
+        self.source = "file"
+        self._webcam_at = 0.0  # cuando llego el ultimo cuadro de la webcam (monotonic)
 
     def list_files(self):
         """Nombres de la carpeta, del mas reciente al mas viejo."""
@@ -203,11 +220,68 @@ class Camera:
             logger.exception("gfemu: no pude armar la escena de %s", name)
             frames, description = [_message(f"{name}: {error}")], "error"
         with self._lock:
+            # Elegir un archivo es apuntar la camara a el: vuelve a la fuente archivo.
+            self.source = "file"
             self.selected = name
             self.description = description
             self._frames = frames
             self._index = 0
         self._publish()
+
+    def set_source(self, source):
+        if source not in SOURCES:
+            raise ValueError(source)
+        if source == "file":
+            self.select(self.selected)
+            return
+        with self._lock:
+            self.source = "webcam"
+            self._frames = []
+            self._webcam_at = 0.0
+        self._cover()  # hasta que llegue el primer cuadro, la camara esta tapada
+
+    def webcam_live(self):
+        with self._lock:
+            return self.source == "webcam" and time.monotonic() - self._webcam_at < WEBCAM_STALE
+
+    def webcam_frame(self, data):
+        """Un cuadro de la webcam del navegador. Devuelve un error, o None si se publico.
+
+        El cuerpo viene del navegador: se acepta solo un JPEG chico, y se le leen las
+        dimensiones antes de pasarselo al sim, que lo decodifica con stb_image.
+        """
+        if len(data) > WEBCAM_MAX_BYTES:
+            return "cuadro demasiado grande"
+        if data[:3] != b"\xff\xd8\xff":
+            return "no es un JPEG"
+        try:
+            with Image.open(io.BytesIO(data)) as image:
+                if image.format != "JPEG" or max(image.size) > WEBCAM_MAX_SIDE:
+                    return "JPEG fuera de tamano"
+        except Exception:  # noqa: BLE001 -- cualquier cosa que Pillow no entienda
+            return "JPEG ilegible"
+        with self._lock:
+            if self.source != "webcam":
+                return "la camara no esta en modo webcam"
+            self._webcam_at = time.monotonic()
+            self._stamp += 1
+            stamp = self._stamp
+        self._write(stamp, lambda temporary: Path(temporary).write_bytes(data))
+        return None
+
+    def _cover(self):
+        """Sin imagen el sim no ve nada: es una camara tapada, no un error."""
+        try:
+            os.remove(self.path)
+        except FileNotFoundError:
+            pass
+
+    def _write(self, stamp, save):
+        temporary = self.path + ".tmp"
+        save(temporary)
+        os.utime(temporary, (stamp, stamp))
+        # El rename es atomico: el sim nunca lee una imagen a medio escribir.
+        os.replace(temporary, self.path)
 
     def _publish(self):
         with self._lock:
@@ -219,23 +293,21 @@ class Camera:
             self._stamp += 1
             stamp = self._stamp
         if frame is None:
-            # Sin archivo el sim no ve nada: es una camara tapada, no un error.
-            try:
-                os.remove(self.path)
-            except FileNotFoundError:
-                pass
+            self._cover()
             return
-        temporary = self.path + ".tmp.png"
-        frame.save(temporary, format="PNG")
-        os.utime(temporary, (stamp, stamp))
-        # El rename es atomico: el sim nunca lee un PNG a medio escribir.
-        os.replace(temporary, self.path)
+        self._write(stamp, lambda temporary: frame.save(temporary, format="PNG"))
 
     def run(self):
         while True:
             time.sleep(PART_INTERVAL)
             with self._lock:
                 animated = len(self._frames) > 1
+                stale = (self.source == "webcam" and self._webcam_at
+                         and time.monotonic() - self._webcam_at > WEBCAM_STALE)
+                if stale:
+                    self._webcam_at = 0.0
+            if stale:
+                self._cover()
             if animated:
                 try:
                     self._publish()

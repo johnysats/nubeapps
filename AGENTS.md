@@ -672,6 +672,17 @@ Decisiones que no son obvias:
   smix NEON de libwally que en kern. Upstream solo compila el simulador en amd64.
 - **Se borran Mesa y LLVM** de la imagen (573 → 393 MB): Xvfb los arrastra para GLX y `lv_x11`
   dibuja por software.
+- **Webcam del navegador por HTTPS** (piloto de este store, para llevar a las otras apps si
+  anda en un Umbrel real): umbrelOS sirve cada app también en `https://umbrel.local:PUERTO`
+  con su propia CA (opcional, el usuario instala el certificado), y con eso la página es un
+  contexto seguro y existe `getUserMedia`. No hay interruptor "HTTPS on/off": la página mira
+  `window.isSecureContext` y, por HTTP, deja **Webcam** deshabilitado con el link a la misma
+  URL por `https`. La página recorta al 4:3 y manda JPEG de 480x360 a ~6 fps
+  (`POST /api/camera/frame`); el shim los escribe tal cual en la imagen de la cámara (stb_image
+  lee JPEG por contenido). 480x360 porque es la foto "nítida" del lector de palabras escritas
+  (`CAM_ZOOM 2`). Se valida JPEG, ≤1 MB y ≤1280 px antes de pasárselo al sim, y sin cuadros por
+  2 s la cámara se tapa (pestaña cerrada). El certificado no cubre Tailscale: por ahí no hay
+  webcam. Se probó con Chromium y `--use-file-for-fake-video-capture` (un `.y4m` con el SeedQR).
 - "Desenchufar" (`POST /api/unplug`) mata el proceso y arranca otro: es lo que hace el cable.
   Restart into the bootloader es un `exit(0)` en el sim y el supervisor lo relanza.
 
@@ -690,6 +701,8 @@ docker run -d --name gftest --user 1000:1000 -p 127.0.0.1:16090:6080 \
 curl -XPOST localhost:16090/api/touch -d "x=0.5&y=0.80&action=down"   # y &action=up para soltar
 curl -XPOST localhost:16090/api/camera -d file=ejemplo-seed-publica.txt   # a qué archivo apunta
 curl -XPOST localhost:16090/api/readout                                   # guarda el QR de la pantalla
+curl -XPOST localhost:16090/api/camera -d source=webcam                   # fuente webcam (o file)
+curl -XPOST localhost:16090/api/camera/frame --data-binary @cuadro.jpg    # un cuadro de la webcam
 curl -s localhost:16090/frame.png -o /tmp/shot.png                        # la pantalla
 ```
 

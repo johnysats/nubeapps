@@ -25,6 +25,10 @@ description: >-
     pick on the page, from the folder at /files: a PSBT becomes an animated UR, a 12 or 24
     word seed a SeedQR, and a photo of handwritten words goes in as is
 
+  - Webcam: if you open the app over umbrelOS HTTPS (Settings > Advanced settings > Network,
+    with its certificate installed), the device can use the webcam of the computer or phone
+    you browse from instead: show it your wallet's QR or your written words
+
   - Screen: the signed PSBT comes out as an animated QR. Scan it from your monitor with your
     wallet's webcam, or press "Save the QR on the screen" and it lands in /files as
     name-signed.psbt
@@ -61,6 +65,11 @@ description: >-
     archivo que elegis en la pagina, de la carpeta en /files: un PSBT sale como UR animado,
     una seed de 12 o 24 palabras como SeedQR, y una foto de las palabras escritas va tal cual
 
+  - Webcam: si abris la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red,
+    con su certificado instalado), el dispositivo puede usar en cambio la webcam de la
+    computadora o el celular desde el que navegas: mostrale el QR de tu billetera o tus
+    palabras escritas
+
   - Pantalla: el PSBT firmado sale como QR animado. Escanealo desde el monitor con la webcam
     de tu billetera, o apreta "Guardar el QR de la pantalla" y queda en /files como
     nombre-signed.psbt
@@ -74,14 +83,15 @@ description: >-
   BIP-85.
 releaseNotes: >-
   First release: the Goldfish v0.5.2 firmware simulator, with a virtual camera fed from /files
-  and the signed PSBT saved straight from the screen.
+  (or your own webcam over HTTPS) and the signed PSBT saved straight from the screen.
 
 
   --- En espanol ---
 
 
   Primera version: el simulador del firmware Goldfish v0.5.2, con camara virtual alimentada
-  desde /files y el PSBT firmado guardado directo desde la pantalla.
+  desde /files (o tu propia webcam por HTTPS) y el PSBT firmado guardado directo desde la
+  pantalla.
 developer: Alby (firmware) / NubeApps (paquete)
 website: https://goldfish.getalby.com
 dependencies: []

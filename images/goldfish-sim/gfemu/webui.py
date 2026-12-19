@@ -82,7 +82,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         length = int(self.headers.get("Content-Length") or 0)
-        form = parse_qs(self.rfile.read(length).decode())
+        if length > camera.WEBCAM_MAX_BYTES:
+            self.close_connection = True  # el cuerpo no se lee: no se puede reusar la conexion
+            self._json({"error": "pedido demasiado grande"}, status=413)
+            return
+        body = self.rfile.read(length)
+
+        if path == "/api/camera/frame":
+            # Un cuadro de la webcam del navegador, JPEG crudo (no un formulario).
+            error = camera.camera.webcam_frame(body)
+            self._json({"error": error} if error else {"ok": True}, status=400 if error else 200)
+            return
+
+        form = parse_qs(body.decode(errors="replace"))
 
         if path == "/api/touch":
             action = (form.get("action") or ["down"])[0]
@@ -98,7 +110,15 @@ class Handler(BaseHTTPRequestHandler):
             remote.touch(x, y, action)
             self._json({"ok": True})
         elif path == "/api/camera":
-            camera.camera.select((form.get("file") or [""])[0])
+            source = (form.get("source") or [""])[0]
+            if source:
+                try:
+                    camera.camera.set_source(source)
+                except ValueError:
+                    self._json({"error": "fuente desconocida"}, status=400)
+                    return
+            else:
+                camera.camera.select((form.get("file") or [""])[0])
             self._json(self._state())
         elif path == "/api/readout":
             readout.readout.start(camera.camera.selected)
@@ -114,6 +134,8 @@ class Handler(BaseHTTPRequestHandler):
             "files": camera.camera.list_files(),
             "selected": camera.camera.selected,
             "scene": camera.camera.description,
+            "source": camera.camera.source,
+            "webcam_live": camera.camera.webcam_live(),
             "readout": readout.readout.state(),
         }
 

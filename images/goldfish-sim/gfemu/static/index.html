@@ -104,6 +104,10 @@
   .langsel button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: transparent; }
   .readout { color: var(--text); }
   .readout.ok { color: #7fd18b; }
+  .source button { height: 32px; padding: 0 14px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .note { border: 1px dashed var(--edge); border-radius: 8px; padding: 8px 10px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -130,12 +134,28 @@
   <p data-i18n="camera-help">Goldfish no tiene MicroSD ni USB: todo entra por la cámara. Elegí qué archivo de
      <b>Archivos</b> le ponés delante y entrá a <em>Scan</em> (seed) o <em>Scan QR</em> (transacción,
      dirección o descriptor) en el dispositivo. Los PSBT salen como QR animado y una seed de 12 o
-     24 palabras como SeedQR; una foto de las palabras escritas a mano también sirve.</p>
-  <div class="row">
+     24 palabras como SeedQR; una foto de las palabras escritas a mano también sirve. Con la
+     página abierta por HTTPS también podés usar la <b>webcam</b> de tu equipo: lo que le
+     muestres (el QR de tu billetera, tus palabras escritas) es lo que ve el dispositivo.</p>
+  <div class="row source" role="group" data-i18n-aria-label="source-group" aria-label="Fuente de la cámara">
+    <span style="color:var(--muted);font-size:13px" data-i18n="source-label">Fuente:</span>
+    <button id="src-file" aria-pressed="true" data-i18n="src-file">Archivo</button>
+    <button id="src-webcam" aria-pressed="false" data-i18n="src-webcam">Webcam</button>
+  </div>
+  <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
+  <p class="note" id="webcam-note" hidden><span data-i18n="webcam-https">Para usar la webcam de este
+     equipo, abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración
+     avanzada → Red → Acceso HTTPS</em>, instalando el certificado que se descarga ahí.</span>
+     <a id="https-link" href="#"></a></p>
+  <div class="row" id="file-row">
     <select id="file"><option value="" data-i18n="none-option">Nada (cámara tapada)</option></select>
     <button id="refresh" data-i18n="btn-refresh">Actualizar</button>
   </div>
+  <div class="row" id="webcam-row" hidden>
+    <select id="webcam-device"></select>
+  </div>
   <p id="status">…</p>
+  <video id="webcam-video" playsinline muted hidden></video>
 
   <h2 style="margin-top:10px" data-i18n="h2-out">Lo que muestra la pantalla</h2>
   <p data-i18n="out-help">El PSBT firmado (y la clave pública de <em>Connect wallet</em>) sale como QR en la
@@ -269,7 +289,20 @@ function render(state) {
     select.appendChild(option);
   }
   select.value = state.selected || "";
-  status.textContent = state.selected
+  const webcam = state.source === "webcam";
+  srcFile.setAttribute("aria-pressed", String(!webcam));
+  srcWebcam.setAttribute("aria-pressed", String(webcam));
+  fileRow.hidden = webcam;
+  webcamRow.hidden = !webcam || webcamDevice.options.length < 2;
+  if (webcamError) {
+    status.textContent = `${t("webcam-error", "No pude abrir la webcam")}: ${webcamError}`;
+  } else if (webcam) {
+    status.textContent = !stream
+      ? t("status-webcam-other", "La cámara está en modo webcam: tocá Webcam para usar la de este navegador.")
+      : state.webcam_live
+        ? t("status-webcam", "La cámara está viendo tu webcam")
+        : t("status-webcam-wait", "Esperando cuadros de la webcam…");
+  } else status.textContent = state.selected
     ? `${t("status-showing", "La cámara está viendo")}: ${state.selected}` + (state.scene ? ` (${state.scene})` : "")
     : state.files.length
       ? t("status-none", "La cámara está tapada: elegí un archivo.")
@@ -301,7 +334,119 @@ function translateReadout(text) {
 function refresh() { fetch("api/state").then(r => r.json()).then(render); }
 
 select.addEventListener("change", () => {
+  stopWebcam();
+  webcamError = "";
   post("api/camera", `file=${encodeURIComponent(select.value)}`).then(r => r.json()).then(render);
+});
+
+// --- Webcam del navegador ---------------------------------------------------------------
+// getUserMedia solo existe en un contexto seguro: con la pagina abierta por HTTP (lo normal
+// en umbrelOS si no se activo su HTTPS) el boton queda deshabilitado y se explica como
+// activarlo. Los cuadros van al servidor como JPEG de 480x360, recortados al 4:3 de la camara
+// del dispositivo, y el simulador los ve igual que veria su camara.
+const srcFile = document.getElementById("src-file");
+const srcWebcam = document.getElementById("src-webcam");
+const fileRow = document.getElementById("file-row");
+const webcamRow = document.getElementById("webcam-row");
+const webcamDevice = document.getElementById("webcam-device");
+const video = document.getElementById("webcam-video");
+const canvas = document.createElement("canvas");
+canvas.width = 480;
+canvas.height = 360;
+const webcamAvailable = window.isSecureContext && Boolean(navigator.mediaDevices?.getUserMedia);
+let stream = null;
+let webcamError = "";
+
+if (!webcamAvailable) {
+  srcWebcam.disabled = true;
+  document.getElementById("webcam-note").hidden = false;
+  const link = document.getElementById("https-link");
+  link.href = link.textContent = `https://${location.host}${location.pathname}`;
+}
+
+function stopWebcam() {
+  if (stream) stream.getTracks().forEach(track => track.stop());
+  stream = null;
+}
+
+async function startWebcam() {
+  stopWebcam();
+  webcamError = "";
+  const size = {width: {ideal: 1280}, height: {ideal: 720}};
+  const saved = localStorage.getItem("gfemu-webcam") || "";
+  try {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({audio: false, video: saved
+        ? {deviceId: {exact: saved}, ...size}
+        : {facingMode: {ideal: "environment"}, ...size}});  // en un celular, la de atras
+    } catch (error) {
+      if (!saved || error.name !== "OverconstrainedError") throw error;
+      localStorage.removeItem("gfemu-webcam");  // la webcam guardada ya no esta conectada
+      stream = await navigator.mediaDevices.getUserMedia({audio: false, video: size});
+    }
+  } catch (error) {
+    stream = null;
+    webcamError = error.name === "NotAllowedError" ? t("webcam-denied", "el navegador no dio permiso")
+                                                  : (error.message || error.name);
+    post("api/camera", "source=file").then(r => r.json()).then(render);
+    return;
+  }
+  video.srcObject = stream;
+  await video.play().catch(() => {});
+  await listWebcams();
+  sendFrames(stream);
+  refresh();
+}
+
+async function listWebcams() {
+  // Las etiquetas solo aparecen despues de dar permiso, por eso se listan aca.
+  const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+  const current = stream?.getVideoTracks()[0]?.getSettings().deviceId || "";
+  webcamDevice.innerHTML = "";
+  devices.forEach((device, i) => {
+    const option = document.createElement("option");
+    option.value = device.deviceId;
+    option.textContent = device.label || `${t("webcam-default", "Webcam")} ${i + 1}`;
+    webcamDevice.appendChild(option);
+  });
+  webcamDevice.value = current;
+}
+
+webcamDevice.addEventListener("change", () => {
+  localStorage.setItem("gfemu-webcam", webcamDevice.value);
+  startWebcam();
+});
+
+async function sendFrames(own) {
+  // De a un cuadro por vez: el siguiente sale cuando el anterior llego, a ~6 por segundo.
+  // Con la pestana en segundo plano no se manda nada y el servidor tapa la camara.
+  const context = canvas.getContext("2d");
+  while (stream === own) {
+    const started = performance.now();
+    if (!document.hidden && video.videoWidth) {
+      // Recorte central al 4:3 de la camara del dispositivo, sin deformar.
+      const vw = video.videoWidth, vh = video.videoHeight;
+      const side = Math.min(vw / 4, vh / 3);
+      const sw = side * 4, sh = side * 3;
+      context.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, 480, 360);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.85));
+      if (blob && stream === own) {
+        await fetch("api/camera/frame", {method: "POST", headers: {"Content-Type": "image/jpeg"}, body: blob})
+          .catch(() => {});
+      }
+    }
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, 160 - (performance.now() - started))));
+  }
+}
+
+srcWebcam.addEventListener("click", () => {
+  if (!webcamAvailable) return;
+  post("api/camera", "source=webcam").then(r => r.json()).then(render).then(startWebcam);
+});
+srcFile.addEventListener("click", () => {
+  stopWebcam();
+  webcamError = "";
+  post("api/camera", "source=file").then(r => r.json()).then(render);
 });
 document.getElementById("refresh").addEventListener("click", refresh);
 readoutButton.addEventListener("click", () => {
@@ -363,8 +508,23 @@ const EN = {
   "camera-help": `Goldfish has no MicroSD and no USB: everything comes in through the camera.
      Pick which file from <b>Files</b> you hold in front of it, then go to <em>Scan</em> (seed)
      or <em>Scan QR</em> (transaction, address or descriptor) on the device. PSBTs come out as an
-     animated QR and a 12 or 24 word seed as a SeedQR; a photo of handwritten words works too.`,
+     animated QR and a 12 or 24 word seed as a SeedQR; a photo of handwritten words works too. With the page open
+     over HTTPS you can also use your computer's <b>webcam</b>: whatever you show it (your
+     wallet's QR, your written words) is what the device sees.`,
   "none-option": "Nothing (camera covered)",
+  "source-group": "Camera source",
+  "source-label": "Source:",
+  "src-file": "File",
+  "src-webcam": "Webcam",
+  "webcam-https": `To use this computer's webcam, open the page over HTTPS. In umbrelOS it's
+     turned on in <em>Settings → Advanced settings → Network → HTTPS access</em>, by installing
+     the certificate you download there.`,
+  "status-webcam": "The camera is looking at your webcam",
+  "status-webcam-wait": "Waiting for frames from the webcam…",
+  "status-webcam-other": "The camera is set to a webcam: press Webcam to use this browser's.",
+  "webcam-error": "Couldn't open the webcam",
+  "webcam-denied": "the browser didn't grant permission",
+  "webcam-default": "Webcam",
   "btn-refresh": "Refresh",
   "h2-out": "What the screen shows",
   "out-help": `The signed PSBT (and the public key from <em>Connect wallet</em>) comes out as a QR

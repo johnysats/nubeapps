@@ -24,6 +24,14 @@ PSBT (la transacción a firmar)
   La cuenta de solo lectura se arma con la clave pública que muestra
   Wallet options > Connect wallet.
 
+Con la webcam
+-------------
+  Si abrís la app por HTTPS (en umbrelOS: Ajustes > Configuración avanzada >
+  Red > Acceso HTTPS, instalando el certificado), en la página aparece la
+  fuente "Webcam": el dispositivo ve la cámara de la computadora o el celular
+  desde el que navegás, y le podés mostrar el QR de tu billetera o tus
+  palabras escritas como a un Goldfish de verdad.
+
 Lo que sale
 -----------
   El PSBT firmado sale como QR animado en la pantalla. El botón "Guardar el
