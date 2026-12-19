@@ -27,6 +27,13 @@ Dos detalles que no son obvios:
 - **La vista de la camara es de 240x180 en grises**, la del board. El QR se dibuja ya a ese
   tamano con modulos de un numero entero de pixeles: si lo reescala el `fit()` del sim, los
   modulos quedan de distinto ancho y quirc falla de a ratos.
+- **Se sabe si el sim esta mirando la camara por el atime.** `platform_camera_frame()` solo
+  corre con una pantalla de escaneo abierta, y solo abre la imagen cuando le cambio el mtime.
+  Cada cuadro se escribe con atime == mtime (ficticio, de 1970), y el tmpfs es `relatime`:
+  si el sim lo lee, el atime salta a la hora real. Con eso la pagina apaga la webcam del
+  navegador cuando el dispositivo deja de escanear (si no, la luz de la camara queda prendida)
+  y la vuelve a prender sola: mientras no llegan cuadros se publica uno de espera cada medio
+  segundo, y si el sim lo lee es que volvio a escanear.
 """
 import base64
 import binascii
@@ -62,10 +69,15 @@ PART_INTERVAL = 0.2
 # Cuadros de la webcam: lo que se acepta del navegador. Un JPEG de 480x360 pesa 20-60 KB.
 WEBCAM_MAX_BYTES = 1 << 20
 WEBCAM_MAX_SIDE = 1280
-# Sin cuadros nuevos en este tiempo (pestana cerrada o en segundo plano), la camara se tapa:
-# si no, el sim seguiria viendo el ultimo cuadro congelado como si fuera la escena.
+# Sin cuadros nuevos en este tiempo (webcam en pausa, pestana cerrada o en segundo plano) se
+# publica la imagen de espera: si no, el sim seguiria viendo el ultimo cuadro congelado.
 WEBCAM_STALE = 2.0
 SOURCES = ("file", "webcam")
+# El sim esta escaneando si leyo la imagen hace menos que esto. Lee cada cuadro nuevo apenas
+# cambia el mtime, asi que con cuadros a 2-6 por segundo esto alcanza con margen.
+IN_USE_WINDOW = 1.5
+# Sin cuadros de la webcam, cada cuanto se le cambia la imagen de espera para ver si la lee.
+PROBE_INTERVAL = 0.5
 
 
 def _is_psbt(data: bytes) -> bool:
@@ -183,6 +195,9 @@ class Camera:
         self._lock = threading.Lock()
         self.source = "file"
         self._webcam_at = 0.0  # cuando llego el ultimo cuadro de la webcam (monotonic)
+        self._read_at = 0.0  # cuando se vio por ultima vez que el sim leyo la imagen
+        self._probe_at = 0.0
+        self._write_lock = threading.Lock()  # escriben el hilo de los cuadros y el del HTTP
 
     def list_files(self):
         """Nombres de la carpeta, del mas reciente al mas viejo."""
@@ -238,7 +253,32 @@ class Camera:
             self.source = "webcam"
             self._frames = []
             self._webcam_at = 0.0
-        self._cover()  # hasta que llegue el primer cuadro, la camara esta tapada
+            self._probe_at = 0.0
+        self._probe()  # hasta que llegue el primer cuadro, la imagen de espera
+
+    def camera_in_use(self):
+        """Si el sim esta en una pantalla de escaneo (leyo la imagen hace poco)."""
+        self._note_read()
+        with self._lock:
+            return time.monotonic() - self._read_at < IN_USE_WINDOW
+
+    def _note_read(self):
+        try:
+            st = os.stat(self.path)
+        except FileNotFoundError:
+            return
+        if st.st_atime > st.st_mtime:  # se escribio con atime == mtime: el sim la leyo
+            with self._lock:
+                self._read_at = time.monotonic()
+
+    def _probe(self):
+        """La imagen de espera de la webcam: si el sim la lee, esta escaneando."""
+        with self._lock:
+            self._stamp += 1
+            stamp = self._stamp
+            self._probe_at = time.monotonic()
+        frame = _message("Encendiendo la webcam...")
+        self._write(stamp, lambda temporary: frame.save(temporary, format="PNG"))
 
     def webcam_live(self):
         with self._lock:
@@ -277,11 +317,13 @@ class Camera:
             pass
 
     def _write(self, stamp, save):
-        temporary = self.path + ".tmp"
-        save(temporary)
-        os.utime(temporary, (stamp, stamp))
-        # El rename es atomico: el sim nunca lee una imagen a medio escribir.
-        os.replace(temporary, self.path)
+        with self._write_lock:
+            self._note_read()  # antes de pisarla: si leyo esta imagen, se pierde al reemplazarla
+            temporary = self.path + ".tmp"
+            save(temporary)
+            os.utime(temporary, (stamp, stamp))
+            # El rename es atomico: el sim nunca lee una imagen a medio escribir.
+            os.replace(temporary, self.path)
 
     def _publish(self):
         with self._lock:
@@ -300,19 +342,20 @@ class Camera:
     def run(self):
         while True:
             time.sleep(PART_INTERVAL)
+            now = time.monotonic()
             with self._lock:
                 animated = len(self._frames) > 1
-                stale = (self.source == "webcam" and self._webcam_at
-                         and time.monotonic() - self._webcam_at > WEBCAM_STALE)
-                if stale:
-                    self._webcam_at = 0.0
-            if stale:
-                self._cover()
-            if animated:
-                try:
+                # Sin cuadros de la webcam (pausada, pestana cerrada): la imagen de espera, que
+                # ademas tapa el ultimo cuadro para que el sim no lo siga viendo congelado.
+                probe = (self.source == "webcam" and now - self._webcam_at > WEBCAM_STALE
+                         and now - self._probe_at >= PROBE_INTERVAL)
+            try:
+                if probe:
+                    self._probe()
+                elif animated:
                     self._publish()
-                except OSError as error:
-                    logger.warning("gfemu: no pude publicar el cuadro de la camara: %s", error)
+            except OSError as error:
+                logger.warning("gfemu: no pude publicar el cuadro de la camara: %s", error)
 
 
 camera = None

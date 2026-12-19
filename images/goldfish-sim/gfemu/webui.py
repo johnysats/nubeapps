@@ -136,6 +136,7 @@ class Handler(BaseHTTPRequestHandler):
             "scene": camera.camera.description,
             "source": camera.camera.source,
             "webcam_live": camera.camera.webcam_live(),
+            "camera_in_use": camera.camera.camera_in_use(),
             "readout": readout.readout.state(),
         }
 

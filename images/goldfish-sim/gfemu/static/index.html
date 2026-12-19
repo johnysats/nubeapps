@@ -294,11 +294,22 @@ function render(state) {
   srcWebcam.setAttribute("aria-pressed", String(webcam));
   fileRow.hidden = webcam;
   webcamRow.hidden = !webcam || webcamDevice.options.length < 2;
+  if (!webcam) webcamWanted = false;  // otra pestana la paso a archivo
+  if (!webcamWanted) stopWebcam();
+  else if (!webcamError && !starting) {
+    // La webcam del navegador solo queda prendida mientras el dispositivo escanea: el
+    // servidor sabe si el sim lee la imagen de la camara (camera_in_use). Recien prendida se
+    // le da un margen, para que el sim llegue a leer el primer cuadro.
+    if (stream && !state.camera_in_use && performance.now() - streamStarted > 4000) stopWebcam();
+    else if (!stream && state.camera_in_use) startWebcam();
+  }
   if (webcamError) {
     status.textContent = `${t("webcam-error", "No pude abrir la webcam")}: ${webcamError}`;
   } else if (webcam) {
-    status.textContent = !stream
+    status.textContent = !webcamWanted
       ? t("status-webcam-other", "La cámara está en modo webcam: tocá Webcam para usar la de este navegador.")
+      : !stream
+        ? t("status-webcam-paused", "Webcam en pausa: se prende sola cuando el dispositivo escanea.")
       : state.webcam_live
         ? t("status-webcam", "La cámara está viendo tu webcam")
         : t("status-webcam-wait", "Esperando cuadros de la webcam…");
@@ -334,6 +345,7 @@ function translateReadout(text) {
 function refresh() { fetch("api/state").then(r => r.json()).then(render); }
 
 select.addEventListener("change", () => {
+  webcamWanted = false;
   stopWebcam();
   webcamError = "";
   post("api/camera", `file=${encodeURIComponent(select.value)}`).then(r => r.json()).then(render);
@@ -356,6 +368,9 @@ canvas.height = 360;
 const webcamAvailable = window.isSecureContext && Boolean(navigator.mediaDevices?.getUserMedia);
 let stream = null;
 let webcamError = "";
+let webcamWanted = false;  // el usuario eligio la webcam en esta pestana (prendida o en pausa)
+let starting = false;
+let streamStarted = 0;
 
 if (!webcamAvailable) {
   srcWebcam.disabled = true;
@@ -372,6 +387,7 @@ function stopWebcam() {
 async function startWebcam() {
   stopWebcam();
   webcamError = "";
+  starting = true;
   const size = {width: {ideal: 1280}, height: {ideal: 720}};
   const saved = localStorage.getItem("gfemu-webcam") || "";
   try {
@@ -386,11 +402,15 @@ async function startWebcam() {
     }
   } catch (error) {
     stream = null;
+    starting = false;
+    webcamWanted = false;
     webcamError = error.name === "NotAllowedError" ? t("webcam-denied", "el navegador no dio permiso")
                                                   : (error.message || error.name);
     post("api/camera", "source=file").then(r => r.json()).then(render);
     return;
   }
+  starting = false;
+  streamStarted = performance.now();
   video.srcObject = stream;
   await video.play().catch(() => {});
   await listWebcams();
@@ -441,9 +461,12 @@ async function sendFrames(own) {
 
 srcWebcam.addEventListener("click", () => {
   if (!webcamAvailable) return;
-  post("api/camera", "source=webcam").then(r => r.json()).then(render).then(startWebcam);
+  webcamWanted = true;
+  post("api/camera", "source=webcam").then(r => r.json()).then(render)
+    .then(() => { if (!stream && !starting) startWebcam(); });  // render pudo haberla prendido ya
 });
 srcFile.addEventListener("click", () => {
+  webcamWanted = false;
   stopWebcam();
   webcamError = "";
   post("api/camera", "source=file").then(r => r.json()).then(render);
@@ -460,6 +483,7 @@ document.getElementById("unplug").addEventListener("click", () => {
 
 refresh();
 setInterval(refresh, 5000);
+setInterval(() => { if (webcamWanted) refresh(); }, 700);  // para prender/apagar la webcam a tiempo
 
 // --- Selector de idioma ES|EN: el DOM ya trae el espanol como fuente, EN es el diccionario. ---
 let LANG = "es";
@@ -521,6 +545,7 @@ const EN = {
      the certificate you download there.`,
   "status-webcam": "The camera is looking at your webcam",
   "status-webcam-wait": "Waiting for frames from the webcam…",
+  "status-webcam-paused": "Webcam paused: it turns on by itself when the device scans.",
   "status-webcam-other": "The camera is set to a webcam: press Webcam to use this browser's.",
   "webcam-error": "Couldn't open the webcam",
   "webcam-denied": "the browser didn't grant permission",

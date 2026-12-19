@@ -681,7 +681,13 @@ Decisiones que no son obvias:
   (`POST /api/camera/frame`); el shim los escribe tal cual en la imagen de la cámara (stb_image
   lee JPEG por contenido). 480x360 porque es la foto "nítida" del lector de palabras escritas
   (`CAM_ZOOM 2`). Se valida JPEG, ≤1 MB y ≤1280 px antes de pasárselo al sim, y sin cuadros por
-  2 s la cámara se tapa (pestaña cerrada). El certificado no cubre Tailscale: por ahí no hay
+  2 s la cámara muestra una imagen de espera (pestaña cerrada).
+  **La webcam se apaga sola cuando el dispositivo deja de escanear** (si no, la luz de la
+  cámara quedaba prendida): el sim solo abre la imagen desde una pantalla de escaneo, y cada
+  cuadro se escribe con atime == mtime en el tmpfs `relatime`, así que `atime > mtime` dice
+  que la leyó (`camera_in_use` en `/api/state`). Sin cuadros, la imagen de espera se renueva
+  cada 0,5 s: si el sim la lee, volvió a escanear y la página prende la webcam otra vez.
+  Depende del `relatime`: con `noatime` la webcam no se prendería nunca sola. El certificado no cubre Tailscale: por ahí no hay
   webcam. Se probó con Chromium y `--use-file-for-fake-video-capture` (un `.y4m` con el SeedQR).
 - "Desenchufar" (`POST /api/unplug`) mata el proceso y arranca otro: es lo que hace el cable.
   Restart into the bootloader es un `exit(0)` en el sim y el supervisor lo relanza.

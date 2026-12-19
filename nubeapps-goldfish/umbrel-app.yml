@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-goldfish
 category: Bitcoin
 name: Goldfish
-version: "0.5.2"
+version: "0.5.2-1"
 tagline: The Goldfish stateless signer in your browser, no device needed / El firmador sin memoria Goldfish en tu navegador, sin dispositivo
 description: >-
   WARNING: this is a simulator, not a hardware wallet. The real Goldfish is built so the seed
@@ -82,16 +82,16 @@ description: >-
   recepcion, crea seeds nuevas con dados, monedas o palabras sorteadas y deriva seeds hijas
   BIP-85.
 releaseNotes: >-
-  First release: the Goldfish v0.5.2 firmware simulator, with a virtual camera fed from /files
-  (or your own webcam over HTTPS) and the signed PSBT saved straight from the screen.
+  The browser webcam now turns off by itself when the device stops scanning (the camera light
+  no longer stays on), and turns back on when you open a scan screen again.
 
 
   --- En espanol ---
 
 
-  Primera version: el simulador del firmware Goldfish v0.5.2, con camara virtual alimentada
-  desde /files (o tu propia webcam por HTTPS) y el PSBT firmado guardado directo desde la
-  pantalla.
+  La webcam del navegador ahora se apaga sola cuando el dispositivo deja de escanear (ya no
+  queda la luz de la camara prendida) y se vuelve a prender cuando abris otra pantalla de
+  escaneo.
 developer: Alby (firmware) / NubeApps (paquete)
 website: https://goldfish.getalby.com
 dependencies: []
