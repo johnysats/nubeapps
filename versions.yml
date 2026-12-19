@@ -54,7 +54,7 @@ firmwares:
     tag_filter: '^[0-9]+\.[0-9]+\.[0-9]+$'
     tag: "1.0.42"
     version_from: tag
-    version: "1.0.42"
+    version: "1.0.42-1"
     app: nubeapps-jadeplus
     dockerfile: images/jade-sim/Dockerfile
     build_arg: JADE_VERSION

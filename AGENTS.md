@@ -259,6 +259,13 @@ Decisiones que no son obvias:
 - **El binario de qemu viene con símbolos de debug**: 72 MB que `strip` deja en 17.
 - **El puerto 30121 (serial sobre TCP) no se publica**: es la vía para conectar Green o
   Sparrow, pero sería un puerto sin la autenticación de Umbrel. La app es solo por QR.
+- **Webcam del navegador por HTTPS**, igual que en goldfish (el bloque JS va copiado, no
+  compartido): la página manda JPEG de 320x240 —el tamaño de la cámara del Jade— y cada pedido
+  del firmware recibe el último en grises. La señal de "está escaneando" es directa porque la
+  cámara es *pull*: un pedido en los últimos 1,5 s. Sin cuadros por 2 s, la cámara ve blanco.
+- **Con la cámara viendo blanco, el WebSocket del firmware se cae cada ~10-30 s**
+  (`invalid opcode`) y jxemu reconecta solo. Pasa igual en la imagen sin webcam, con la cámara
+  tapada: no es del shim.
 - **El encoder de UR no está en PyPI**: el paquete llamado `ur` es una librería de notebooks
   sin relación (y arrastra Jupyter). Se copia el de Foundation Devices, pinneado por commit.
 
