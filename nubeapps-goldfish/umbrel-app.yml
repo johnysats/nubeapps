@@ -1,0 +1,100 @@
+manifestVersion: 1
+id: nubeapps-goldfish
+category: Bitcoin
+name: Goldfish
+version: "0.5.2"
+tagline: The Goldfish stateless signer in your browser, no device needed / El firmador sin memoria Goldfish en tu navegador, sin dispositivo
+description: >-
+  WARNING: this is a simulator, not a hardware wallet. The real Goldfish is built so the seed
+  never touches a computer; here it goes through your Umbrel and your browser. Load a test
+  seed, never one holding funds, and never carry a seed made here into the real world.
+
+
+  Goldfish, by Alby, is a Bitcoin signer you build from an off-the-shelf board (Waveshare
+  RP2350 with a 2" touchscreen and a camera) and a printed case. It is stateless: load your
+  seed from a QR code or your handwritten words, review and sign transactions, unplug it and
+  it forgets. The board has no Wi-Fi or Bluetooth and the firmware has no USB stack, so
+  transactions only go in through the camera and come out through the screen.
+
+
+  This app runs the desktop simulator that ships with the firmware (upstream, unpatched) and
+  shows it in your browser: click straight on the screen, and drag for "slide to sign".
+
+
+  - Camera: there is no webcam in a container, so a virtual one shows the device the file you
+    pick on the page, from the folder at /files: a PSBT becomes an animated UR, a 12 or 24
+    word seed a SeedQR, and a photo of handwritten words goes in as is
+
+  - Screen: the signed PSBT comes out as an animated QR. Scan it from your monitor with your
+    wallet's webcam, or press "Save the QR on the screen" and it lands in /files as
+    name-signed.psbt
+
+  - Unplug: the page's button restarts the device with nothing loaded, like pulling the cable
+
+
+  It signs single-sig and multisig (wsh sortedmulti) native segwit, verifies receive
+  addresses, makes new seeds from dice, coins or drawn words, and derives BIP-85 child seeds.
+
+
+  --- En espanol ---
+
+
+  ATENCION: esto es un simulador, no una billetera de hardware. El Goldfish real esta hecho
+  para que la seed nunca toque una computadora; aca pasa por tu Umbrel y tu navegador. Carga
+  una seed de prueba, nunca una con fondos, y nunca te lleves al mundo real una seed creada
+  aca.
+
+
+  Goldfish, de Alby, es un firmador de Bitcoin que se arma con una placa comun (Waveshare
+  RP2350 con pantalla tactil de 2" y camara) y una carcasa impresa. No guarda nada: cargas la
+  seed desde un QR o desde tus palabras escritas a mano, revisas y firmas transacciones, lo
+  desenchufas y se olvida. La placa no tiene Wi-Fi ni Bluetooth y el firmware no tiene USB,
+  asi que las transacciones solo entran por la camara y salen por la pantalla.
+
+
+  Esta app corre el simulador de escritorio que trae el propio firmware (upstream, sin
+  parches) y lo muestra en el navegador: haces click directo sobre la pantalla, y arrastras
+  para el "slide to sign".
+
+
+  - Camara: en un contenedor no hay webcam, asi que una virtual le muestra al dispositivo el
+    archivo que elegis en la pagina, de la carpeta en /files: un PSBT sale como UR animado,
+    una seed de 12 o 24 palabras como SeedQR, y una foto de las palabras escritas va tal cual
+
+  - Pantalla: el PSBT firmado sale como QR animado. Escanealo desde el monitor con la webcam
+    de tu billetera, o apreta "Guardar el QR de la pantalla" y queda en /files como
+    nombre-signed.psbt
+
+  - Desenchufar: el boton de la pagina reinicia el dispositivo sin nada cargado, como sacarle
+    el cable
+
+
+  Firma single-sig y multisig (wsh sortedmulti) en native segwit, verifica direcciones de
+  recepcion, crea seeds nuevas con dados, monedas o palabras sorteadas y deriva seeds hijas
+  BIP-85.
+releaseNotes: >-
+  First release: the Goldfish v0.5.2 firmware simulator, with a virtual camera fed from /files
+  and the signed PSBT saved straight from the screen.
+
+
+  --- En espanol ---
+
+
+  Primera version: el simulador del firmware Goldfish v0.5.2, con camara virtual alimentada
+  desde /files y el PSBT firmado guardado directo desde la pantalla.
+developer: Alby (firmware) / NubeApps (paquete)
+website: https://goldfish.getalby.com
+dependencies: []
+repo: https://github.com/getAlby/goldfish
+support: https://github.com/johnysats/nubeapps/issues
+
+port: 8620
+icon: https://raw.githubusercontent.com/johnysats/nubeapps/main/assets/goldfish.svg
+gallery: []
+path: ""
+
+defaultUsername: ""
+defaultPassword: ""
+
+submitter: NubeApps
+submission: ""

@@ -12,7 +12,7 @@ una app instalable. `id` del store: `nubeapps` (prefija obligatoriamente cada ap
 | `nubeapps-seedsigner/` | app: simulador SeedSigner + cámara virtual alimentada desde `/files` |
 | `nubeapps-krux/` | app: simulador Krux (Maix Amigo táctil) + MicroSD y cámara virtual desde `/files` |
 | `images/ccq1-simulator/` | Dockerfile del simulador (firmware compilado dentro de la imagen) |
-| `images/ccq1-web/` | nginx que rutea `/` → sim:6080 y `/files` → filebrowser (lo usan las tres apps) |
+| `images/ccq1-web/` | nginx que rutea `/` → sim:6080 y `/files` → filebrowser (lo usan los ocho simuladores) |
 | `images/seedsigner-sim/` | firmware de SeedSigner upstream + el shim `ssemu` que reemplaza el hardware |
 | `images/krux-sim/` | firmware de Krux upstream + el shim `kxemu` que lo corre headless |
 | `nubeapps-jadeplus/` | app: simulador Blockstream Jade Plus (firmware real en QEMU) + cámara virtual desde `/files` |
@@ -25,6 +25,8 @@ una app instalable. `id` del store: `nubeapps` (prefija obligatoriamente cada ap
 | `images/passport-sim/` | firmware de Passport 2 compilado nativo + el shim `pxemu` que le pone carcasa web |
 | `nubeapps-keystone3/` | app: simulador Keystone 3 Pro (solo-Bitcoin) + MicroSD y cámara virtual desde `/files` |
 | `images/keystone3-sim/` | simulador de escritorio de Keystone (upstream) + el shim `ksemu` que lo sirve por web |
+| `nubeapps-goldfish/` | app: simulador Goldfish (firmador sin memoria de Alby) + cámara virtual desde `/files` |
+| `images/goldfish-sim/` | simulador de escritorio de Goldfish (upstream) + el shim `gfemu` que lo sirve por web |
 | `nubeapps-donate/` | app: página para donar al mantenedor del store (widget de Blink) |
 | `images/donate/` | nginx + el widget de Blink vendorizado y despojado de sus llamadas externas |
 | `images/*/help/` | `LEEME.txt` + `ejemplo-seed-publica.txt`, sembrados en la carpeta compartida |
@@ -626,6 +628,75 @@ node images/donate/page-test.js                       # 16 chequeos, tarda 6 s p
 rsvg-convert -w 600 /tmp/ln.svg -o /tmp/ln.png && zbarimg -q --raw /tmp/ln.png   # el QR
 ```
 
+## nubeapps-goldfish
+
+```
+app_proxy → web (misma imagen ccq1-web) ─┬─ /      → sim:6080  (carcasa web, long-poll + táctil)
+                                          └─ /files → files:80  (filebrowser: lo que ve la cámara)
+```
+
+Goldfish (getAlby/goldfish) es un firmador **sin estado**: la seed vive en RAM, no hay MicroSD
+ni USB, todo entra por la cámara y sale por la pantalla. Upstream trae un simulador de
+escritorio en `firmware/src/sim/` (la misma app, en una ventana X11 de 240x320, mouse = táctil,
+cámara = un archivo de imagen). `gfemu` solo lo sirve por web, como `kxsim` con kern. La app
+companion **Dove** (`companion/`, Tauri) quedó descartada: es una app de escritorio con 42
+comandos IPC y cámara V4L2, un port y no un empaquetado.
+
+| Upstream | Qué le pone gfemu |
+|---|---|
+| ventana `lv_x11` | `screen.py`: el firmware corre contra un Xvfb y la ventana se captura de ahí |
+| mouse de X11 | `remote.py`: los toques de la página entran con `xdotool` |
+| `$SIM_CAMERA` (imagen que se recarga por mtime) | `camera.py`: el archivo elegido convertido en la imagen de la cámara |
+| QR de salida en la pantalla | `readout.py`: zbar + decoder UR, el PSBT firmado queda en `/files` |
+
+Decisiones que no son obvias:
+
+- **El mtime de la imagen de la cámara se fuerza a cambiar en cada cuadro**: el sim compara
+  `st_mtime` en segundos y el UR animado cambia cada 200 ms, así que con el mtime real cuatro
+  de cada cinco partes no se cargaban. Solo mira que sea distinto: un contador alcanza.
+- **La vista es de 240x180 en grises** (la del board) y el QR se dibuja ya a ese tamaño con
+  módulos enteros; partes UR de ~120 bytes (versión 8-9, 3 px por módulo). El firmware acepta
+  hasta 128 partes y rechaza BBQr. Una seed de 12/24 palabras sale como SeedQR estándar; una
+  foto de palabras escritas a mano pasa tal cual (el sim la encuadra con su `fit()`).
+- **Un click del navegador se perdía**: `lv_x11` no encola eventos, mira el último estado del
+  mouse en cada vuelta de su timer (~30 ms). Down y up con milisegundos de diferencia se veían
+  ya sueltos. `remote.py` sostiene la pulsación 80 ms mínimo y serializa los pedidos, y la
+  página encola los POST (en paralelo, el up podía llegar antes que el down).
+- **El puntero se estaciona en la esquina de abajo a la derecha** al soltar: el sim dibuja un
+  punto donde está el mouse. Fuera de la ventana no sirve, porque sin botón apretado X no le
+  manda el movimiento y el punto queda sobre el último botón tocado.
+- **El PSBT firmado vuelve mínimo**: Goldfish saca `witness_utxo` y derivaciones para que el QR
+  sea chico. Una billetera lo combina con el suyo; para verificar la firma (el smoke) hay que
+  usar el original.
+- **No compila en aarch64 sin `-flax-vector-conversions`** (`PLATFORMIO_BUILD_FLAGS`): el mismo
+  smix NEON de libwally que en kern. Upstream solo compila el simulador en amd64.
+- **Se borran Mesa y LLVM** de la imagen (573 → 393 MB): Xvfb los arrastra para GLX y `lv_x11`
+  dibuja por software.
+- "Desenchufar" (`POST /api/unplug`) mata el proceso y arranca otro: es lo que hace el cable.
+  Restart into the bootloader es un `exit(0)` en el sim y el supervisor lo relanza.
+
+**El bump upstream no pide prueba manual**, igual que kern: `images/goldfish-sim/smoke.py` carga
+la seed pública por SeedQR, escanea un PSBT de testnet (UR en tres partes), recorre las dos
+direcciones, desliza para firmar, guarda el QR firmado con `/api/readout` y verifica con embit
+contra el PSBT original. Corre en CI como `goldfish-smoke` y tarda ~30 s. Los taps van por
+coordenadas relativas de la pantalla de 240x320.
+
+```sh
+docker build -t goldfish-sim:test images/goldfish-sim
+python3 images/goldfish-sim/smoke.py goldfish-sim:test --shots /tmp/shots   # pillow + embit
+docker run -d --name gftest --user 1000:1000 -p 127.0.0.1:16090:6080 \
+  --tmpfs /run/gfemu:uid=1000,gid=1000 goldfish-sim:test
+
+curl -XPOST localhost:16090/api/touch -d "x=0.5&y=0.80&action=down"   # y &action=up para soltar
+curl -XPOST localhost:16090/api/camera -d file=ejemplo-seed-publica.txt   # a qué archivo apunta
+curl -XPOST localhost:16090/api/readout                                   # guarda el QR de la pantalla
+curl -s localhost:16090/frame.png -o /tmp/shot.png                        # la pantalla
+```
+
+Pantalla de inicio: Scan (0.5, 0.80); con la seed cargada, Scan QR (0.5, 0.87); los botones
+de revisión y direcciones también caen en (0.5, 0.87); slide to sign: arrastre en y=0.78 de
+x=0.18 a x=0.96.
+
 ## Actualizar el firmware
 
 `versions.yml` en la raíz es la única fuente de verdad: una entrada por firmware upstream, con
@@ -650,12 +721,12 @@ app, el `ARG` del Dockerfile y las imágenes de GHCR que se tagean con esa versi
 
 Bump a mano: editar `versions.yml` y pushear a `main` (o `workflow_dispatch`).
 
-**Cambio de una imagen compartida** (hoy `ccq1-web`, que usan siete apps): ahí el `-N` va
+**Cambio de una imagen compartida** (hoy `ccq1-web`, que usan ocho apps): ahí el `-N` va
 **solo en el manifest** de cada app afectada, no en `versions.yml`. El `version` de
 `versions.yml` es el tag de la imagen de ESE firmware, y bumpearlo reconstruiría y
-republicaría siete simuladores que nadie probó en ese ciclo — justo lo que el paso `changed`
+republicaría ocho simuladores que nadie probó en ese ciclo — justo lo que el paso `changed`
 evita. La imagen compartida se republica con su tag de siempre y el `pin` reparte el digest
-nuevo a los siete compose. El próximo bump upstream vuelve a alinear manifest y `versions.yml`.
+nuevo a los ocho compose. El próximo bump upstream vuelve a alinear manifest y `versions.yml`.
 
 **Cambio solo del paquete** (sin firmware nuevo): umbrelOS solo ofrece actualizar cuando cambia
 `version:` del manifest, así que se publica con sufijo `-N` (`6.6.0QX-2`) en `versions.yml` y en

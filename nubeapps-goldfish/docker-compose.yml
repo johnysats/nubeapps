@@ -1,0 +1,56 @@
+version: "3.7"
+
+services:
+
+  app_proxy:
+    environment:
+      APP_HOST: nubeapps-goldfish_web_1
+      APP_PORT: 80
+
+  # Router: / -> carcasa web del simulador, /files -> explorador de la carpeta de la camara.
+  # Misma imagen que nubeapps-ccq1: su nginx ya rutea a sim:6080 y files:80.
+  web:
+    image: ghcr.io/johnysats/ccq1-web:6.6.2QX@sha256:43c9b8d963809415129a5dfcf0034047fec54f5de95d24a6f4da3137232d91e2
+    restart: on-failure
+    environment:
+      # Nombres completos de contenedor, no los cortos del compose: todas las apps de
+      # umbrelOS comparten la red umbrel_main_network, donde "sim" y "files" resuelven a
+      # los contenedores de TODAS las instaladas a la vez.
+      SIM_HOST: nubeapps-goldfish_sim_1
+      FILES_HOST: nubeapps-goldfish_files_1
+    depends_on:
+      - sim
+      - files
+
+  sim:
+    image: ghcr.io/johnysats/goldfish-sim:0.5.2
+    user: "1000:1000"
+    init: true
+    restart: on-failure
+    environment:
+      # Goldfish no guarda nada: la unica carpeta es lo que se le pone delante a la camara
+      # (y donde queda el PSBT firmado que se lee de la pantalla).
+      GFEMU_FILES_DIR: /data/files
+      GFEMU_PORT: "6080"
+    volumes:
+      - ${APP_DATA_DIR}/data/files:/data/files
+    # La camara virtual escribe un cuadro cada 200 ms mientras anima un QR: en tmpfs para no
+    # escribir en el disco del usuario a ese ritmo.
+    tmpfs:
+      - /run/gfemu:uid=1000,gid=1000
+
+  files:
+    image: filebrowser/filebrowser:v2.44.0@sha256:f63369420687482dfdf252f80ef675f44ca1d1cd3a631261fb424136214fe629
+    user: "1000:1000"
+    restart: on-failure
+    environment:
+      # sin auth propia: la app ya esta detras del login de Umbrel via app_proxy
+      FB_NOAUTH: "true"
+      FB_BASEURL: /files
+      FB_ROOT: /srv
+      FB_DATABASE: /database/filebrowser.db
+      FB_PORT: "80"
+      FB_ADDRESS: 0.0.0.0
+    volumes:
+      - ${APP_DATA_DIR}/data/files:/srv
+      - ${APP_DATA_DIR}/data/filebrowser:/database

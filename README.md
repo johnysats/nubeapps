@@ -31,6 +31,7 @@ En umbrelOS: **App Store → Community App Store → Add** y pegar la URL de est
 | <img height="30" src="assets/kern.svg" /> | [Kern Simulator](nubeapps-kern/) | Simulador Kern (ESP32-P4, de odudex): pantalla táctil, MicroSD en `/files` y cámara virtual. Firmware experimental, solo para probar | 8616 |
 | <img height="30" src="assets/passport.svg" /> | [Passport 2 Simulator](nubeapps-passport/) | Simulador Passport 2 (Gen 1.2, Foundation Devices) en el navegador: navpad y teclado, MicroSD en `/files` y cámara virtual | 8617 |
 | <img height="30" src="assets/keystone3.svg" /> | [Keystone 3 Pro Simulator](nubeapps-keystone3/) | Simulador Keystone 3 Pro (solo-Bitcoin) en el navegador: pantalla táctil, MicroSD en `/files` y cámara virtual. El firmware habla español | 8618 |
+| <img height="30" src="assets/goldfish.svg" /> | [Goldfish Simulator](nubeapps-goldfish/) | Simulador Goldfish (Alby): el firmador sin memoria, todo táctil, con cámara virtual desde `/files` y el PSBT firmado guardado desde la pantalla | 8620 |
 
 ## ¿Te sirvió?
 

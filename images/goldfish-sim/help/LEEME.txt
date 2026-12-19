@@ -1,0 +1,40 @@
+Esta carpeta es lo que le ponés delante a la cámara del Goldfish
+================================================================
+
+Goldfish no tiene MicroSD ni USB: todo entra por la cámara y sale por la
+pantalla. Subí el archivo acá (o creálo con el botón + del explorador) y
+después, en la página del simulador, elegilo en la lista "Cámara" y entrá a
+Scan (para la seed) o a Scan QR (para la transacción) en el dispositivo.
+
+Seed (12 o 24 palabras)
+-----------------------
+  Un archivo .txt con las palabras BIP39 en minúsculas, separadas por espacios
+  y en una sola línea, sin nada más: la cámara lo muestra como SeedQR.
+  "ejemplo-seed-publica.txt" tiene una para probar: es la seed de test más
+  conocida que existe, NO le mandes fondos. También sirve una foto de las
+  palabras escritas a mano (mejor en mayúsculas de imprenta).
+
+PSBT (la transacción a firmar)
+------------------------------
+  Lo exporta tu billetera al armar un pago desde una cuenta de solo lectura
+  (en Sparrow: Send > Create Transaction > Save Transaction). Sirve tanto el
+  .psbt binario como el mismo contenido en base64, en un archivo de texto.
+  La cámara lo muestra como QR animado (UR).
+
+  La cuenta de solo lectura se arma con la clave pública que muestra
+  Wallet options > Connect wallet.
+
+Lo que sale
+-----------
+  El PSBT firmado sale como QR animado en la pantalla. El botón "Guardar el
+  QR de la pantalla" de la página lo lee y lo deja en esta carpeta como
+  <nombre>-signed.psbt, listo para cargar en tu billetera.
+
+Aviso
+-----
+  Esto es un simulador. El dispositivo real no guarda nada y no tiene radio
+  ni USB; acá lo que dejes en esta carpeta queda guardado en tu Umbrel sin
+  cifrar, y la seed pasa por el servidor y el navegador. Sirve para aprender
+  y para probar el flujo de firma, no para custodiar una seed con fondos.
+
+Podés borrar este archivo cuando no te sirva más.

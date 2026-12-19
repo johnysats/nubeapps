@@ -40,6 +40,8 @@ jobs:
       keystone3_version: ${{ steps.v.outputs.keystone3_version }}
       donate_tag: ${{ steps.v.outputs.donate_tag }}
       donate_version: ${{ steps.v.outputs.donate_version }}
+      goldfish_tag: ${{ steps.v.outputs.goldfish_tag }}
+      goldfish_version: ${{ steps.v.outputs.goldfish_version }}
       # Que reconstruir en este push: ver el paso "changed".
       build_sim: ${{ steps.changed.outputs.sim }}
       build_web: ${{ steps.changed.outputs.web }}
@@ -51,6 +53,7 @@ jobs:
       build_passport: ${{ steps.changed.outputs.passport }}
       build_keystone3: ${{ steps.changed.outputs.keystone3 }}
       build_donate: ${{ steps.changed.outputs.donate }}
+      build_goldfish: ${{ steps.changed.outputs.goldfish }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,6 +80,8 @@ jobs:
             echo "keystone3_version=$(yq '.firmwares.keystone3.version' versions.yml)"
             echo "donate_tag=$(yq '.firmwares.donate.tag' versions.yml)"
             echo "donate_version=$(yq '.firmwares.donate.version' versions.yml)"
+            echo "goldfish_tag=$(yq '.firmwares.goldfish.tag' versions.yml)"
+            echo "goldfish_version=$(yq '.firmwares.goldfish.version' versions.yml)"
           } >> "$GITHUB_OUTPUT"
 
       # Cada imagen se reconstruye solo si cambio algo suyo: su contexto en images/, el
@@ -140,6 +145,7 @@ jobs:
             echo "passport=$(changed images/passport-sim passport passport passport-manifest)"
             echo "keystone3=$(changed images/keystone3-sim keystone3 keystone3 keystone3-manifest keystone3-smoke)"
             echo "donate=$(changed images/donate donate donate)"
+            echo "goldfish=$(changed images/goldfish-sim goldfish goldfish goldfish-manifest goldfish-smoke)"
           } | tee -a "$GITHUB_OUTPUT"  # -a: el paso anterior ya escribio ahi
 
   # El simulador compila el firmware: runners nativos por arquitectura, no QEMU.
@@ -737,8 +743,123 @@ jobs:
 
   # Umbrel exige el digest del indice multi-arch pinneado en el compose. Lo escribe el CI
   # para que no haya que copiarlo a mano ni se desincronicen las dos apps (comparten ccq1-web).
+  # Goldfish: el simulador de escritorio es C++ nativo (LVGL + libwally) y compila en un par
+  # de minutos con PlatformIO, asi que runners por arquitectura en vez de QEMU, como kern.
+  goldfish:
+    needs: versions
+    if: needs.versions.outputs.build_goldfish == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux/amd64
+          - runner: ubuntu-24.04-arm
+            platform: linux/arm64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: images/goldfish-sim
+          platforms: ${{ matrix.platform }}
+          build-args: GOLDFISH_TAG=${{ needs.versions.outputs.goldfish_tag }}
+          cache-from: type=gha,scope=goldfish-${{ matrix.platform }}
+          cache-to: type=gha,mode=max,scope=goldfish-${{ matrix.platform }}
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/goldfish-sim,push-by-digest=true,name-canonical=true,push=true
+
+      - run: |
+          mkdir -p /tmp/digests
+          touch "/tmp/digests/${DIGEST#sha256:}"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goldfish-digests-${{ strategy.job-index }}
+          path: /tmp/digests/*
+          retention-days: 1
+
+  goldfish-manifest:
+    needs: [versions, goldfish]
+    if: needs.versions.outputs.build_goldfish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/digests
+          pattern: goldfish-digests-*
+          merge-multiple: true
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create multi-arch manifest
+        working-directory: /tmp/digests
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/goldfish-sim
+          GOLDFISH_VERSION: ${{ needs.versions.outputs.goldfish_version }}
+        run: |
+          docker buildx imagetools create -t "${IMAGE}:${GOLDFISH_VERSION}" \
+            $(printf "${IMAGE}@sha256:%s " *)
+          docker buildx imagetools inspect "${IMAGE}:${GOLDFISH_VERSION}"
+
+  # Como kern-smoke: el recorrido completo sin ojos humanos -- seed publica por SeedQR, PSBT
+  # por UR animado, slide to sign, el QR firmado leido de la pantalla y la firma verificada
+  # con embit. Si falla, el PR de bump no se mergea.
+  goldfish-smoke:
+    needs: [versions, goldfish-manifest]
+    if: needs.versions.outputs.build_goldfish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pillow embit
+
+      - env:
+          IMAGE: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/goldfish-sim:${{ needs.versions.outputs.goldfish_version }}
+        run: |
+          mkdir -p /tmp/goldfish-shots
+          python3 images/goldfish-sim/smoke.py "$IMAGE" --shots /tmp/goldfish-shots
+
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: goldfish-smoke-capturas
+          path: /tmp/goldfish-shots
+          retention-days: 7
+
   pin:
-    needs: [versions, simulator-manifest, web, seedsigner, krux, jade, seedtool, kern-smoke, passport-manifest, keystone3-smoke, donate]
+    needs: [versions, simulator-manifest, web, seedsigner, krux, jade, seedtool, kern-smoke, passport-manifest, keystone3-smoke, donate, goldfish-smoke]
     # Corre aunque se hayan salteado builds (los jobs que no cambiaron quedan "skipped"),
     # pero no si alguno fallo. El sed es idempotente: para una imagen que no se reconstruyo,
     # su tag en GHCR sigue apuntando al digest que ya esta en el compose.
