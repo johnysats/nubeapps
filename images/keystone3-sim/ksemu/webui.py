@@ -74,7 +74,20 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         length = int(self.headers.get("Content-Length") or 0)
-        form = parse_qs(self.rfile.read(length).decode())
+        if length > camera.WEBCAM_MAX_BYTES:
+            self.close_connection = True  # el cuerpo no se lee: no se puede reusar la conexion
+            self._send(b'{"error":"pedido demasiado grande"}', "application/json", status=413)
+            return
+        body = self.rfile.read(length)
+
+        if path == "/api/camera/frame":
+            # Un cuadro de la webcam del navegador, JPEG crudo (no un formulario).
+            error = camera.source.webcam_frame(body)
+            payload = {"error": error} if error else {"ok": True}
+            self._send(json.dumps(payload).encode(), "application/json", status=400 if error else 200)
+            return
+
+        form = parse_qs(body.decode(errors="replace"))
 
         if path == "/api/touch":
             action = (form.get("action") or ["down"])[0]
@@ -90,7 +103,15 @@ class Handler(BaseHTTPRequestHandler):
             remote.touch(x, y, action)
             self._send(b'{"ok":true}', "application/json")
         elif path == "/api/camera":
-            camera.source.select((form.get("file") or [""])[0])
+            source = (form.get("source") or [""])[0]
+            if source:
+                try:
+                    camera.source.set_source(source)
+                except ValueError:
+                    self._send(b'{"error":"fuente desconocida"}', "application/json", status=400)
+                    return
+            else:
+                camera.source.select((form.get("file") or [""])[0])
             self._send(json.dumps(self._state()).encode(), "application/json")
         elif path == "/api/restart":
             device.device.restart()
@@ -110,6 +131,11 @@ class Handler(BaseHTTPRequestHandler):
             # Cuantos QR quedaron listos y, si el archivo no servia, por que.
             "parts": camera.source.parts,
             "error": camera.source.error,
+            # La webcam captura antes de escanear: progreso del UR animado y lo que quedo.
+            "source": camera.source.source,
+            "webcam_live": camera.source.webcam_live(),
+            "progress": round(camera.source.progress, 3),
+            "captured": camera.source.captured,
         }
 
 

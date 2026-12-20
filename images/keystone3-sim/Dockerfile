@@ -56,9 +56,11 @@ ENV DEBIAN_FRONTEND=noninteractive
 # pantalla tactil.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libsdl2-2.0-0 xvfb xdotool x11-utils \
+        # zbar: lee los QR de los cuadros de la webcam del navegador
+        libzbar0 \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir Pillow
+RUN pip install --no-cache-dir Pillow pyzbar
 
 # El encoder de UR: el paquete que se llama `ur` en PyPI es otra cosa (una libreria de
 # notebooks que arrastra Jupyter). Este es el de Foundation Devices, el mismo que usan

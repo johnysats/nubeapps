@@ -601,6 +601,17 @@ Decisiones que no son obvias:
   en la carcasa.
 - **La cola de taps aguanta, pero no a ciegas**: tipeando las 12 palabras de una seed se
   pierde alguno cada tanto. Hay que verificar por captura entre pasos, como en passport.
+- **La webcam del navegador captura antes de escanear**, no en vivo como en las otras apps:
+  `ModeControlQrDecode` → `read_qrcode()` → `prepare_qrcode()` lee `qrcode_data.txt` una sola
+  vez, sincrónico, al abrir el escáner (vacío = no hace nada, no reintenta). Hacerlo en vivo
+  pedía parchear el C y mover el escaneo a un timer de LVGL. Por HTTPS, **Webcam** prende la
+  cámara del navegador con vista previa (el dispositivo no muestra nada hasta escanear) y
+  manda JPEG de 640x480; `camera.py` los pasa por zbar (pyzbar + `libzbar0`), arma un UR
+  animado con `URDecoder` y lo reescribe en un solo fragmento con el mismo encoder que el modo
+  archivo, así un PSBT capturado queda **byte a byte igual** que el mismo PSBT elegido como
+  archivo (que es lo que firma el smoke). Con el QR completo la página apaga la webcam (S2) y
+  dice "entrá a ESCANEAR"; **Capturar otro** vuelve a empezar. Pasar a webcam vacía
+  `qrcode_data.txt`, así no queda escaneable la escena anterior.
 
 **El bump upstream no pide prueba manual**, igual que kern: `images/keystone3-sim/smoke.py`
 levanta la imagen, hace todo el alta (idioma español, PIN, nombre), tipea las 12 palabras de

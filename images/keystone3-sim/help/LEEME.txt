@@ -10,6 +10,11 @@ Importante: el firmware lee el QR al entrar a la pantalla de escaneo, una sola
 vez. Primero elegí el archivo en la página, después entrá a Escanear. Si ya
 estabas escaneando, salí y volvé a entrar.
 
+Con la app abierta por HTTPS también podés capturar el QR con la webcam de tu
+equipo (botón "Webcam" de la página): mostrale el QR de tu billetera, animado
+incluido, y cuando lo tiene completo la webcam se apaga sola. Recién ahí
+entrá a Escanear en el dispositivo.
+
 PSBT (la transacción a firmar)
 ------------------------------
   Lo exporta tu billetera al armar un pago desde una cuenta de solo lectura

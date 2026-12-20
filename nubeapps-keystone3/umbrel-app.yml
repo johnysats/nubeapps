@@ -27,7 +27,11 @@ description: >-
 
   - Camera: there is no webcam in a container, so pick a file on the page and the device reads
     it as a QR when you enter Scan. A PSBT comes across as a `ur:crypto-psbt`; any other text
-    file is handed over as is, one line per QR
+    file is handed over as is, one line per QR. If you open the app over umbrelOS HTTPS
+    (Settings > Advanced settings > Network, with its certificate installed), you can also
+    capture the QR with the webcam of the computer or phone you browse from: show it your
+    wallet's QR (animated UR included), the webcam turns off by itself once it has it whole,
+    and then you enter Scan
 
   - MicroSD: the file explorer at /files is the card the device reads and writes. Careful, the
     firmware only signs from the card for multisig: with a single-sig wallet the "Sign from
@@ -66,7 +70,11 @@ description: >-
 
   - Camara: en un contenedor no hay webcam, asi que elegis un archivo en la pagina y el
     dispositivo lo lee como QR al entrar a Escanear. Un PSBT viaja como `ur:crypto-psbt`;
-    cualquier otro archivo de texto se entrega tal cual, una linea por QR
+    cualquier otro archivo de texto se entrega tal cual, una linea por QR. Si abris la app
+    por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red, con su certificado
+    instalado), tambien podes capturar el QR con la webcam de la computadora o el celular
+    desde el que navegas: mostrale el QR de tu billetera (UR animado incluido), la webcam se
+    apaga sola cuando lo tiene completo, y despues entras a Escanear
 
   - MicroSD: el explorador de archivos en /files es la tarjeta que el dispositivo lee y
     escribe. Ojo, el firmware solo firma desde la tarjeta en multifirma: con una billetera
@@ -78,6 +86,11 @@ description: >-
   El firmware habla espanol de fabrica (tambien ruso, chino y coreano): se elige durante la
   configuracion inicial, o despues en los ajustes del dispositivo.
 releaseNotes: >-
+  New: with the app open over umbrelOS HTTPS, you can capture the QR with your own webcam
+  before entering Scan (it turns off by itself once it has the whole QR). Over HTTP nothing
+  changes.
+
+
   Firmware update to 4.0.2 (Bitcoin-only edition), covering the 3.1.4 to 4.0.2 releases:
 
 
@@ -87,6 +100,11 @@ releaseNotes: >-
 
 
   --- En espanol ---
+
+
+  Nuevo: con la app abierta por el HTTPS de umbrelOS, podes capturar el QR con tu propia webcam
+  antes de entrar a Escanear (se apaga sola cuando tiene el QR completo). Por HTTP no cambia
+  nada.
 
 
   Actualizacion de firmware a 4.0.2 (edicion solo Bitcoin), con las versiones 3.1.4 a 4.0.2:

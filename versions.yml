@@ -107,7 +107,7 @@ firmwares:
     tag_filter: '^[0-9]+\.[0-9]+\.[0-9]+$'
     tag: "4.0.2"
     version_from: tag
-    version: "4.0.2"
+    version: "4.0.2-1"
     app: nubeapps-keystone3
     dockerfile: images/keystone3-sim/Dockerfile
     build_arg: KEYSTONE_TAG
