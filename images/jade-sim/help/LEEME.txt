@@ -26,7 +26,9 @@ Con la webcam
   fuente "Webcam": el dispositivo ve la cámara de la computadora o el celular
   desde el que navegás, y le podés mostrar el QR de tu billetera o un SeedQR
   impreso como a un Jade de verdad. Se apaga sola cuando el Jade deja de
-  escanear.
+  escanear. El QR lo lee la página y al Jade le llega una copia limpia (la
+  cámara emulada es lenta): un QR animado se junta entero antes de pasárselo,
+  y en la página se ve el porcentaje.
 
 Aviso
 -----

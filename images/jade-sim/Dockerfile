@@ -53,6 +53,8 @@ ARG QEMU_BUILD=esp_develop_9.2.2_20260417
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl xz-utils binutils \
         libglib2.0-0 libpixman-1-0 libslirp0 libgcrypt20 libsdl2-2.0-0 \
+        # zbar: lee los QR de la webcam del navegador antes de pasarselos al firmware
+        libzbar0 \
     && case "${TARGETARCH}" in \
          amd64) QEMU_ARCH=x86_64-linux-gnu ;; \
          arm64) QEMU_ARCH=aarch64-linux-gnu ;; \

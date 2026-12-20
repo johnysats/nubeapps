@@ -136,6 +136,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _state(self):
         resolved = camera_source.resolve()
+        progress, read = camera_source.reading()
         return {
             "files": camera_source.list_files(),
             "selected": camera_source.selected or "",
@@ -144,6 +145,8 @@ class Handler(BaseHTTPRequestHandler):
             "source": camera_source.source,
             "webcam_live": camera_source.webcam_live(),
             "camera_in_use": camera_source.camera_in_use(),
+            "webcam_progress": progress,
+            "webcam_read": read,
             "connected": device.connected,
         }
 

@@ -315,6 +315,10 @@ function render(state) {
         ? t("status-webcam-other", "La cámara está en modo webcam: tocá Webcam para usar la de este navegador.")
         : !stream
           ? t("status-webcam-paused", "Webcam en pausa: se prende sola cuando el dispositivo escanea.")
+        : state.webcam_read
+          ? t("status-webcam-read", "QR leído: el dispositivo lo está recibiendo")
+        : state.webcam_progress != null
+          ? `${t("status-webcam-progress", "Leyendo el QR animado")}: ${state.webcam_progress}%`
         : state.webcam_live
           ? t("status-webcam", "La cámara está viendo tu webcam")
           : t("status-webcam-wait", "Esperando cuadros de la webcam…"))
@@ -337,8 +341,9 @@ document.getElementById("refresh").addEventListener("click", refresh);
 // --- Webcam del navegador ---------------------------------------------------------------
 // getUserMedia solo existe en un contexto seguro: con la pagina abierta por HTTP (lo normal
 // en umbrelOS si no se activo su HTTPS) el boton queda deshabilitado y se explica como
-// activarlo. Los cuadros van al servidor como JPEG de 320x240, recortados al 4:3 de la camara
-// del Jade, y el firmware los recibe igual que de su camara.
+// activarlo. Los cuadros van al servidor como JPEG de 640x480, recortados al 4:3 de la camara
+// del Jade. El servidor los lee con zbar y le pasa al firmware el QR limpio: emulado en QEMU,
+// el firmware solo pide ~1 cuadro por segundo y con la imagen cruda no se puede apuntar.
 const srcFile = document.getElementById("src-file");
 const srcWebcam = document.getElementById("src-webcam");
 const fileRow = document.getElementById("file-row");
@@ -346,8 +351,8 @@ const webcamRow = document.getElementById("webcam-row");
 const webcamDevice = document.getElementById("webcam-device");
 const video = document.getElementById("webcam-video");
 const canvas = document.createElement("canvas");
-canvas.width = 320;
-canvas.height = 240;
+canvas.width = 640;
+canvas.height = 480;
 const webcamAvailable = window.isSecureContext && Boolean(navigator.mediaDevices?.getUserMedia);
 let stream = null;
 let webcamError = "";
@@ -431,7 +436,7 @@ async function sendFrames(own) {
       const vw = video.videoWidth, vh = video.videoHeight;
       const side = Math.min(vw / 4, vh / 3);
       const sw = side * 4, sh = side * 3;
-      context.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, 320, 240);
+      context.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, 640, 480);
       const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
       if (blob && stream === own) {
         await fetch("api/camera/frame", {method: "POST", headers: {"Content-Type": "image/jpeg"}, body: blob})
@@ -520,6 +525,8 @@ const EN = {
      turned on in <em>Settings → Advanced settings → Network → HTTPS access</em>, by installing
      the certificate you download there.`,
   "status-webcam": "The camera is looking at your webcam",
+  "status-webcam-read": "QR read: the device is receiving it",
+  "status-webcam-progress": "Reading the animated QR",
   "status-webcam-wait": "Waiting for frames from the webcam…",
   "status-webcam-paused": "Webcam paused: it turns on by itself when the device scans.",
   "status-webcam-other": "The camera is set to a webcam: press Webcam to use this browser's.",

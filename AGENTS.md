@@ -286,9 +286,18 @@ Decisiones que no son obvias:
 - **El puerto 30121 (serial sobre TCP) no se publica**: es la vía para conectar Green o
   Sparrow, pero sería un puerto sin la autenticación de Umbrel. La app es solo por QR.
 - **Webcam del navegador por HTTPS**, igual que en goldfish (el bloque JS va copiado, no
-  compartido): la página manda JPEG de 320x240 —el tamaño de la cámara del Jade— y cada pedido
-  del firmware recibe el último en grises. La señal de "está escaneando" es directa porque la
-  cámara es *pull*: un pedido en los últimos 1,5 s. Sin cuadros por 2 s, la cámara ve blanco.
+  compartido). La señal de "está escaneando" es directa porque la cámara es *pull*: un pedido
+  en los últimos 1,5 s. Sin cuadros por 2 s, la cámara ve blanco.
+- **El firmware no ve la webcam, ve lo que zbar leyó de ella**: emulado en QEMU pide ~1 cuadro
+  por segundo, y con la imagen cruda no se podía apuntar un QR ni completar uno animado (lo
+  probó el usuario en 1.0.42-3). La página manda JPEG de 640x480 a ~6 fps, `camera.py` los pasa
+  por zbar y al firmware le llega el QR **redibujado limpio**, como en el modo archivo: el texto
+  tal cual, y un UR se junta entero con `URDecoder` y se recodifica con partes de 200 bytes.
+  Mientras se juntan las partes el firmware recibe blanco, no las originales: si cazara alguna
+  empezaría a armar el UR con otra fragmentación que la nuestra. Lo que zbar no lee, o no es
+  ASCII imprimible (un Compact SeedQR binario: zbar lo transcodifica), pasa como cuadro crudo.
+  Un QR de texto se sostiene 2,5 s después de la última vez que se vio, y lo leído se olvida
+  tras 5 s sin pedidos (otra pantalla de escaneo).
 - **El puente de QEMU de upstream corrompe el WebSocket con la cámara abierta** y lleva un
   parche (`images/jade-sim/patches/`, el porqué en su `LEEME.md`): la pantalla sale desde la
   tarea del servidor web y los pedidos de cuadro desde la de la cámara, a la vez y sobre el

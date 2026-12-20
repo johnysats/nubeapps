@@ -12,10 +12,18 @@ formato que el firmware espera para cada cosa:
 | cualquier otro texto | QR de una sola parte con el texto tal cual |
 
 Con la pagina abierta por HTTPS (umbrelOS lo ofrece con su propia CA) hay una segunda fuente:
-la **webcam del navegador**. La pagina manda JPEG de 320x240 a ~6 fps y cada pedido del
-firmware recibe el ultimo. La camara es *pull* (un cuadro por pedido), asi que el ultimo pedido
-dice si el dispositivo esta escaneando: con eso la pagina apaga la webcam cuando deja de
-escanear y la vuelve a prender cuando vuelve.
+la **webcam del navegador**. La pagina manda JPEG de 640x480 a ~6 fps. La camara es *pull* (un
+cuadro por pedido), asi que el ultimo pedido dice si el dispositivo esta escaneando: con eso la
+pagina apaga la webcam cuando deja de escanear y la vuelve a prender cuando vuelve.
+
+El firmware emulado en QEMU pide ~1 cuadro por segundo: pasarle la webcam tal cual no sirve
+para apuntar un QR, y un QR animado no llega nunca. Por eso los cuadros de la webcam pasan por
+zbar aca, al ritmo del navegador, y el firmware recibe un QR **limpio** con lo leido, igual que
+en el modo archivo: un QR de texto se redibuja, y un UR (animado o no) se junta entero con
+`URDecoder` y se vuelve a codificar con partes de `MAX_UR_FRAGMENT`. Mientras se juntan las
+partes el firmware recibe blanco: si viera las partes originales empezaria a armar un UR con
+otra fragmentacion que la nuestra. Lo que zbar no lee (o no es texto imprimible, como un
+Compact SeedQR binario) pasa como cuadro crudo.
 """
 import io
 import logging
@@ -26,6 +34,8 @@ import time
 import qrcode
 from PIL import Image
 from mnemonic import Mnemonic
+from pyzbar import pyzbar
+from ur.ur_decoder import URDecoder
 from ur.ur_encoder import UREncoder
 from ur.ur import UR
 from urtypes.crypto import PSBT as UR_PSBT
@@ -47,6 +57,32 @@ WEBCAM_STALE = 2.0
 # ultimo pedido fue hace menos que esto, esta escaneando.
 IN_USE_WINDOW = 1.5
 SOURCES = ("file", "webcam")
+# Un QR de texto leido por la webcam se le sigue mostrando al firmware este tiempo despues de
+# la ultima vez que zbar lo vio: tiene que alcanzar al menos un pedido (~1 por segundo).
+TEXT_HOLD = 2.5
+# Sin pedidos por este tiempo, la proxima pantalla de escaneo empieza de cero (un UR ya leido
+# no se le vuelve a pasar). Mas largo que IN_USE_WINDOW: QEMU a veces tarda mas de 1,5 s.
+SESSION_GAP = 5.0
+
+
+def _decode_qr(image):
+    """Los QR de texto imprimible que zbar encuentra en una imagen en grises."""
+    texts = []
+    for code in pyzbar.decode(image, symbols=[pyzbar.ZBarSymbol.QRCODE]):
+        try:
+            text = code.data.decode("ascii").strip()
+        except UnicodeDecodeError:
+            continue  # binario: zbar lo transcodifica, mejor que el firmware vea el cuadro crudo
+        if text and text.isprintable():
+            texts.append(text)
+    return texts
+
+
+def _ur_scene(ur):
+    encoder = UREncoder(ur, MAX_UR_FRAGMENT)
+    # Una vuelta completa: con fountain codes el firmware necesita al menos las partes puras,
+    # y repetirlas en orden alcanza para que arme el mensaje.
+    return [encoder.next_part().upper() for _ in range(max(encoder.fountain_encoder.seq_len(), 1))]
 
 
 def _is_psbt(data: bytes) -> bool:
@@ -88,7 +124,14 @@ class Source:
         self._webcam = None  # el ultimo cuadro de la webcam, ya en el formato del firmware
         self._webcam_at = 0.0
         self._read_at = 0.0
+        self._reset_reading()
         self._lock = threading.Lock()
+
+    def _reset_reading(self):
+        """Olvida lo leido de la webcam: otra sesion de escaneo empieza de cero."""
+        self._decoder = None  # URDecoder mientras se juntan las partes de un UR
+        self._webcam_scene = None  # lo leido, ya listo para redibujarlo limpio
+        self._decoded_at = 0.0
 
     def list_files(self):
         try:
@@ -116,6 +159,24 @@ class Source:
             self._scene = None
             self._webcam = None
             self._webcam_at = 0.0
+            self._reset_reading()
+
+    def reading(self):
+        """Que se leyo de la webcam: (porcentaje del UR que se esta juntando, si ya hay QR)."""
+        with self._lock:
+            progress = None
+            if self._decoder is not None:
+                progress = int(self._decoder.estimated_percent_complete() * 100)
+            return progress, self._read_scene(time.monotonic()) is not None
+
+    def _read_scene(self, now):
+        """Lo leido de la webcam que todavia vale (con el lock tomado)."""
+        if now - self._read_at > SESSION_GAP:
+            self._reset_reading()  # una pantalla de escaneo nueva: lo de antes no cuenta
+        scene = self._webcam_scene
+        if scene is not None and scene.kind == "text" and now - self._decoded_at > TEXT_HOLD:
+            scene = self._webcam_scene = None
+        return scene
 
     def camera_in_use(self):
         """Si el dispositivo esta en una pantalla de escaneo (pidio un cuadro hace poco)."""
@@ -140,16 +201,47 @@ class Source:
             with Image.open(io.BytesIO(data)) as image:
                 if image.format != "JPEG" or max(image.size) > WEBCAM_MAX_SIDE:
                     return "JPEG fuera de tamano"
-                # La pagina ya manda el 4:3 de la camara; el resize es por si no.
-                frame = image.convert("L").resize(CAMERA_SIZE, Image.BILINEAR).tobytes()
+                gray = image.convert("L")
         except Exception:  # noqa: BLE001 -- cualquier cosa que Pillow no entienda
             return "JPEG ilegible"
+        # zbar sobre el cuadro entero (no el achicado: los UR densos no se leerian), y fuera
+        # del lock, que lo comparte el pedido de cuadro del firmware.
+        texts = _decode_qr(gray)
+        # La pagina ya manda el 4:3 de la camara; el resize es por si no.
+        frame = gray.resize(CAMERA_SIZE, Image.BILINEAR).tobytes()
         with self._lock:
             if self.source != "webcam":
                 return "la camara no esta en modo webcam"
-            self._webcam = frame
+            self._webcam = None if texts else frame  # con QR leido, el crudo no se usa
             self._webcam_at = time.monotonic()
+            for text in texts:
+                self._take(text)
         return None
+
+    def _take(self, text):
+        """Un QR leido de la webcam (con el lock tomado)."""
+        if not text.lower().startswith("ur:"):
+            self._decoder = None
+            self._webcam_scene = Scene([text], "text")
+            self._decoded_at = time.monotonic()
+            return
+        if self._webcam_scene is not None and self._webcam_scene.kind == "ur":
+            return  # ya esta entero: se lo sigue mostrando hasta que termine el escaneo
+        if self._decoder is None:
+            self._decoder = URDecoder()
+        try:
+            self._decoder.receive_part(text)
+        except Exception:  # noqa: BLE001 -- una parte rota no tiene que tirar el pedido HTTP
+            logger.debug("parte UR ilegible", exc_info=True)
+            return
+        if not self._decoder.is_complete():
+            return
+        if self._decoder.is_success():
+            self._webcam_scene = Scene(_ur_scene(self._decoder.result_message()), "ur")
+            logger.info("webcam: UR %s completo", self._webcam_scene.parts[0].split("/")[0])
+        else:
+            logger.info("webcam: UR fallido: %s", self._decoder.result_error())
+        self._decoder = None
 
     def resolve(self):
         if not self.selected:
@@ -168,12 +260,7 @@ class Source:
             if data[:6] == b"cHNidP":
                 import base64
                 data = base64.b64decode(data)
-            ur = UR("crypto-psbt", UR_PSBT(data).to_cbor())
-            encoder = UREncoder(ur, MAX_UR_FRAGMENT)
-            # Una vuelta completa: con fountain codes el firmware necesita al menos las
-            # partes puras, y repetirlas en orden alcanza para que arme el PSBT.
-            parts = [encoder.next_part().upper() for _ in range(max(encoder.fountain_encoder.seq_len(), 1))]
-            return Scene(parts, "psbt")
+            return Scene(_ur_scene(UR("crypto-psbt", UR_PSBT(data).to_cbor())), "psbt")
 
         text = data.decode("utf-8", errors="replace").strip()
         digits = _seedqr_digits(text)
@@ -184,13 +271,18 @@ class Source:
     def next_frame(self) -> bytes:
         """Un frame de 320x240 en escala de grises, listo para el firmware."""
         with self._lock:
-            self._read_at = time.monotonic()
+            now = time.monotonic()
+            scene = self._read_scene(now)
+            self._read_at = now
             if self.source == "webcam":
-                fresh = time.monotonic() - self._webcam_at < WEBCAM_STALE
-                return self._webcam if fresh and self._webcam else _BLANK
-            if self._scene is None:
-                self._scene = self._build_scene()
-            scene = self._scene
+                if scene is None:
+                    fresh = now - self._webcam_at < WEBCAM_STALE
+                    usable = fresh and self._webcam and self._decoder is None
+                    return self._webcam if usable else _BLANK
+            else:
+                if self._scene is None:
+                    self._scene = self._build_scene()
+                scene = self._scene
         if scene is None:
             return _BLANK
         qr = qrcode.make(scene.next_part(), border=2).convert("L")
