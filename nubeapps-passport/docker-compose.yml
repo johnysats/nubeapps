@@ -23,7 +23,7 @@ services:
       - files
 
   sim:
-    image: ghcr.io/johnysats/passport-sim:2.4.0-1@sha256:1a0671be57cfb02cf5a26adee968bac1ee0da58f10165e7113c68acfea8dbfec
+    image: ghcr.io/johnysats/passport-sim:2.4.0-2@sha256:985042d281c6cbe59e1595a6c0cc98ca32f0a4ac09abdbbc7937db40745a14cd
     user: "1000:1000"
     init: true
     restart: on-failure
