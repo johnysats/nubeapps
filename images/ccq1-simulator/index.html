@@ -34,6 +34,21 @@
                      border-radius: 6px; padding: 3px 7px; font: inherit; font-weight: 600;
                      font-size: 11px; cursor: pointer; }
   .langsel button[aria-pressed="true"] { color: #f7931a; border-color: #f7931a; }
+  /* Fuente de la camara: una linea entre la ayuda y el dispositivo. */
+  [hidden] { display: none !important; } /* .cambar (flex) le ganaria al atributo */
+  .cambar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+            padding: 6px 14px; background: #16181d; border-bottom: 1px solid #262a33;
+            line-height: 1.4; }
+  .cambar > span:first-child { color: #6b7280; }
+  .cambar button { background: transparent; color: #9aa2ae; border: 1px solid #3a3f4b;
+                   border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; }
+  .cambar button[aria-pressed="true"] { color: #f7931a; border-color: #f7931a; }
+  .cambar button:disabled { opacity: .45; cursor: not-allowed; }
+  .cambar select { background: #101014; color: #c9ced8; border: 1px solid #3a3f4b;
+                   border-radius: 6px; padding: 3px 6px; font: inherit; max-width: 220px; }
+  .cambar a { padding: 2px 6px; }
+  #cam-status { color: #9aa2ae; }
+  #webcam-note { color: #9aa2ae; flex-basis: 100%; margin: 0; }
 </style>
 <header>
   <b>Coldcard Q1 <span data-i18n="subtitle">· simulador</span></b>
@@ -62,12 +77,29 @@
      MicroSD: el simulador lo recibe como si lo hubiera escaneado. Sirve un PSBT (binario o
      base64), una seed (12 o 24 palabras, o un SeedQR) o cualquier texto. Si el archivo ya
      estaba ahí antes de abrir el escáner, el firmware no lo ve: volvé a subirlo.</p>
+  <p data-i18n="howto-webcam"><b>Con la webcam.</b> Con la página abierta por HTTPS podés elegir
+     <b>Webcam</b> en la barra de la cámara: lo que le muestres (el QR de tu billetera, un
+     SeedQR impreso) es lo que lee el escáner. La webcam se prende sola cuando el dispositivo
+     está escaneando y se apaga cuando deja de hacerlo.</p>
   <p data-i18n="howto-seed"><b>Seed.</b> Además del QR, la seed se puede escribir en el teclado del dispositivo con
      <em>Import Existing → 24 Words</em> (o 12). Si necesitás una para practicar, generala
      con <b>Bitcoin Seed Tool</b>, otra app de esta tienda.</p>
   <p data-i18n="howto-privacy">Es un simulador y lo que dejes en la MicroSD queda guardado en tu Umbrel sin cifrar:
      usalo para aprender y probar, nunca con una seed que tenga fondos.</p>
 </details>
+<div class="cambar" role="group" data-i18n-aria-label="source-group" aria-label="Fuente de la cámara">
+  <span data-i18n="source-label">Cámara:</span>
+  <button type="button" id="src-file" aria-pressed="true" data-i18n="src-file">Archivo (QR-Camara)</button>
+  <button type="button" id="src-webcam" aria-pressed="false" data-i18n="src-webcam">Webcam</button>
+  <select id="webcam-device" hidden data-i18n-aria-label="webcam-device" aria-label="Webcam"></select>
+  <span id="cam-status"></span>
+  <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
+  <p id="webcam-note" hidden><span data-i18n="webcam-https">Para usar la webcam de este equipo,
+     abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración avanzada →
+     Red → Acceso HTTPS</em>, instalando el certificado que se descarga ahí.</span>
+     <a id="https-link" href="#"></a></p>
+  <video id="webcam-video" playsinline muted hidden></video>
+</div>
 <!-- resize=off: 518x853 nativo, nitido 1:1. Con resize=scale el upscale se ve blando. -->
 <iframe src="vnc.html?autoconnect=true&reconnect=true&resize=off&show_dot=true&bell=false"
         allow="clipboard-read; clipboard-write"></iframe>
@@ -123,6 +155,25 @@ const EN = {
      scanned. A PSBT (binary or base64), a seed (12 or 24 words, or a SeedQR) or any text
      works. If the file was already there before you opened the scanner, the firmware won't
      see it: upload it again.`,
+  "howto-webcam": `<b>With the webcam.</b> With the page open over HTTPS you can pick
+     <b>Webcam</b> in the camera bar: whatever you show it (your wallet's QR, a printed
+     SeedQR) is what the scanner reads. The webcam turns on by itself while the device is
+     scanning and turns off when it stops.`,
+  "source-group": "Camera source",
+  "source-label": "Camera:",
+  "src-file": "File (QR-Camara)",
+  "src-webcam": "Webcam",
+  "webcam-device": "Webcam",
+  "webcam-https": `To use this computer's webcam, open the page over HTTPS. In umbrelOS it's
+     turned on in <em>Settings → Advanced settings → Network → HTTPS access</em>, installing
+     the certificate you download there.`,
+  "status-file": "Upload the file to QR-Camara with the scanner open.",
+  "status-webcam": "The scanner is looking at your webcam",
+  "status-webcam-wait": "Waiting for frames from the webcam…",
+  "status-webcam-paused": "Webcam paused: it turns on by itself when the device scans.",
+  "status-webcam-other": "The camera is set to a webcam: press Webcam to use this browser's.",
+  "webcam-error": "Couldn't open the webcam",
+  "webcam-denied": "the browser didn't grant permission",
   "howto-seed": `<b>Seed.</b> Besides the QR, the seed can be typed on the device keyboard with
      <em>Import Existing → 24 Words</em> (or 12). If you need one to practice, generate it
      with <b>Bitcoin Seed Tool</b>, another app in this store.`,
@@ -134,4 +185,167 @@ const EN = {
 let savedLang = "es";
 try { savedLang = localStorage.getItem("nubeapps-lang") || "es"; } catch {}
 applyLang(savedLang);
+
+// --- Webcam del navegador ---------------------------------------------------------------
+// getUserMedia solo existe en un contexto seguro: con la pagina abierta por HTTP (lo normal
+// en umbrelOS si no se activo su HTTPS) el boton queda deshabilitado y se explica como
+// activarlo. Los cuadros van al servidor como JPEG de 640x480 (4:3): ahi zbar lee los QR y
+// se los pasa al escaner del firmware como si los hubiera leido el lector del Q1.
+const t = (key, es) => (document.documentElement.lang === "en" ? EN[key] : es);
+const srcFile = document.getElementById("src-file");
+const srcWebcam = document.getElementById("src-webcam");
+const webcamDevice = document.getElementById("webcam-device");
+const camStatus = document.getElementById("cam-status");
+const video = document.getElementById("webcam-video");
+const canvas = document.createElement("canvas");
+canvas.width = 640;
+canvas.height = 480;
+const webcamAvailable = window.isSecureContext && Boolean(navigator.mediaDevices?.getUserMedia);
+let stream = null;
+let webcamError = "";
+let webcamWanted = false;  // el usuario eligio la webcam en esta pestana (prendida o en pausa)
+let starting = false;
+let streamStarted = 0;
+let lastState = null;
+
+if (!webcamAvailable) {
+  srcWebcam.disabled = true;
+  document.getElementById("webcam-note").hidden = false;
+  const link = document.getElementById("https-link");
+  link.href = link.textContent = `https://${location.host}${location.pathname}`;
+}
+
+function render(state) {
+  lastState = state;
+  const webcam = state.source === "webcam";
+  srcFile.setAttribute("aria-pressed", String(!webcam));
+  srcWebcam.setAttribute("aria-pressed", String(webcam));
+  webcamDevice.hidden = !webcam || webcamDevice.options.length < 2;
+  if (!webcam) webcamWanted = false;  // otra pestana la paso a archivo
+  if (!webcamWanted) stopWebcam();
+  else if (!webcamError && !starting) {
+    // La webcam del navegador solo queda prendida mientras el dispositivo escanea: el
+    // margen de 4 s le da tiempo al escaner a leer el archivo despues de prenderla.
+    if (stream && !state.camera_in_use && performance.now() - streamStarted > 4000) stopWebcam();
+    else if (!stream && state.camera_in_use) startWebcam();
+  }
+  camStatus.textContent = webcamError
+    ? `${t("webcam-error", "No pude abrir la webcam")}: ${webcamError}`
+    : webcam
+      ? (!webcamWanted
+        ? t("status-webcam-other", "La cámara está en modo webcam: tocá Webcam para usar la de este navegador.")
+        : !stream && !starting
+          ? t("status-webcam-paused", "Webcam en pausa: se prende sola cuando el dispositivo escanea.")
+        : state.webcam_live
+          ? t("status-webcam", "El escáner está viendo tu webcam")
+          : t("status-webcam-wait", "Esperando cuadros de la webcam…"))
+      : t("status-file", "Subí el archivo a QR-Camara con el escáner abierto.");
+}
+
+function refresh() { fetch("api/state").then(r => r.json()).then(render).catch(() => {}); }
+
+function post(url, body) {
+  return fetch(url, {method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded"}, body});
+}
+
+function stopWebcam() {
+  if (stream) stream.getTracks().forEach(track => track.stop());
+  stream = null;
+}
+
+async function startWebcam() {
+  stopWebcam();
+  webcamError = "";
+  starting = true;
+  const size = {width: {ideal: 1280}, height: {ideal: 720}};
+  const saved = localStorage.getItem("ccq1-webcam") || "";
+  try {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({audio: false, video: saved
+        ? {deviceId: {exact: saved}, ...size}
+        : {facingMode: {ideal: "environment"}, ...size}});  // en un celular, la de atras
+    } catch (error) {
+      if (!saved || error.name !== "OverconstrainedError") throw error;
+      localStorage.removeItem("ccq1-webcam");  // la webcam guardada ya no esta conectada
+      stream = await navigator.mediaDevices.getUserMedia({audio: false, video: size});
+    }
+  } catch (error) {
+    stream = null;
+    starting = false;
+    webcamWanted = false;
+    webcamError = error.name === "NotAllowedError" ? t("webcam-denied", "el navegador no dio permiso")
+                                                  : (error.message || error.name);
+    post("api/camera", "source=file").then(r => r.json()).then(render);
+    return;
+  }
+  starting = false;
+  streamStarted = performance.now();
+  video.srcObject = stream;
+  await video.play().catch(() => {});
+  await listWebcams();
+  sendFrames(stream);
+  refresh();
+}
+
+async function listWebcams() {
+  // Las etiquetas solo aparecen despues de dar permiso, por eso se listan aca.
+  const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+  const current = stream?.getVideoTracks()[0]?.getSettings().deviceId || "";
+  webcamDevice.innerHTML = "";
+  devices.forEach((device, i) => {
+    const option = document.createElement("option");
+    option.value = device.deviceId;
+    option.textContent = device.label || `Webcam ${i + 1}`;
+    webcamDevice.appendChild(option);
+  });
+  webcamDevice.value = current;
+}
+
+webcamDevice.addEventListener("change", () => {
+  localStorage.setItem("ccq1-webcam", webcamDevice.value);
+  startWebcam();
+});
+
+async function sendFrames(own) {
+  // De a un cuadro por vez: el siguiente sale cuando el anterior llego, a ~6 por segundo.
+  // Con la pestana en segundo plano no se manda nada.
+  const context = canvas.getContext("2d");
+  while (stream === own) {
+    const started = performance.now();
+    if (!document.hidden && video.videoWidth) {
+      // Recorte central al 4:3, sin deformar.
+      const vw = video.videoWidth, vh = video.videoHeight;
+      const side = Math.min(vw / 4, vh / 3);
+      const sw = side * 4, sh = side * 3;
+      context.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, 640, 480);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
+      if (blob && stream === own) {
+        await fetch("api/camera/frame", {method: "POST", headers: {"Content-Type": "image/jpeg"}, body: blob})
+          .catch(() => {});
+      }
+    }
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, 160 - (performance.now() - started))));
+  }
+}
+
+srcWebcam.addEventListener("click", () => {
+  if (!webcamAvailable) return;
+  webcamWanted = true;
+  post("api/camera", "source=webcam").then(r => r.json()).then(render)
+    .then(() => { if (!stream && !starting) startWebcam(); });  // render pudo haberla prendido ya
+});
+srcFile.addEventListener("click", () => {
+  webcamWanted = false;
+  stopWebcam();
+  webcamError = "";
+  post("api/camera", "source=file").then(r => r.json()).then(render);
+});
+// El estado se rearma en el idioma nuevo.
+document.querySelectorAll(".langsel button").forEach(b => {
+  b.addEventListener("click", () => { if (lastState) render(lastState); });
+});
+
+refresh();
+setInterval(refresh, 5000);
+setInterval(() => { if (webcamWanted) refresh(); }, 700);  // para prender/apagar la webcam a tiempo
 </script>

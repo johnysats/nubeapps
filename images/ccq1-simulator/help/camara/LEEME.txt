@@ -24,5 +24,14 @@ Qué podés subir
 Ojo que no hace falta que el QR "entre" en ningún tamaño: el simulador recibe
 el contenido ya decodificado, así que un PSBT grande va de una sola vez.
 
+Con la webcam
+-------------
+  Si abrís la app por HTTPS (en umbrelOS: Ajustes > Configuración avanzada >
+  Red > Acceso HTTPS, con su certificado instalado), en la barra de la cámara
+  podés elegir "Webcam": el escáner lee los QR que le muestres a la webcam de
+  tu computadora o celular (el de tu billetera, BBQr animado incluido, o un
+  SeedQR impreso). La webcam se prende sola cuando el dispositivo escanea y se
+  apaga cuando deja de hacerlo. Con la webcam esta carpeta no hace falta.
+
 Firmar por la MicroSD sigue estando: dejá el PSBT en la carpeta de arriba y
 usá "Ready To Sign". Esta carpeta es solo para el camino por QR.

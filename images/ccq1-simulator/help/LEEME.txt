@@ -11,7 +11,8 @@ La seed se escribe en el teclado del dispositivo con Import Existing > 24 Words
 
 La carpeta QR-Camara es el otro camino: lo que subas ahí se lo damos al
 escáner de QR del simulador, con el escáner ya abierto en el dispositivo.
-Tiene su propio LEEME adentro.
+Tiene su propio LEEME adentro. Con la app abierta por HTTPS, el escáner puede
+usar también la webcam de tu equipo.
 
 PSBT (la transacción a firmar)
 ------------------------------

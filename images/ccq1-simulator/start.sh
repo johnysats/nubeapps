@@ -23,11 +23,11 @@ if [ -z "$(ls -A "$SD_DIR" 2>/dev/null | grep -v '^QR-Camara$')" ]; then
     cp /usr/local/share/ccq1-help/*.txt "$SD_DIR"/ || echo "!!! no pude dejar la ayuda en $SD_DIR"
 fi
 
-# Camara virtual: qrfeed.py le entrega al escaner del firmware lo que se suba a QR-Camara.
+# Camara virtual: qrfeed.py le entrega al escaner del firmware lo que se suba a QR-Camara
+# o lo que vea la webcam del navegador. La corre ccweb.py, mas abajo.
 mkdir -p "$QR_DIR"
 [ -e "$QR_DIR/LEEME.txt" ] || cp /usr/local/share/ccq1-help/camara/LEEME.txt "$QR_DIR"/ \
     || echo "!!! no pude dejar la ayuda en $QR_DIR"
-python3 /usr/local/bin/qrfeed.py &
 
 Xvfb :99 -screen 0 "$SCREEN" -nolisten tcp &
 for _ in $(seq 30); do xdpyinfo -display :99 >/dev/null 2>&1 && break; sleep 0.5; done
@@ -62,6 +62,9 @@ fi
 
 # -localhost: el puerto VNC crudo no queda expuesto a los demas contenedores de Umbrel.
 x11vnc -display :99 -forever -shared -nopw -quiet -localhost -rfbport 5900 "${CLIP_ARGS[@]}" &
-websockify --web=/usr/share/novnc 6080 localhost:5900 &
+# websockify solo en localhost: el 6080 es de ccweb.py (pagina, noVNC, API de la camara), que
+# le pasa el WebSocket del VNC tal cual.
+websockify 127.0.0.1:6081 localhost:5900 &
+python3 /usr/local/bin/ccweb.py &
 
 wait -n

@@ -53,19 +53,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         # simulator.py corre el firmware dentro de un xterm (REPL); lo abre en +650+40,
         # fuera del framebuffer de 518x853, asi que no se ve en el navegador
         xterm xfonts-base \
+        # zbar: lee los QR de los cuadros de la webcam del navegador
+        libzbar0 \
     && rm -rf /var/lib/apt/lists/*
 
 # venv propio: bookworm marca el python del sistema como externally-managed
 RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir \
-        PySDL2 Pillow numpy namedlist pyusb "ckcc-protocol[cli]"
+        PySDL2 Pillow numpy namedlist pyusb "ckcc-protocol[cli]" pyzbar
 ENV PATH=/opt/venv/bin:$PATH
 
 # el paquete novnc no trae index.html: sin esto la raiz lista el directorio
 COPY index.html /usr/share/novnc/index.html
 COPY help /usr/local/share/ccq1-help
 COPY start.sh /usr/local/bin/start.sh
-# camara virtual: pasa los archivos de QR-Camara al escaner simulado del firmware
-COPY qrfeed.py /usr/local/bin/qrfeed.py
+# camara virtual: pasa los archivos de QR-Camara y la webcam al escaner simulado del firmware,
+# y ccweb.py sirve la pagina, la API de la camara y el WebSocket del VNC en el 6080
+COPY qrfeed.py ccweb.py /usr/local/bin/
 RUN chmod +x /usr/local/bin/start.sh
 
 COPY --from=builder /sim/firmware /sim/firmware

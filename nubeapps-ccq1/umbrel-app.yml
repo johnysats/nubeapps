@@ -14,7 +14,7 @@ description: >-
   and your mouse.
 
 
-  The packaged firmware is 6.6.1QX, from Coldcard's Edge line, which supports MiniScript. You
+  The packaged firmware is 6.6.2QX, from Coldcard's Edge line, which supports MiniScript. You
   can import a descriptor and try out inheritance and timelock policies with wallets like Liana
   and Nunchuk, signing their PSBTs over the simulated MicroSD.
 
@@ -34,6 +34,12 @@ description: >-
   text).
 
 
+  Webcam: if you open the app over umbrelOS HTTPS (Settings > Advanced settings > Network, with
+  its certificate installed), the scanner can read QRs with the webcam of the computer or phone
+  you browse from instead: show it your wallet's QR (animated BBQr included) or a printed
+  SeedQR. It turns off by itself when the device stops scanning.
+
+
   It boots with no seed and PIN 12-12 (the simulator's -l flag). The seed is imported by hand
   from the device menu.
 
@@ -50,7 +56,7 @@ description: >-
   el teclado y el mouse.
 
 
-  El firmware empaquetado es el 6.6.1QX, de la linea Edge de Coldcard, que soporta MiniScript.
+  El firmware empaquetado es el 6.6.2QX, de la linea Edge de Coldcard, que soporta MiniScript.
   Podes importar un descriptor y probar politicas de herencia y timelocks con billeteras como
   Liana y Nunchuk, firmando sus PSBTs por la MicroSD simulada.
 
@@ -71,9 +77,19 @@ description: >-
   seed, SeedQR o cualquier texto).
 
 
+  Webcam: si abris la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red, con
+  su certificado instalado), el escaner puede leer los QR con la webcam de la computadora o el
+  celular desde el que navegas: mostrale el QR de tu billetera (BBQr animado incluido) o un
+  SeedQR impreso. Se apaga sola cuando el dispositivo deja de escanear.
+
+
   Arranca sin seed, con PIN 12-12 (flag -l del simulador). La seed se importa a mano desde el
   menu del dispositivo.
 releaseNotes: >-
+  New: with the app open over umbrelOS HTTPS, the QR scanner can use your own webcam (it turns
+  off by itself when the device stops scanning). Over HTTP nothing changes.
+
+
   Firmware update to Edge 6.6.2QX:
 
 
@@ -87,6 +103,10 @@ releaseNotes: >-
 
 
   --- En espanol ---
+
+
+  Nuevo: con la app abierta por el HTTPS de umbrelOS, el escaner de QR puede usar tu propia
+  webcam (se apaga sola cuando el dispositivo deja de escanear). Por HTTP no cambia nada.
 
 
   Actualizacion del firmware a Edge 6.6.2QX:

@@ -72,7 +72,7 @@ las 12 palabras: un comentario ahí rompería el parseo de la cámara.
 ## nubeapps-ccq1
 
 ```
-app_proxy → web (nginx) ─┬─ /       → sim:6080   (noVNC + websockify)
+app_proxy → web (nginx) ─┬─ /       → sim:6080   (ccweb.py: página, noVNC, API; el WS va a websockify:6081)
                          └─ /files  → files:80   (filebrowser, --baseurl /files)
 ```
 
@@ -94,8 +94,24 @@ Decisiones que no son obvias:
 - **El orden importa y no se puede evitar**: el task del escáner se guarda el mtime al arrancar,
   así que un archivo que ya estaba cuando se abrió la pantalla no se lee. Primero el escáner en
   el dispositivo, después subir el archivo — está dicho en la carcasa y en el LEEME de la carpeta.
-- **El mtime se fuerza a crecer** al escribir `qrdata.txt`: la comparación de upstream es en
-  segundos, y dos escaneos dentro del mismo segundo perderían el segundo.
+- **Cada escritura de `qrdata.txt` deja un mtime distinto al anterior**: upstream compara en
+  segundos y por igualdad contra el último que vio, así que dos escaneos dentro del mismo
+  segundo perderían el segundo. Alcanza con que sea distinto (`now`, o `now + 1` si coincide):
+  no hace falta que crezca, y así no se adelanta al reloj aunque se escriba seguido.
+- **Webcam del navegador por HTTPS**, como en seedsigner (el bloque JS va copiado, no
+  compartido), pero con dos diferencias. Primero, websockify no tiene dónde colgar una API:
+  `ccweb.py` ocupa el 6080 (estáticos de noVNC, `/api/*`) y le pasa el WebSocket del VNC tal
+  cual a websockify, que quedó en `127.0.0.1:6081`. Poner la API en otro puerto pedía tocar el
+  nginx de `ccq1-web`, que comparten ocho apps. Segundo, el escáner quiere texto, no imagen: la
+  página manda JPEG de 640x480 y `qrfeed.py` los pasa por zbar (pyzbar + `libzbar0`) y escribe
+  cada QR nuevo como una línea; un BBQr animado entra de a partes (el firmware muestra "3 of 4
+  parts"). Solo se decodifica con el escáner abierto, y un mismo QR se reentrega recién a los 3 s.
+- **La señal de "está escaneando" es el atime de `qrdata.txt`**: el firmware solo hace `stat()`
+  mientras el escáner está abierto, y abre el archivo solo si cambió el mtime. Cada escritura
+  deja atime = 0 y, con la fuente webcam, si no hay QR que entregar se escribe un archivo vacío
+  por segundo (cero líneas: el firmware no hace nada). Si el atime dejó de ser 0, lo leyó. Una
+  escritura no se pisa hasta que se leyó (o pasó 1 s: no está escaneando). Depende de que el
+  bind mount no sea `noatime`; con el `relatime` de siempre anda porque atime ≤ mtime.
 - **`QR-Camara` no cuenta para el sembrado de la ayuda**: `start.sh` la crea en cada arranque,
   así que el `ls -A` que decide si la MicroSD está vacía la excluye.
 
@@ -838,13 +854,15 @@ docker exec ccq1preview-sim-1 python3 -c \
   "from PIL import ImageGrab; ImageGrab.grab(xdisplay=':99').crop((100,100,618,953)).save('/tmp/p.png')"
 ```
 
-Para iterar sobre `qrfeed.py` y la ayuda sin recompilar el firmware (~10 min), alcanza con
-montarlos sobre la imagen publicada. `xdotool` no viene en la imagen: se instala en el
-contenedor de prueba con `docker exec -u 0`.
+Para iterar sobre `qrfeed.py`, `ccweb.py` y la ayuda sin recompilar el firmware (~10 min),
+alcanza con montarlos sobre la imagen publicada (si es anterior a 6.6.2QX-1, le falta `pyzbar`:
+mejor un `FROM` de la publicada que instale `libzbar0` + `pyzbar` y copie los tres scripts).
+`xdotool` no viene en la imagen: se instala en el contenedor de prueba con `docker exec -u 0`.
 
 ```sh
 docker run -d --name ccq1qr --user 1000:1000 -p 127.0.0.1:16080:6080 -v /tmp/ccq1qr/work:/sim/firmware/unix/work \
   -v "$PWD/images/ccq1-simulator/qrfeed.py:/usr/local/bin/qrfeed.py:ro" \
+  -v "$PWD/images/ccq1-simulator/ccweb.py:/usr/local/bin/ccweb.py:ro" \
   -v "$PWD/images/ccq1-simulator/start.sh:/usr/local/bin/start.sh:ro" \
   -v "$PWD/images/ccq1-simulator/help:/usr/local/share/ccq1-help:ro" \
   ghcr.io/johnysats/ccq1-simulator:<tag> bash /usr/local/bin/start.sh   # el start.sh del repo no es ejecutable
@@ -852,7 +870,15 @@ docker run -d --name ccq1qr --user 1000:1000 -p 127.0.0.1:16080:6080 -v /tmp/ccq
 docker exec -e DISPLAY=:99 ccq1qr xdotool key super+r     # tecla QR (META+r; n=NFC, l=lámpara)
 cp unsigned.psbt /tmp/ccq1qr/work/MicroSD/QR-Camara/      # con el escáner ya abierto
 docker logs ccq1qr | grep qrfeed                          # qué entregó y cuántos QR
+curl -XPOST localhost:16080/api/camera -d source=webcam   # fuente webcam (o file)
+curl -XPOST localhost:16080/api/camera/frame --data-binary @cuadro.jpg   # un cuadro de la webcam
 ```
+
+Ojo con `xdotool` en el Q1: `Down` y `Next` llegan como "ir al final" del menú, `Up` sí
+avanza de a uno; la tecla QR (`super+r`) abre el escáner sin seed, pero con seed cargada en el
+menú principal no hace nada (entrar por *Scan Any QR Code*); y para cerrar una historia de
+texto sirve `y` (aceptar) o `x` (cancelar), no `Return` ni `Escape`. Verificar por captura
+entre paso y paso.
 
 Manejando el dispositivo con `xdotool`: las flechas y ENTER (`Return`) llegan con `key` a secas,
 pero **las historias de texto ignoran un ENTER corto** — hay que bajar hasta el final y soltarlo
