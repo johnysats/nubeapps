@@ -330,9 +330,12 @@ Decisiones que no son obvias:
   que bloquea los dos `<script src>` inyectados y el `fetch` de `es.json`: sin el shim la pagina
   ni arranca. `default.conf` le agrega `'self'` a `script-src` y `connect-src` con otros dos
   `sub_filter`, y el Dockerfile verifica que esos textos existan en el `index.html`, asi un cambio
-  del CSP rompe el build en vez de publicar una pagina muerta. `/download` sigue intacto. La
-  camara en vivo del escaner de QR (`getUserMedia`) no tiene arreglo sin HTTPS: queda leer de
-  una imagen.
+  del CSP rompe el build en vez de publicar una pagina muerta. `/download` sigue intacto.
+- **La camara en vivo del escaner de QR es de upstream y anda por HTTPS** sin tocar nada
+  (`https://umbrel.local:PUERTO`, con el certificado de Umbrel instalado): `getUserMedia` va
+  a `video.srcObject`, que el CSP no filtra, y la camara se apaga sola al leer o al cancelar.
+  Por HTTP no existe `navigator.mediaDevices`: el escaner lo dice y queda leer de una imagen.
+  Probado con Playwright y una camara falsa (SeedQR leido en ~1 s).
 - **La traduccion no forkea nada**: upstream no tiene i18n (1156 strings hardcodeados). El
   diccionario `extra/es.json` (~1050 entradas, 93% de los caracteres visibles) lo aplica
   `extra/i18n.js` sobre el DOM, inyectado con `sub_filter` antes de `</body>`. Lo que no este en
