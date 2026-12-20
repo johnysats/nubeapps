@@ -125,7 +125,7 @@ firmwares:
     auto_bump: false
     tag: 5b4a7919ee6e5d65c23da4645e21415071d7b0de
     version_from: tag
-    version: "1.5.3"
+    version: "1.5.3-1"
     app: nubeapps-donate
     dockerfile: images/donate/Dockerfile
     build_arg: DONATE_JS_COMMIT
