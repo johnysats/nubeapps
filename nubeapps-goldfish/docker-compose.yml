@@ -23,7 +23,7 @@ services:
       - files
 
   sim:
-    image: ghcr.io/johnysats/goldfish-sim:0.5.2-1@sha256:398b68f1510e2b597a814d59b77db1af0b06ca3a3148eab038fb684a92122b69
+    image: ghcr.io/johnysats/goldfish-sim:0.5.2-1@sha256:f1498d0340f4b46728b774f65e1efba2d4563f286a97453a2d6f0257db4efb76
     user: "1000:1000"
     init: true
     restart: on-failure
