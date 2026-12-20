@@ -23,7 +23,7 @@ services:
       - files
 
   sim:
-    image: ghcr.io/johnysats/keystone3-sim:4.0.2@sha256:fd8fb345cc11d0339077c03acd331cf53c045398a3b1e9220e596eeb95572fef
+    image: ghcr.io/johnysats/keystone3-sim:4.0.2-1@sha256:3120c9e1cf9c29e4f7dbbe5c820f02116c903a28b26a04e781329167597603ab
     user: "1000:1000"
     init: true
     restart: on-failure
