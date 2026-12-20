@@ -12,15 +12,22 @@ elegido de la carpeta compartida, codificado en el formato que el firmware esper
 | PSBT (binario o base64) | UR `crypto-psbt` animado, una parte por frame |
 | texto de 12 o 24 palabras BIP39 | SeedQR numerico (4 digitos por palabra) |
 | cualquier otro texto | QR de una sola parte con el texto tal cual |
+
+Por HTTPS la fuente puede ser la **webcam del navegador**: la pagina manda JPEG de 640x480 a
+~6 fps y cada `capture` del firmware recibe el ultimo, recortado a CAMERA_SIZE. Los capture
+dicen si el dispositivo esta escaneando: con eso la pagina apaga la webcam cuando deja de
+escanear y la vuelve a prender cuando escanea otra vez.
 """
 import base64
+import io
 import logging
 import os
 import threading
+import time
 
 import numpy as np
 import qrcode
-from PIL import Image
+from PIL import Image, ImageOps
 from mnemonic import Mnemonic
 from ur.ur import UR
 from ur.ur_encoder import UREncoder
@@ -32,6 +39,15 @@ logger = logging.getLogger(__name__)
 # dispositivo real sale del sensor (`CameraSimulator.capture()` de upstream).
 CAMERA_SIZE = (396, 330)
 MAX_UR_FRAGMENT = 200  # bytes por parte; mas grande, el QR se vuelve ilegible
+
+# Cuadros de la webcam del navegador: lo que se acepta. Un JPEG de 640x480 pesa 30-80 KB.
+WEBCAM_MAX_BYTES = 1 << 20
+WEBCAM_MAX_SIDE = 1280
+# Sin cuadros nuevos en este tiempo (webcam en pausa, pestana cerrada) la camara ve blanco.
+WEBCAM_STALE = 2.0
+# El firmware pide un cuadro varias veces por segundo mientras escanea.
+IN_USE_WINDOW = 1.5
+SOURCES = ("file", "webcam")
 
 _BLANK = None
 
@@ -85,6 +101,10 @@ class Source:
         self.directory = directory
         self.selected = ""
         self._scene = None
+        self.source = "file"
+        self._webcam = None  # el ultimo cuadro de la webcam, ya en RGB565
+        self._webcam_at = 0.0
+        self._read_at = 0.0
         self._lock = threading.Lock()
 
     def list_files(self):
@@ -102,6 +122,48 @@ class Source:
         with self._lock:
             self.selected = os.path.basename(name or "")
             self._scene = None
+            self.source = "file"
+
+    def set_source(self, source):
+        if source not in SOURCES:
+            raise ValueError(source)
+        with self._lock:
+            self.source = source
+            self._webcam = None
+            self._webcam_at = 0.0
+
+    def camera_in_use(self):
+        """Si el dispositivo esta en una pantalla de escaneo (pidio un cuadro hace poco)."""
+        with self._lock:
+            return time.monotonic() - self._read_at < IN_USE_WINDOW
+
+    def webcam_live(self):
+        with self._lock:
+            return self.source == "webcam" and time.monotonic() - self._webcam_at < WEBCAM_STALE
+
+    def webcam_frame(self, data):
+        """Un cuadro de la webcam del navegador. Devuelve un error, o None si se acepto.
+
+        El cuerpo viene del navegador: se acepta solo un JPEG chico, y se le leen las
+        dimensiones antes de decodificarlo entero.
+        """
+        if len(data) > WEBCAM_MAX_BYTES:
+            return "cuadro demasiado grande"
+        if data[:3] != b"\xff\xd8\xff":
+            return "no es un JPEG"
+        try:
+            with Image.open(io.BytesIO(data)) as image:
+                if image.format != "JPEG" or max(image.size) > WEBCAM_MAX_SIDE:
+                    return "JPEG fuera de tamano"
+                frame = _to_rgb565(ImageOps.fit(image.convert("RGB"), CAMERA_SIZE, Image.BILINEAR))
+        except Exception:  # noqa: BLE001 -- cualquier cosa que Pillow no entienda
+            return "JPEG ilegible"
+        with self._lock:
+            if self.source != "webcam":
+                return "la camara no esta en modo webcam"
+            self._webcam = frame
+            self._webcam_at = time.monotonic()
+        return None
 
     def resolve(self):
         if not self.selected:
@@ -137,6 +199,10 @@ class Source:
         # siempre. Un frame en blanco es lo mismo que enfocar una pared.
         try:
             with self._lock:
+                self._read_at = time.monotonic()
+                if self.source == "webcam":
+                    fresh = time.monotonic() - self._webcam_at < WEBCAM_STALE
+                    return self._webcam if fresh and self._webcam else _blank()
                 if self._scene is None:
                     self._scene = self._build_scene()
                 scene = self._scene

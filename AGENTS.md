@@ -487,6 +487,11 @@ Decisiones que no son obvias:
   y **el PSBT original se borra**; por QR el firmado se muestra en pantalla y el botón izquierdo
   (`x`) lo guarda en `microsd/transactions/QR-signed-001.psbt`, **en hexadecimal** (no
   binario ni base64, a diferencia del que sale por la MicroSD).
+- **Webcam del navegador por HTTPS**, igual que en seedsigner (el bloque JS va copiado, no
+  compartido): la página manda JPEG de 640x480 y cada `capture` del firmware recibe el último,
+  recortado a 396x330 y ya en RGB565 (se convierte al llegar, no en cada pedido). La señal de
+  "está escaneando" es un `capture` en los últimos 1,5 s, no los comandos `enable`/`disable`
+  (si un `disable` no llegara, la webcam quedaría prendida). La pantalla de escaneo va a ~10 fps.
 
 **Ojo con los logs**: MicroPython no es tty acá y su stdout sale bufferado, así que
 `docker logs` llega tarde y desordenado. La señal es el `X-Frame-Seq` de `/frame.png`, y ni esa

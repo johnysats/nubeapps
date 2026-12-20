@@ -14,6 +14,8 @@ from urllib.parse import parse_qs, urlparse
 
 from PIL import Image
 
+from pxemu import camera
+
 logger = logging.getLogger(__name__)
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -85,7 +87,20 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         length = int(self.headers.get("Content-Length") or 0)
-        form = parse_qs(self.rfile.read(length).decode())
+        if length > camera.WEBCAM_MAX_BYTES:
+            self.close_connection = True  # el cuerpo no se lee: no se puede reusar la conexion
+            self._send(b'{"error":"pedido demasiado grande"}', "application/json", status=413)
+            return
+        body = self.rfile.read(length)
+
+        if path == "/api/camera/frame":
+            # Un cuadro de la webcam del navegador, JPEG crudo (no un formulario).
+            error = camera_source.webcam_frame(body)
+            payload = {"error": error} if error else {"ok": True}
+            self._send(json.dumps(payload).encode(), "application/json", status=400 if error else 200)
+            return
+
+        form = parse_qs(body.decode(errors="replace"))
 
         if path == "/api/button":
             key = (form.get("key") or [""])[0]
@@ -95,7 +110,15 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._send(b'{"ok":true}', "application/json")
         elif path == "/api/camera":
-            camera_source.select((form.get("file") or [""])[0])
+            source = (form.get("source") or [""])[0]
+            if source:
+                try:
+                    camera_source.set_source(source)
+                except ValueError:
+                    self._send(b'{"error":"fuente desconocida"}', "application/json", status=400)
+                    return
+            else:
+                camera_source.select((form.get("file") or [""])[0])
             self._send(json.dumps(self._state()).encode(), "application/json")
         else:
             self._send(b"not found", "text/plain", status=404)
@@ -108,6 +131,9 @@ class Handler(BaseHTTPRequestHandler):
             "resolved": os.path.basename(resolved) if resolved else None,
             "camera_on": device.camera_on,
             "genuine": device.genuine_led,
+            "source": camera_source.source,
+            "webcam_live": camera_source.webcam_live(),
+            "camera_in_use": camera_source.camera_in_use(),
         }
 
 

@@ -31,6 +31,12 @@ description: >-
     result on screen, saved to the card with the left (x) key
 
 
+  Webcam: if you open the app over umbrelOS HTTPS (Settings > Advanced settings > Network, with
+  its certificate installed), the device can use the webcam of the computer or phone you browse
+  from instead: show it your wallet's QR or a printed SeedQR. It turns off by itself when the
+  device stops scanning.
+
+
   --- En espanol ---
 
 
@@ -58,7 +64,17 @@ description: >-
     armado con el archivo que elegis en la pagina (un SeedQR para un mnemonic, un UR animado
     para un PSBT). Import Seed > Save Seed > SeedQR lee una seed asi, y un PSBT firmado
     escaneado muestra el resultado en pantalla, guardado en la tarjeta con la tecla izquierda (x)
+
+
+  Webcam: si abris la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red, con
+  su certificado instalado), el dispositivo puede usar en cambio la webcam de la computadora o
+  el celular desde el que navegas: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga
+  sola cuando el dispositivo deja de escanear.
 releaseNotes: >-
+  New: with the app open over umbrelOS HTTPS, the camera can use your own webcam (it turns off
+  by itself when the device stops scanning). Over HTTP nothing changes.
+
+
   Firmware update to 2.4.0, a large release with security fixes:
 
 
@@ -77,6 +93,10 @@ releaseNotes: >-
 
 
   --- En espanol ---
+
+
+  Nuevo: con la app abierta por el HTTPS de umbrelOS, la camara puede usar tu propia webcam (se
+  apaga sola cuando el dispositivo deja de escanear). Por HTTP no cambia nada.
 
 
   Actualizacion de firmware a 2.4.0, una version grande con arreglos de seguridad:

@@ -85,7 +85,7 @@ firmwares:
     tag_filter: '^v[0-9]+\.[0-9]+\.[0-9]+$'
     tag: v2.4.0
     version_from: strip-v
-    version: "2.4.0"
+    version: "2.4.0-1"
     app: nubeapps-passport
     dockerfile: images/passport-sim/Dockerfile
     build_arg: PASSPORT_TAG
