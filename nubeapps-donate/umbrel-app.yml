@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-donate
 category: Bitcoin
 name: Donar a NubeApps
-version: "1.5.3"
+version: "1.5.3-1"
 tagline: Support the developer of this app store / Apoya al desarrollador de esta tienda
 description: >-
   Mantengo NubeApps yo solo y el store es gratis. Esta app es una pagina con el boton de

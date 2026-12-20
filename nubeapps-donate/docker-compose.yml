@@ -10,7 +10,7 @@ services:
   # Un unico servicio: nginx sirviendo una pagina estatica con el widget de Blink. Sin
   # estado, sin bind mounts.
   web:
-    image: ghcr.io/johnysats/donate:1.5.3@sha256:f2d999e1d568846ce962b5526921865ddfb0f11c78b2bbe809cc4cb96c31e186
+    image: ghcr.io/johnysats/donate:1.5.3-1@sha256:0a1a24cc44a8ab726c3327f7e0c98bc5a844e29c8e13a8b6610e139a0f35b069
     restart: on-failure
     read_only: true
     tmpfs:
