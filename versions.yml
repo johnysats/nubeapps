@@ -12,8 +12,16 @@
 #                tipo 2026-07-31T1605-v6.6.0QX -> 6.6.0QX
 #   version      version visible: tag de las imagenes en GHCR y "version:" del manifest.
 #                Un cambio que es solo del paquete (sin firmware nuevo) se publica con un
-#                sufijo -N aca y en el manifest, si no umbrelOS no ofrece la actualizacion;
-#                el proximo bump upstream lo reemplaza por la version limpia.
+#                sufijo -N aca, si no umbrelOS no ofrece la actualizacion; el proximo bump
+#                upstream lo reemplaza por la version limpia.
+#   app_version  (opcional) "version:" del manifest cuando no es "version": republicar la app
+#                sin reconstruir su imagen (p.ej. un cambio de ccq1-web, que usan varias apps).
+#                El bump upstream lo borra.
+#
+# El "version:" de los manifest NO se edita a mano: lo escribe el job "pin" de images.yml
+# (app_version, o si no hay, version) en el mismo commit que los digests. Si el version
+# llega antes que el digest, un Umbrel que sincroniza en el medio se actualiza con la imagen
+# vieja y despues no vuelve a ver el aviso.
 #   app          carpeta de la app en este repo
 #   dockerfile / build_arg   donde vive el tag para los builds locales
 #   images       imagenes de GHCR que se publican con "version" como tag
@@ -55,6 +63,8 @@ firmwares:
     tag: "1.0.42"
     version_from: tag
     version: "1.0.42-1"
+    # 1.0.42-2 republico el manifest para los Umbrel que se actualizaron antes del pin de -1.
+    app_version: "1.0.42-2"
     app: nubeapps-jadeplus
     dockerfile: images/jade-sim/Dockerfile
     build_arg: JADE_VERSION

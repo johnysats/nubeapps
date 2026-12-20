@@ -899,15 +899,30 @@ jobs:
             sed -i -E "s#(image: )${image}:.*#\\1${image}:${tag}@${digest}#" nubeapps-*/docker-compose.yml
           done
 
+      # El "version:" del manifest lo escribe este job, en el mismo commit que los digests:
+      # umbrelOS ofrece el update apenas ve un version distinto al instalado y copia el
+      # compose que haya en ese momento. Si el version llegaba antes (con el push que dispara
+      # el build), un Umbrel que sincronizaba durante el build se actualizaba con la imagen
+      # vieja, y este pin ya no le generaba otro aviso.
+      - name: Write manifest versions
+        run: |
+          set -euo pipefail
+          yq '.firmwares[] | .app + " " + (.app_version // .version)' versions.yml |
+          while read -r app version; do
+            grep -q '^version: ' "${app}/umbrel-app.yml" || { echo "${app}: sin version:" >&2; exit 1; }
+            sed -i -E "s#^(version: ).*#\\1\"${version}\"#" "${app}/umbrel-app.yml"
+            echo "${app} ${version}"
+          done
+
       - name: Commit
         run: |
-          if git diff --quiet -- nubeapps-*/docker-compose.yml; then
-            echo "Los digests ya estaban al dia."
+          if git diff --quiet -- nubeapps-*/docker-compose.yml nubeapps-*/umbrel-app.yml; then
+            echo "Los digests y las versiones ya estaban al dia."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "CI: pinnear digests de las imagenes recien publicadas"
+          git commit -am "CI: pinnear digests y publicar versiones de las apps"
           # Aun serializado, la rama pudo avanzar durante el build (merge, otro workflow).
           for i in 1 2 3; do
             git push && exit 0

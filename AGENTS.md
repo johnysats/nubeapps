@@ -731,15 +731,17 @@ app, el `ARG` del Dockerfile y las imágenes de GHCR que se tagean con esa versi
 
 1. `.github/workflows/upstream-check.yml` (cron diario) recorre **todas** las entradas de
    `versions.yml`, compara contra el último tag upstream que pasa el filtro y, si hay novedad,
-   abre un PR que bumpea `versions.yml`, el `ARG` del Dockerfile y el `version:` del manifest.
+   abre un PR que bumpea `versions.yml` y el `ARG` del Dockerfile (el manifest no: ver el paso 2).
    Es **un solo PR** sobre la rama fija `upstream-bump`, que se reescribe cada día con todo lo
    pendiente. Si los bumps se hacen a mano en `main`, ese PR queda viejo (y hasta puede volver
    atrás lo ya hecho): se cierra y se borra la rama; el chequeo la recrea cuando haya novedad.
 2. Al mergear, `images.yml` reconstruye las imágenes y el job `pin` recorre otra vez
    `versions.yml` para escribir el digest del índice multi-arch en los `docker-compose.yml`
-   (el sed toca `nubeapps-*`, así `ccq1-web` queda igual en las dos apps que lo usan).
+   (el sed toca `nubeapps-*`, así `ccq1-web` queda igual en todas las apps que lo usan) **y el
+   `version:` de cada manifest** (`app_version` de `versions.yml`, o si no hay, `version`), todo
+   en un mismo commit. Ver "la carrera" abajo: por eso el `version:` **no se edita a mano**.
 3. Queda manual a propósito: changelog upstream, `releaseNotes` (EN/ES) y probar el simulador.
-   umbrelOS ofrece la actualización cuando cambia `version:` del manifest.
+   umbrelOS ofrece la actualización cuando el pin cambia el `version:` del manifest.
    **El smoke solo vale si el build anduvo**: corre contra `<img>:test`, así que con un build
    fallido prueba la imagen del build anterior y da verde. Chequear el exit de `docker build`
    (`if docker build ...; then echo BUILD_OK`), nunca el de un `| tail`. Al terminar, borrar las
@@ -747,25 +749,27 @@ app, el `ARG` del Dockerfile y las imágenes de GHCR que se tagean con esa versi
 
 Bump a mano: editar `versions.yml` y pushear a `main` (o `workflow_dispatch`).
 
-**Cambio de una imagen compartida** (hoy `ccq1-web`, que usan ocho apps): ahí el `-N` va
-**solo en el manifest** de cada app afectada, no en `versions.yml`. El `version` de
-`versions.yml` es el tag de la imagen de ESE firmware, y bumpearlo reconstruiría y
-republicaría ocho simuladores que nadie probó en ese ciclo — justo lo que el paso `changed`
-evita. La imagen compartida se republica con su tag de siempre y el `pin` reparte el digest
-nuevo a los ocho compose. El próximo bump upstream vuelve a alinear manifest y `versions.yml`.
+**Cambio de una imagen compartida** (hoy `ccq1-web`, que usan ocho apps): ahí el `-N` va en
+el `app_version` de cada app afectada, no en su `version`. El `version` de `versions.yml` es
+el tag de la imagen de ESE firmware, y bumpearlo reconstruiría y republicaría ocho simuladores
+que nadie probó en ese ciclo — justo lo que el paso `changed` evita (compara solo `tag` y
+`version`). La imagen compartida se republica con su tag de siempre y el `pin` reparte el
+digest nuevo a los ocho compose junto con los `app_version`. El próximo bump upstream borra
+el `app_version` y vuelve a alinear todo.
 
-**Ojo con la carrera entre el `version:` y el pin**: umbrelOS ofrece el update apenas ve un
-`version:` distinto al instalado (comparación de strings, `apps.updates` de umbreld) y copia el
-`docker-compose.yml` que haya **en ese momento**. Si el commit que sube el `version:` se pushea
-antes de que el CI termine de publicar la imagen y el `pin` reparta el digest, un Umbrel que
-sincroniza en esa ventana se actualiza con el compose viejo, y el pin que llega después ya no
-dispara otro aviso porque la versión no cambió. Le pasó a jadeplus 1.0.42-1 (lo arregló 1.0.42-2,
-solo manifest). Mientras no se corrija en el CI, subir el `version:` del manifest en un commit
-**posterior al pin**.
+**La carrera entre el `version:` y el pin** (por qué el manifest lo escribe el CI): umbrelOS
+ofrece el update apenas ve un `version:` distinto al instalado (comparación de strings,
+`apps.updates` de umbreld) y copia el `docker-compose.yml` que haya **en ese momento**. Cuando
+el `version:` se subía en el mismo push que disparaba el build, un Umbrel que sincronizaba
+durante el build (hasta ~1 h) se actualizaba con la imagen vieja, y el pin que llegaba después
+ya no generaba otro aviso porque la versión no cambiaba. Le pasó a jadeplus 1.0.42-1 (lo
+arregló 1.0.42-2, solo manifest). Si un build falla, el pin no corre y el `version:` no cambia:
+nadie recibe un update a medias.
 
 **Cambio solo del paquete** (sin firmware nuevo): umbrelOS solo ofrece actualizar cuando cambia
-`version:` del manifest, así que se publica con sufijo `-N` (`6.6.0QX-2`) en `versions.yml` y en
-el manifest — el sufijo también es el tag de la imagen en GHCR. El PR del chequeo diario lo
+`version:` del manifest, así que se publica con sufijo `-N` (`6.6.0QX-2`) en el `version` de
+`versions.yml` — el sufijo también es el tag de la imagen en GHCR. Si la imagen no cambia (solo
+hay que republicar el manifest), el `-N` va en `app_version`. El PR del chequeo diario lo
 reemplaza por la versión limpia en el próximo bump upstream.
 
 **App nueva:** agregarle su entrada a `versions.yml` (con eso ya entra al chequeo diario y al pin

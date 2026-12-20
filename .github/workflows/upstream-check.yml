@@ -2,8 +2,9 @@ name: Check upstream releases
 
 # Mira una vez por dia si alguno de los firmwares de versions.yml tiene release nueva upstream.
 # Es generico: para cubrir una app nueva alcanza con agregarle su entrada a versions.yml.
-# Si hay novedad abre un PR que bumpea versions.yml, el ARG del Dockerfile y el "version:"
-# del manifest. Mergear ese PR dispara el build y el repinneo de digests (images.yml).
+# Si hay novedad abre un PR que bumpea versions.yml y el ARG del Dockerfile. Mergear ese PR
+# dispara el build, y el job "pin" de images.yml escribe los digests y el "version:" del
+# manifest en un mismo commit (el PR no toca el manifest: ver ese job).
 on:
   schedule:
     - cron: "17 6 * * *"
@@ -61,9 +62,9 @@ jobs:
               *)            new_ver="$new_tag" ;;
             esac
 
-            yq -i ".firmwares.${key}.tag = \"${new_tag}\" | .firmwares.${key}.version = \"${new_ver}\"" versions.yml
+            # La version limpia reemplaza cualquier -N del paquete (app_version incluida).
+            yq -i ".firmwares.${key}.tag = \"${new_tag}\" | .firmwares.${key}.version = \"${new_ver}\" | del(.firmwares.${key}.app_version)" versions.yml
             sed -i -E "s#^(ARG ${build_arg}=).*#\1${new_tag}#" "$dockerfile"
-            sed -i -E "s#^(version: ).*#\1\"${new_ver}\"#" "${app}/umbrel-app.yml"
             echo "- ${app}: \`${old_ver}\` -> \`${new_ver}\` (tag \`${new_tag}\`)" >> /tmp/body.md
           done
 
@@ -104,7 +105,8 @@ jobs:
             echo
             cat /tmp/body.md
             echo
-            echo "Al mergear, el CI reconstruye las imagenes y pinnea los digests nuevos en los compose."
+            echo "Al mergear, el CI reconstruye las imagenes y pinnea los digests nuevos en los compose,"
+            echo "junto con el \`version:\` de cada manifest (umbrelOS ofrece el update recien ahi)."
             echo "Antes de mergear conviene: revisar el changelog upstream, escribir \`releaseNotes\` en el"
             echo "manifest (en ingles y espanol) y probar el simulador con la imagen nueva."
           } > /tmp/pr.md
