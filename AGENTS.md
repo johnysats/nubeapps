@@ -12,7 +12,7 @@ una app instalable. `id` del store: `nubeapps` (prefija obligatoriamente cada ap
 | `nubeapps-seedsigner/` | app: simulador SeedSigner + cámara virtual alimentada desde `/files` |
 | `nubeapps-krux/` | app: simulador Krux (Maix Amigo táctil) + MicroSD y cámara virtual desde `/files` |
 | `images/ccq1-simulator/` | Dockerfile del simulador (firmware compilado dentro de la imagen) |
-| `images/ccq1-web/` | nginx que rutea `/` → sim:6080 y `/files` → filebrowser (lo usan los ocho simuladores) |
+| `images/ccq1-web/` | nginx que rutea `/` → sim:6080 y `/files` → filebrowser (lo usan los siete simuladores) |
 | `images/seedsigner-sim/` | firmware de SeedSigner upstream + el shim `ssemu` que reemplaza el hardware |
 | `images/krux-sim/` | firmware de Krux upstream + el shim `kxemu` que lo corre headless |
 | `nubeapps-jadeplus/` | app: simulador Blockstream Jade Plus (firmware real en QEMU) + cámara virtual desde `/files` |
@@ -23,8 +23,6 @@ una app instalable. `id` del store: `nubeapps` (prefija obligatoriamente cada ap
 | `images/kern-sim/` | simulador de escritorio de Kern + el shim `kxsim` que lo corre headless |
 | `nubeapps-passport/` | app: simulador Passport 2 (Gen 1.2) + MicroSD y cámara virtual desde `/files` |
 | `images/passport-sim/` | firmware de Passport 2 compilado nativo + el shim `pxemu` que le pone carcasa web |
-| `nubeapps-keystone3/` | app: simulador Keystone 3 Pro (solo-Bitcoin) + MicroSD y cámara virtual desde `/files` |
-| `images/keystone3-sim/` | simulador de escritorio de Keystone (upstream) + el shim `ksemu` que lo sirve por web |
 | `nubeapps-goldfish/` | app: simulador Goldfish (firmador sin memoria de Alby) + cámara virtual desde `/files` |
 | `images/goldfish-sim/` | simulador de escritorio de Goldfish (upstream) + el shim `gfemu` que lo sirve por web |
 | `nubeapps-donate/` | app: página para donar al mantenedor del store (widget de Blink) |
@@ -102,7 +100,7 @@ Decisiones que no son obvias:
   compartido), pero con dos diferencias. Primero, websockify no tiene dónde colgar una API:
   `ccweb.py` ocupa el 6080 (estáticos de noVNC, `/api/*`) y le pasa el WebSocket del VNC tal
   cual a websockify, que quedó en `127.0.0.1:6081`. Poner la API en otro puerto pedía tocar el
-  nginx de `ccq1-web`, que comparten ocho apps. Segundo, el escáner quiere texto, no imagen: la
+  nginx de `ccq1-web`, que comparten siete apps. Segundo, el escáner quiere texto, no imagen: la
   página manda JPEG de 640x480 y `qrfeed.py` los pasa por zbar (pyzbar + `libzbar0`) y escribe
   cada QR nuevo como una línea; un BBQr animado entra de a partes (el firmware muestra "3 of 4
   parts"). Solo se decodifica con el escáner abierto, y un mismo QR se reentrega recién a los 3 s.
@@ -532,110 +530,6 @@ curl -s localhost:6081/frame.png -o /tmp/shot.png           # la pantalla
 ```
 
 
-## nubeapps-keystone3
-
-```
-app_proxy → web (misma imagen ccq1-web) ─┬─ /      → sim:6080  (carcasa web, long-poll + táctil)
-                                          └─ /files → files:80  (filebrowser sobre la MicroSD)
-```
-
-Upstream trae en `ui_simulator/` el simulador entero: LVGL sobre SDL2, con la flash y el
-secure element simulados en archivos y el **mismo core de firma en Rust** que el dispositivo
-real. No hay que emular hardware; `ksemu` solo lo sirve por web, como `kxsim` con kern:
-
-| Upstream | Qué le pone ksemu |
-|---|---|
-| ventana SDL de `ui_simulator/main.c` | `screen.py`: el firmware corre contra un Xvfb y la ventana se captura de ahí |
-| mouse de SDL | `remote.py`: los toques de la página entran con `xdotool` (para LVGL el mouse *es* el táctil) |
-| `assets/qrcode_data.txt` | `camera.py`: escribe ahí el archivo elegido como QR ya decodificados |
-
-Se empaqueta la variante **btc_only** (`-DBTC_ONLY=true`): menos Rust que compilar y la UI sin
-las veinte cadenas que no vienen al caso. El firmware trae **español nativo** (y ruso, chino,
-coreano): es la única app del store cuya UI se lee en español sin capa nuestra.
-
-Decisiones que no son obvias:
-
-- **Las plantillas JSON de las pantallas de transacción ya vienen embebidas** (desde 4.0.x):
-  hasta 3.x el simulador las leía de `C:/assets/page_btc.json`, que upstream no incluía, y un
-  `extraer-layouts.py` nuestro las sacaba del `#ifndef COMPILE_SIMULATOR` (sin eso la pantalla
-  de firmar salía vacía). Ahora `ParseTransactionTemplate()` solo abre un archivo si el config
-  no empieza con `{`, y el de btc_only es el string embebido. Si un bump vuelve a mostrar un
-  hueco negro donde van monto, destino y comisión, mirar ahí primero.
-- **En 4.0.x el simulador de upstream no completa el alta** sin el parche 4 de
-  `patches/aplicar.sh`: el firmware ahora verifica cada guardado de la configuración y el
-  `StorageGetDataSize` simulado cuenta el `\0` final que el firmware no cuenta. El síntoma es
-  engañoso: después de confirmar el backup aparece una pantalla quieta (la bienvenida, con la
-  versión) y la billetera no quedó guardada. Por eso el smoke chequea `user1_secret.json`.
-  La salida del firmware no llega a `docker logs` (stdout bufferado): para verla, montar un
-  wrapper con `stdbuf -oL` en `/usr/local/bin/keystone3-simulator`.
-- **`SDL_Init()` segfaultea si `sim_qr_reader` está linkeado**: ese crate arrastra una copia
-  estática de libdbus dentro de `librust_c.a` (240 símbolos `dbus_*`) que choca con la
-  `libdbus-1.so` que usa SDL2, y el crash es en el primer `SDL_Init`, antes de dibujar nada.
-  Pasa igual con `SDL_VIDEODRIVER=dummy` y bajo `dbus-run-session`. Se lo saca del build, que
-  además es lo que queremos: es el lector de QR **por captura de pantalla**, el camino de
-  macOS. Ver `images/keystone3-sim/patches/LEEME.md`.
-- **La cámara es un archivo, igual que en ccq1**: sin ese crate, el firmware lee
-  `assets/qrcode_data.txt` al abrir la pantalla de escaneo y toma **cada línea como un QR ya
-  decodificado**. Como llega decodificado no hay tamaño máximo: el PSBT va en un solo
-  `ur:crypto-psbt` (el límite es del firmware: 100 KB y 3000 líneas). **El orden importa**:
-  primero elegir el archivo, después entrar a escanear. Un reinicio deja la cámara sin
-  escena, porque la selección vive en memoria del shim.
-- **La MicroSD casi no firma**: `home_more_sign_by_sdcard` ("Firmar desde la tarjeta Micro SD",
-  el visor filtra `ONLY_PSBT`) solo entra en el menú `…` del home si
-  `GetCurrentWalletIndex() != SINGLE_WALLET`, o sea con la billetera activa en multifirma
-  (`gui_widgets/btc_only/gui_home_widgets.c`). Con single-sig todo va por QR. La tarjeta sirve
-  igual para importar/exportar una config multifirma, exportar el archivo de conexión desde la
-  pantalla de xpubs y actualizar firmware.
-- **`assets/` es la unidad `C:` de LVGL**, resuelta como `./ui_simulator/assets` relativa al
-  cwd (`lv_conf.h`: `LV_FS_STDIO_PATH`), así que el proceso corre desde `/app/sim` y ahí hay
-  un symlink a `/data/assets`. La MicroSD es un bind mount **anidado** en
-  `/data/assets/sd`, para que sea la misma carpeta que ve `/files`.
-- **El submódulo `keystone3-firmware-release` es privado (404)**: hay que clonar sin
-  `--recursive` e inicializar solo `external/ctaes`.
-- **El simulador no está en el CI de upstream** (solo corren checks de Rust), así que un tag
-  nuevo puede no compilar. El binario se compila en Debug (es lo que hace `build.py -o
-  simulator`) y pesa 25 MB con símbolos: va con `strip`.
-- **El PIN y las palabras anti-phishing no protegen nada**, y además **el TRNG está
-  mockeado** (`TrngGet()` devuelve bytes deterministas, `SE_GetTRng()` usa `rand()`): una
-  billetera creada dentro del simulador es predecible. Va dicho en el manifest, en el LEEME y
-  en la carcasa.
-- **La cola de taps aguanta, pero no a ciegas**: tipeando las 12 palabras de una seed se
-  pierde alguno cada tanto. Hay que verificar por captura entre pasos, como en passport.
-- **La webcam del navegador captura antes de escanear**, no en vivo como en las otras apps:
-  `ModeControlQrDecode` → `read_qrcode()` → `prepare_qrcode()` lee `qrcode_data.txt` una sola
-  vez, sincrónico, al abrir el escáner (vacío = no hace nada, no reintenta). Hacerlo en vivo
-  pedía parchear el C y mover el escaneo a un timer de LVGL. Por HTTPS, **Webcam** prende la
-  cámara del navegador con vista previa (el dispositivo no muestra nada hasta escanear) y
-  manda JPEG de 640x480; `camera.py` los pasa por zbar (pyzbar + `libzbar0`), arma un UR
-  animado con `URDecoder` y lo reescribe en un solo fragmento con el mismo encoder que el modo
-  archivo, así un PSBT capturado queda **byte a byte igual** que el mismo PSBT elegido como
-  archivo (que es lo que firma el smoke). Con el QR completo la página apaga la webcam (S2) y
-  dice "entrá a ESCANEAR"; **Capturar otro** vuelve a empezar. Pasar a webcam vacía
-  `qrcode_data.txt`, así no queda escaneable la escena anterior.
-
-**El bump upstream no pide prueba manual**, igual que kern: `images/keystone3-sim/smoke.py`
-levanta la imagen, hace todo el alta (idioma español, PIN, nombre), tipea las 12 palabras de
-la seed pública, le escanea un PSBT por la cámara virtual, lo firma y **lee de la pantalla el
-QR animado del PSBT firmado** para verificar con embit que la firma es de la clave derivada de
-esa seed. Corre en CI como el job `keystone3-smoke`, tarda ~4 min y sube las capturas de cada
-paso como artefacto si falla. Tres cosas al tocarlo: los QR se leen del frame entero con
-`zbarimg` (sin recortar, así un cambio de layout no obliga a recalcular el recorte) y el UR
-fountain se reensambla **dentro del contenedor**, que es donde vive la librería `ur`, así el
-runner solo necesita `pillow`, `embit` y `zbar-tools`; los taps van por coordenadas de la
-pantalla de 480x800, así que un cambio de layout de upstream lo rompe — que es la señal que se
-busca; y las palabras se tipean por el prefijo que deja una sola sugerencia (`aban`, `abou`).
-
-```sh
-docker build -t keystone3-sim:test images/keystone3-sim
-python3 images/keystone3-sim/smoke.py keystone3-sim:test --shots /tmp/shots  # pillow+embit+zbarimg
-docker run -d --name ksapp --user 1000:1000 -p 127.0.0.1:16081:6080 \
-  -v /tmp/ksdata/assets:/data/assets -v /tmp/ksdata/microsd:/data/assets/sd keystone3-sim:test
-
-curl -XPOST localhost:16081/api/touch -d "x=0.5&y=0.82&action=down"   # y &action=up para soltar
-curl -XPOST localhost:16081/api/camera -d file=unsigned.psbt          # a que archivo apunta la camara
-curl -s localhost:16081/frame.png -o /tmp/shot.png                    # la pantalla
-```
-
 ## nubeapps-donate
 
 ```
@@ -809,12 +703,12 @@ app, el `ARG` del Dockerfile y las imágenes de GHCR que se tagean con esa versi
 
 Bump a mano: editar `versions.yml` y pushear a `main` (o `workflow_dispatch`).
 
-**Cambio de una imagen compartida** (hoy `ccq1-web`, que usan ocho apps): ahí el `-N` va en
+**Cambio de una imagen compartida** (hoy `ccq1-web`, que usan siete apps): ahí el `-N` va en
 el `app_version` de cada app afectada, no en su `version`. El `version` de `versions.yml` es
-el tag de la imagen de ESE firmware, y bumpearlo reconstruiría y republicaría ocho simuladores
+el tag de la imagen de ESE firmware, y bumpearlo reconstruiría y republicaría siete simuladores
 que nadie probó en ese ciclo — justo lo que el paso `changed` evita (compara solo `tag` y
 `version`). La imagen compartida se republica con su tag de siempre y el `pin` reparte el
-digest nuevo a los ocho compose junto con los `app_version`. El próximo bump upstream borra
+digest nuevo a los siete compose junto con los `app_version`. El próximo bump upstream borra
 el `app_version` y vuelve a alinear todo.
 
 **La carrera entre el `version:` y el pin** (por qué el manifest lo escribe el CI): umbrelOS
@@ -956,29 +850,6 @@ El recorrido que prueba las tres vías de una: `Load Mnemonic → Via Camera →
 `.txt` de 12 palabras en `/tmp/kxdata/sd` (cámara), y después `Sign → PSBT → Load from SD card`
 con un PSBT en la misma carpeta, que deja el firmado como `<nombre>-signed.psbt` (MicroSD).
 
-
-**Keystone 3 Pro.** Recorrido verificado (pantalla 480x800; la API toma relativas:
-x/480, y/800). Entre paso y paso hay que **mirar la captura**: mandar la secuencia entera a ciegas pierde algun tap.
-
-| Pantalla | Toques |
-|---|---|
-| bienvenida | flecha (240,655) |
-| idioma | Español (433,648), flecha (395,743) |
-| verificacion y firmware | Omitir (407,96), Mi firmware esta actualizado (240,773) |
-| nueva billetera | Importar billetera (240,750), Entiendo (240,743) |
-| PIN nuevo | `1` (84,532) x6, Continuar-PIN-debil (112,747), `1` x6 |
-| nombre | una letra, p.ej. `k` (380,645), flecha (429,767) |
-| notas de seguridad | las tres casillas (55,343) (55,438) (55,535), Entiendo (240,743) |
-| metodo | Frase unica secreta (240,460), 12 Palabras (240,554) |
-| 12 palabras | `a`(50,697) `b`(286,755) `n`(334,755) `o`(406,640) `u`(311,640), sugerencia (70,583), borrar (35,755), confirmar (446,755) |
-| confirma tu copia | Copia de seguridad guardada (55,650), Continuar (240,743) |
-| home | ESCANEAR (240,733), menu … (438,96), atras (40,96) |
-| desbloqueo | `1` (84,447) x6 — **otro layout** que el PIN del setup |
-| PIN al firmar | `1` (84,532) x6 |
-| deslizar para firmar | arrastre en y=0.93 de x=0.18 a x=0.98 |
-
-El PSBT firmado sale como QR animado (UR fountain) en la pantalla: se lee capturando ~16
-frames, recortando `360x360+60+166`, escalando 200% y pasandolos por `zbarimg -q --raw`.
 
 Verificación real = instalar por umbrelOS (`umbreld client apps.install.mutate --appId
 nubeapps-ccq1`), abrir en el navegador, subir y firmar un PSBT, reiniciar y confirmar que los
