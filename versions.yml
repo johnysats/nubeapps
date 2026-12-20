@@ -42,7 +42,7 @@ firmwares:
     tag_filter: '^[0-9]+\.[0-9]+\.[0-9]+$'
     tag: "0.8.8"
     version_from: tag
-    version: "0.8.8-1"
+    version: "0.8.8-2"
     app: nubeapps-seedsigner
     dockerfile: images/seedsigner-sim/Dockerfile
     build_arg: SEEDSIGNER_TAG
@@ -85,7 +85,7 @@ firmwares:
     tag_filter: '^v[0-9]+\.[0-9]+\.[0-9]+$'
     tag: v2.4.0
     version_from: strip-v
-    version: "2.4.0-1"
+    version: "2.4.0-2"
     app: nubeapps-passport
     dockerfile: images/passport-sim/Dockerfile
     build_arg: PASSPORT_TAG

@@ -269,12 +269,16 @@ const KEYMAP = {
 const HOLD_MS = 300;
 const held = new Map();
 
+// Los POST van en fila: en paralelo, un "up" podia llegar antes que su "down" y la
+// tecla quedaba apretada hasta el proximo click.
+let buttonQueue = Promise.resolve();
+
 function send(key, action) {
-  fetch("api/button", {
+  buttonQueue = buttonQueue.then(() => fetch("api/button", {
     method: "POST",
     headers: {"Content-Type": "application/x-www-form-urlencoded"},
     body: "key=" + encodeURIComponent(key) + "&action=" + action,
-  });
+  })).catch(() => {});
 }
 
 function highlight(key, on) {

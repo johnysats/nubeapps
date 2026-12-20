@@ -88,15 +88,22 @@ def hold(pin):
 
 
 def release(pin):
+    """Suelta la pulsacion mas vieja de ese pin que todavia no tenia release (FIFO).
+
+    Con un doble click rapido la segunda pulsacion queda en la cola mientras la primera
+    sigue activa; si el segundo "up" se lo comia la activa (que ya estaba soltada), la
+    de la cola quedaba bajo hasta MAX_HOLD_S y el firmware autorrepetia sin parar.
+    """
     global _release_requested
     with _lock:
-        if _active == pin:
+        if _active == pin and not _release_requested:
             _release_requested = True
             return
         # Todavia esta en la cola: que se comporte como un click comun.
-        for index, (queued_pin, _) in enumerate(_pending):
-            if queued_pin == pin:
+        for index, (queued_pin, released) in enumerate(_pending):
+            if queued_pin == pin and not released:
                 _pending[index] = (pin, True)
+                return
 
 
 def _enqueue(pin, release_on_read):

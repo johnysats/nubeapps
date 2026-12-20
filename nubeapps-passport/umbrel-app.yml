@@ -71,6 +71,10 @@ description: >-
   el celular desde el que navegas: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga
   sola cuando el dispositivo deja de escanear.
 releaseNotes: >-
+  Fix: a fast double click on a button could leave it stuck pressed, and the cursor kept
+  moving on its own for a few seconds.
+
+
   New: with the app open over umbrelOS HTTPS, the camera can use your own webcam (it turns off
   by itself when the device stops scanning). Over HTTP nothing changes.
 
@@ -93,6 +97,10 @@ releaseNotes: >-
 
 
   --- En espanol ---
+
+
+  Arreglo: un doble click rapido en un boton podia dejarlo apretado y el cursor seguia
+  moviendose solo durante unos segundos.
 
 
   Nuevo: con la app abierta por el HTTPS de umbrelOS, la camara puede usar tu propia webcam (se

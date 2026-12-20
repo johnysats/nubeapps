@@ -204,12 +204,16 @@ const KEYMAP = {
 // la repeticion la hace el firmware, igual que en el dispositivo real.
 const held = new Set();
 
+// Los POST van en fila: en paralelo, un "up" podia llegar antes que su "down" y la
+// tecla quedaba apretada hasta el tope del servidor, con el firmware repitiendo solo.
+let buttonQueue = Promise.resolve();
+
 function send(key, action) {
-  fetch("api/button", {
+  buttonQueue = buttonQueue.then(() => fetch("api/button", {
     method: "POST",
     headers: {"Content-Type": "application/x-www-form-urlencoded"},
     body: "key=" + key + "&action=" + action,
-  });
+  })).catch(() => {});
 }
 
 function down(key) {
