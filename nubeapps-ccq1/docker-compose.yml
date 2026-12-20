@@ -9,7 +9,7 @@ services:
 
   # Router: / -> noVNC del simulador, /files -> explorador de la MicroSD.
   web:
-    image: ghcr.io/johnysats/ccq1-web:6.6.2QX@sha256:43c9b8d963809415129a5dfcf0034047fec54f5de95d24a6f4da3137232d91e2
+    image: ghcr.io/johnysats/ccq1-web:6.6.2QX-1@sha256:cfb401bd75651266b48289efab82f717da70e3c5fb0dec3e25d3ee557775afdc
     restart: on-failure
     environment:
       # Nombres completos de contenedor, no los cortos del compose: todas las apps de
@@ -22,7 +22,7 @@ services:
       - files
 
   sim:
-    image: ghcr.io/johnysats/ccq1-simulator:6.6.2QX@sha256:c145c88e5f4ce1b38b26d7de74a3112cd273230a7ef5153a056695c5014daca1
+    image: ghcr.io/johnysats/ccq1-simulator:6.6.2QX-1@sha256:b2ee739ab434e4a8fa03b3adc6c90c0b0e9584bf97578250b29308bc493ea702
     user: "1000:1000"
     init: true
     restart: on-failure
