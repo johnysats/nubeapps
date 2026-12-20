@@ -10,7 +10,7 @@ description: >-
   import a real seed and never sign with real funds.
 
 
-  It runs the official Blockstream Jade firmware (upstream, unpatched) inside Umbrel: the real
+  It runs the official Blockstream Jade firmware (upstream; only its QEMU display bridge carries a small fix) inside Umbrel: the real
   ESP32 firmware executing in the QEMU emulator that Blockstream ships in the Jade repository,
   with the 320x170 screen of the Jade Plus. You drive it from the page with the three controls
   of the device: the wheel each way and the front button (or the keyboard: arrows move, Enter
@@ -41,7 +41,7 @@ description: >-
   Nunca importes una seed real ni firmes con fondos reales.
 
 
-  Corre el firmware oficial de Blockstream Jade (upstream, sin parches) dentro de Umbrel: el
+  Corre el firmware oficial de Blockstream Jade (upstream; solo su puente de pantalla para QEMU lleva un arreglo chico) dentro de Umbrel: el
   firmware real de ESP32 ejecutandose en el emulador QEMU que Blockstream publica en el
   repositorio de Jade, con la pantalla de 320x170 del Jade Plus. Lo manejas desde la pagina con
   los tres controles del dispositivo: la rueda para cada lado y el boton frontal (o el teclado:

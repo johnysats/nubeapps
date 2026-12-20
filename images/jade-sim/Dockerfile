@@ -23,6 +23,11 @@ RUN git clone --depth 1 --branch "${JADE_VERSION}" --recursive \
 # para que el build no se caiga.
 COPY jadel.png main/qemu/jadel.png
 
+# Un parche al puente de qemu (main/qemu/qemu_display.c), el porque esta en patches/LEEME.md.
+# Si upstream toca el archivo, el apply falla y frena el build en vez de dejarlo pasar.
+COPY patches/ /patches/
+RUN git apply --verbose /patches/*.patch
+
 # El script de activacion del IDF 5.5 es de bash: con el /bin/sh por defecto (dash) falla
 # con "Activation script failed" y despues no existe idf.py. Y export.sh solo encuentra el
 # IDF si se lo ejecuta parado en su propio directorio, de ahi el cd.

@@ -1,0 +1,50 @@
+diff --git a/main/qemu/qemu_display.c b/main/qemu/qemu_display.c
+index 5da146f..7e1ee35 100644
+--- a/main/qemu/qemu_display.c
++++ b/main/qemu/qemu_display.c
+@@ -55,19 +55,21 @@ struct async_resp_arg {
+ 
+ esp_err_t __wrap_esp_camera_init(const camera_config_t* config) { return ESP_OK; }
+ 
++/* Runs in the httpd task, like send_async: two tasks writing to the same socket at once
++ * interleave their websocket frames and corrupt the stream. */
++static void send_command_async(void* arg)
++{
++    uint8_t payload_value = (uint8_t)(uintptr_t)arg;
++    httpd_ws_frame_t ws_pkt = { .type = HTTPD_WS_TYPE_BINARY, .payload = &payload_value, .len = 1 };
++    httpd_ws_send_frame_async(resp_arg->hd, resp_arg->fd, &ws_pkt);
++}
++
+ esp_err_t __wrap_esp_camera_deinit()
+ {
+     if (!resp_arg) {
+         return ESP_OK;
+     }
+-    const httpd_handle_t hd = resp_arg->hd;
+-    const int fd = resp_arg->fd;
+-    httpd_ws_frame_t ws_pkt = { 0 };
+-    uint8_t payload_value = DISABLE_WEBCAM_CAPTURE;
+-    ws_pkt.payload = &payload_value;
+-    ws_pkt.len = 1;
+-    ws_pkt.type = HTTPD_WS_TYPE_BINARY;
+-    httpd_ws_send_frame_async(hd, fd, &ws_pkt);
++    httpd_queue_work(resp_arg->hd, send_command_async, (void*)(uintptr_t)DISABLE_WEBCAM_CAPTURE);
+     return ESP_OK;
+ }
+ 
+@@ -81,14 +83,7 @@ camera_fb_t* __wrap_esp_camera_fb_get()
+     fb->width = CAMERA_IMAGE_WIDTH;
+     fb->height = CAMERA_IMAGE_HEIGHT;
+     fb->len = CAMERA_IMAGE_SIZE;
+-    const httpd_handle_t hd = resp_arg->hd;
+-    const int fd = resp_arg->fd;
+-    httpd_ws_frame_t ws_pkt = { 0 };
+-    uint8_t payload_value = WEBCAM_CAPTURE;
+-    ws_pkt.payload = &payload_value;
+-    ws_pkt.len = 1;
+-    ws_pkt.type = HTTPD_WS_TYPE_BINARY;
+-    httpd_ws_send_frame_async(hd, fd, &ws_pkt);
++    httpd_queue_work(resp_arg->hd, send_command_async, (void*)(uintptr_t)WEBCAM_CAPTURE);
+     const TickType_t time_start = xTaskGetTickCount();
+ 
+     while (true) {

@@ -263,9 +263,12 @@ Decisiones que no son obvias:
   compartido): la página manda JPEG de 320x240 —el tamaño de la cámara del Jade— y cada pedido
   del firmware recibe el último en grises. La señal de "está escaneando" es directa porque la
   cámara es *pull*: un pedido en los últimos 1,5 s. Sin cuadros por 2 s, la cámara ve blanco.
-- **Con la cámara viendo blanco, el WebSocket del firmware se cae cada ~10-30 s**
-  (`invalid opcode`) y jxemu reconecta solo. Pasa igual en la imagen sin webcam, con la cámara
-  tapada: no es del shim.
+- **El puente de QEMU de upstream corrompe el WebSocket con la cámara abierta** y lleva un
+  parche (`images/jade-sim/patches/`, el porqué en su `LEEME.md`): la pantalla sale desde la
+  tarea del servidor web y los pedidos de cuadro desde la de la cámara, a la vez y sobre el
+  mismo socket. El síntoma es `invalid opcode` en los logs cada 10-30 s y la pantalla de
+  escaneo congelada hasta 10 s. Con un archivo de `/files` casi no se veía (el QR se lee en el
+  primer cuadro); con la webcam, que necesita apuntar, se congelaba siempre. Vale un PR a upstream.
 - **El encoder de UR no está en PyPI**: el paquete llamado `ur` es una librería de notebooks
   sin relación (y arrastra Jupyter). Se copia el de Foundation Devices, pinneado por commit.
 
@@ -620,6 +623,12 @@ Decisiones que no son obvias:
   `git` y de los transcripts de las sesiones; medirlos en el build ataría la imagen a cada
   commit del repo. Ojo con los tokens: en los `.jsonl` el objeto `usage` **aparece dos veces
   por línea**, así que un `grep -o` sobre todo el archivo los cuenta al doble.
+  `sudo python3 scripts/donate-stats.py --since <corte ISO>` hace la cuenta (el `sudo` es por
+  los transcripts del container de code-server). Tokens y horas son **incrementos** que se
+  suman a lo que ya dice la página: Claude Code borraba los transcripts a los 30 días y los
+  anteriores a diciembre de 2026 no están completos. Desde el 2026-12-20 los dos
+  `settings.json` (`~/.claude/` y `/opt/stacks/code-server/config/.claude/`) tienen
+  `cleanupPeriodDays: 3650`, así que no se pierde nada más.
 
 `page-test.js` (jsdom, no se copia a la imagen) cubre lo que importa que no se rompa: el
 idioma según el navegador, el remontado del widget al cambiarlo, y que **sin widget la página
