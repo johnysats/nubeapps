@@ -754,6 +754,15 @@ republicaría ocho simuladores que nadie probó en ese ciclo — justo lo que el
 evita. La imagen compartida se republica con su tag de siempre y el `pin` reparte el digest
 nuevo a los ocho compose. El próximo bump upstream vuelve a alinear manifest y `versions.yml`.
 
+**Ojo con la carrera entre el `version:` y el pin**: umbrelOS ofrece el update apenas ve un
+`version:` distinto al instalado (comparación de strings, `apps.updates` de umbreld) y copia el
+`docker-compose.yml` que haya **en ese momento**. Si el commit que sube el `version:` se pushea
+antes de que el CI termine de publicar la imagen y el `pin` reparta el digest, un Umbrel que
+sincroniza en esa ventana se actualiza con el compose viejo, y el pin que llega después ya no
+dispara otro aviso porque la versión no cambió. Le pasó a jadeplus 1.0.42-1 (lo arregló 1.0.42-2,
+solo manifest). Mientras no se corrija en el CI, subir el `version:` del manifest en un commit
+**posterior al pin**.
+
 **Cambio solo del paquete** (sin firmware nuevo): umbrelOS solo ofrece actualizar cuando cambia
 `version:` del manifest, así que se publica con sufijo `-N` (`6.6.0QX-2`) en `versions.yml` y en
 el manifest — el sufijo también es el tag de la imagen en GHCR. El PR del chequeo diario lo
