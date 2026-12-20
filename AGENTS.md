@@ -418,6 +418,13 @@ Decisiones que no son obvias:
   `start.py` lo borra antes.
 - **El PIN no protege nada**: el eFuse simulado usa una clave fija de 32 bytes `0x42`, así que
   las palabras anti-phishing tampoco son las del hardware. Va dicho en el manifest y el LEEME.
+- **Webcam del navegador por HTTPS**, igual que en seedsigner (el bloque JS va copiado, no
+  compartido): la página manda JPEG de 800x600 y el shim publica el centro, **600x600 exactos**
+  y sin reescalar. La cámara acá es *push*, pero la señal de "está escaneando" no pidió tocar
+  el driver C: antes de reemplazar el frame, `publish()` mira si quedó con `atime > mtime`, o
+  sea si `v4l2_capture.c` lo abrió (solo pasa con la pantalla de escaneo abierta; depende del
+  `relatime` del tmpfs, como en goldfish). La pantalla de escaneo va a ~6 fps, el ritmo de la
+  webcam. Con **Apuntar a ruido** el ruido manda y la webcam queda apagada.
 
 **El bump upstream no pide prueba manual.** Kern publica un tag por semana y es el único
 firmware del store que se puede probar sin ojos humanos: `images/kern-sim/smoke.py` levanta la

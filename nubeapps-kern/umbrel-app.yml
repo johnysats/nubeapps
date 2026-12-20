@@ -33,6 +33,12 @@ description: >-
     go to Scan, or to Load Mnemonic > From QR Code
 
 
+  Webcam: if you open the app over umbrelOS HTTPS (Settings > Advanced settings > Network, with
+  its certificate installed), the device can use the webcam of the computer or phone you browse
+  from instead: show it your wallet's QR or a printed SeedQR. It turns off by itself when the
+  device stops scanning.
+
+
   Two things the real hardware has and the simulator does not: what you leave in the MicroSD
   folder is stored unencrypted on your Umbrel, and the PIN protects nothing, because the key
   that would live in the chip's eFuse is a fixed constant here (so the anti-phishing words are
@@ -71,11 +77,21 @@ description: >-
     un archivo y entra a Scan, o a Load Mnemonic > From QR Code
 
 
+  Webcam: si abris la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red, con
+  su certificado instalado), el dispositivo puede usar en cambio la webcam de la computadora o
+  el celular desde el que navegas: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga
+  sola cuando el dispositivo deja de escanear.
+
+
   Dos cosas que el hardware real tiene y el simulador no: lo que dejes en la carpeta de la
   MicroSD queda guardado sin cifrar en tu Umbrel, y el PIN no protege nada, porque la clave que
   viviria en el eFuse del chip aca es una constante fija (asi que las palabras anti-phishing
   tampoco son las que te mostraria un dispositivo de verdad).
 releaseNotes: >-
+  New: with the app open over umbrelOS HTTPS, the camera can use your own webcam (it turns off
+  by itself when the device stops scanning). Over HTTP nothing changes.
+
+
   Three upstream firmware updates (0.0.21 to 0.0.23):
 
 
@@ -90,6 +106,10 @@ releaseNotes: >-
 
 
   --- En espanol ---
+
+
+  Nuevo: con la app abierta por el HTTPS de umbrelOS, la camara puede usar tu propia webcam (se
+  apaga sola cuando el dispositivo deja de escanear). Por HTTP no cambia nada.
 
 
   Tres actualizaciones del firmware (0.0.21 a 0.0.23):

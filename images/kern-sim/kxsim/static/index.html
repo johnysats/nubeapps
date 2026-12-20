@@ -64,7 +64,10 @@
     border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
   }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .sizes button { height: 32px; padding: 0 12px; font-weight: 500; }
+  [hidden] { display: none !important; } /* .row (flex) le ganaria al atributo */
+  .sizes button, .source button { height: 32px; padding: 0 12px; font-weight: 500; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .note { border: 1px dashed var(--edge); border-radius: 8px; padding: 8px 10px; }
   select {
     flex: 1 1 240px; background: #14171c; color: var(--text);
     border: 1px solid var(--edge); border-radius: 8px; padding: 8px 10px; font: inherit;
@@ -126,10 +129,25 @@
   <p data-i18n="camera-help">Elegí qué archivo de la MicroSD ve la cámara como QR y después entrá a <em>Scan</em> en
      el dispositivo. Los PSBT y los descriptores largos salen como QR animado. Para subir o
      bajar archivos, usá <b>Archivos (MicroSD)</b> arriba a la derecha: es la misma carpeta
-     que el dispositivo ve como <code>/sdcard</code>.</p>
-  <div class="row">
+     que el dispositivo ve como <code>/sdcard</code>. Con la página abierta por HTTPS también
+     podés usar la <b>webcam</b> de tu equipo: lo que le muestres (el QR de tu billetera, un
+     SeedQR impreso) es lo que ve el dispositivo.</p>
+  <div class="row source" role="group" data-i18n-aria-label="source-group" aria-label="Fuente de la cámara">
+    <span style="color:var(--muted);font-size:13px" data-i18n="source-label">Fuente:</span>
+    <button id="src-file" aria-pressed="true" data-i18n="src-file">Archivo</button>
+    <button id="src-webcam" aria-pressed="false" data-i18n="src-webcam">Webcam</button>
+  </div>
+  <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
+  <p class="note" id="webcam-note" hidden><span data-i18n="webcam-https">Para usar la webcam de este
+     equipo, abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración
+     avanzada → Red → Acceso HTTPS</em>, instalando el certificado que se descarga ahí.</span>
+     <a id="https-link" href="#"></a></p>
+  <div class="row" id="file-row">
     <select id="file"><option value="" data-i18n="auto-option">Automático (el más reciente)</option></select>
     <button id="refresh" data-i18n="btn-refresh">Actualizar</button>
+  </div>
+  <div class="row" id="webcam-row" hidden>
+    <select id="webcam-device"></select>
   </div>
   <div class="row">
     <!-- La pantalla de entropía por cámara mide variación de píxeles y un QR no le sirve.
@@ -145,6 +163,7 @@
     <button data-size="520" data-i18n="size-large">Grande</button>
   </div>
   <p id="status">…</p>
+  <video id="webcam-video" playsinline muted hidden></video>
 
   <h2 style="margin-top:10px" data-i18n="h2-device">Dispositivo</h2>
   <div class="row">
@@ -256,22 +275,53 @@ function render(state) {
   select.disabled = state.noise;
   noise.setAttribute("aria-pressed", String(state.noise));
   noise.textContent = state.noise ? t("noise-on", "Apuntando a ruido") : t("noise-off", "Apuntar a ruido");
+
+  const webcam = state.source === "webcam";
+  srcFile.setAttribute("aria-pressed", String(!webcam));
+  srcWebcam.setAttribute("aria-pressed", String(webcam));
+  fileRow.hidden = webcam;
+  webcamRow.hidden = !webcam || webcamDevice.options.length < 2;
+  if (!webcam) webcamWanted = false;  // otra pestana la paso a archivo
+  if (!webcamWanted || state.noise) stopWebcam();  // con ruido la webcam no se usa
+  else if (!webcamError && !starting) {
+    // La webcam del navegador solo queda prendida mientras el dispositivo escanea: el
+    // servidor sabe si el driver lee los frames (camera_in_use). Recien prendida se le da un
+    // margen, para que el firmware llegue a leer el primero.
+    if (stream && !state.camera_in_use && performance.now() - streamStarted > 4000) stopWebcam();
+    else if (!stream && state.camera_in_use) startWebcam();
+  }
+
   status.textContent = state.noise
     ? t("status-noise", "La cámara está mostrando ruido, para generar entropía.")
+    : webcamError
+      ? `${t("webcam-error", "No pude abrir la webcam")}: ${webcamError}`
+    : webcam
+      ? (!webcamWanted
+          ? t("status-webcam-other", "La cámara está en modo webcam: tocá Webcam para usar la de este navegador.")
+          : !stream
+            ? t("status-webcam-paused", "Webcam en pausa: se prende sola cuando el dispositivo escanea.")
+          : state.webcam_live
+            ? t("status-webcam", "La cámara está viendo tu webcam")
+            : t("status-webcam-wait", "Esperando cuadros de la webcam…"))
     : state.resolved
       ? `${t("status-showing", "La cámara está mostrando")}: ${state.resolved}`
       : t("status-empty", "No hay archivos en la carpeta todavía.");
 }
 
-function send() {
-  post("api/camera", `file=${encodeURIComponent(select.value)}` +
+function send(prefix = "") {
+  post("api/camera", prefix + `file=${encodeURIComponent(select.value)}` +
        `&noise=${noise.getAttribute("aria-pressed") === "true" ? "1" : "0"}`)
     .then(r => r.json()).then(render);
 }
 
 function refresh() { fetch("api/state").then(r => r.json()).then(render); }
 
-select.addEventListener("change", send);
+select.addEventListener("change", () => {
+  webcamWanted = false;
+  stopWebcam();
+  webcamError = "";
+  send("source=file&");
+});
 noise.addEventListener("click", () => {
   noise.setAttribute("aria-pressed", noise.getAttribute("aria-pressed") === "true" ? "false" : "true");
   send();
@@ -289,8 +339,130 @@ document.getElementById("reset").addEventListener("click", () => {
   post("api/factory-reset", "");
 });
 
+// --- Webcam del navegador ---------------------------------------------------------------
+// getUserMedia solo existe en un contexto seguro: con la pagina abierta por HTTP (lo normal
+// en umbrelOS si no se activo su HTTPS) el boton queda deshabilitado y se explica como
+// activarlo. Los cuadros van al servidor como JPEG de 800x600 (4:3) y el shim les recorta el
+// centro, 600x600 exactos: el tamano de la camara del firmware, sin reescalar.
+const srcFile = document.getElementById("src-file");
+const srcWebcam = document.getElementById("src-webcam");
+const fileRow = document.getElementById("file-row");
+const webcamRow = document.getElementById("webcam-row");
+const webcamDevice = document.getElementById("webcam-device");
+const video = document.getElementById("webcam-video");
+const canvas = document.createElement("canvas");
+canvas.width = 800;
+canvas.height = 600;
+const webcamAvailable = window.isSecureContext && Boolean(navigator.mediaDevices?.getUserMedia);
+let stream = null;
+let webcamError = "";
+let webcamWanted = false;  // el usuario eligio la webcam en esta pestana (prendida o en pausa)
+let starting = false;
+let streamStarted = 0;
+
+if (!webcamAvailable) {
+  srcWebcam.disabled = true;
+  document.getElementById("webcam-note").hidden = false;
+  const link = document.getElementById("https-link");
+  link.href = link.textContent = `https://${location.host}${location.pathname}`;
+}
+
+function stopWebcam() {
+  if (stream) stream.getTracks().forEach(track => track.stop());
+  stream = null;
+}
+
+async function startWebcam() {
+  stopWebcam();
+  webcamError = "";
+  starting = true;
+  const size = {width: {ideal: 1280}, height: {ideal: 720}};
+  const saved = localStorage.getItem("kxsim-webcam") || "";
+  try {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({audio: false, video: saved
+        ? {deviceId: {exact: saved}, ...size}
+        : {facingMode: {ideal: "environment"}, ...size}});  // en un celular, la de atras
+    } catch (error) {
+      if (!saved || error.name !== "OverconstrainedError") throw error;
+      localStorage.removeItem("kxsim-webcam");  // la webcam guardada ya no esta conectada
+      stream = await navigator.mediaDevices.getUserMedia({audio: false, video: size});
+    }
+  } catch (error) {
+    stream = null;
+    starting = false;
+    webcamWanted = false;
+    webcamError = error.name === "NotAllowedError" ? t("webcam-denied", "el navegador no dio permiso")
+                                                  : (error.message || error.name);
+    send("source=file&");
+    return;
+  }
+  starting = false;
+  streamStarted = performance.now();
+  video.srcObject = stream;
+  await video.play().catch(() => {});
+  await listWebcams();
+  sendFrames(stream);
+  refresh();
+}
+
+async function listWebcams() {
+  // Las etiquetas solo aparecen despues de dar permiso, por eso se listan aca.
+  const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+  const current = stream?.getVideoTracks()[0]?.getSettings().deviceId || "";
+  webcamDevice.innerHTML = "";
+  devices.forEach((device, i) => {
+    const option = document.createElement("option");
+    option.value = device.deviceId;
+    option.textContent = device.label || `${t("webcam-default", "Webcam")} ${i + 1}`;
+    webcamDevice.appendChild(option);
+  });
+  webcamDevice.value = current;
+}
+
+webcamDevice.addEventListener("change", () => {
+  localStorage.setItem("kxsim-webcam", webcamDevice.value);
+  startWebcam();
+});
+
+async function sendFrames(own) {
+  // De a un cuadro por vez: el siguiente sale cuando el anterior llego, a ~6 por segundo.
+  // Con la pestana en segundo plano no se manda nada y el servidor tapa la camara.
+  const context = canvas.getContext("2d");
+  while (stream === own) {
+    const started = performance.now();
+    if (!document.hidden && video.videoWidth) {
+      // Recorte central al 4:3, sin deformar.
+      const vw = video.videoWidth, vh = video.videoHeight;
+      const side = Math.min(vw / 4, vh / 3);
+      const sw = side * 4, sh = side * 3;
+      context.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, 800, 600);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.85));
+      if (blob && stream === own) {
+        await fetch("api/camera/frame", {method: "POST", headers: {"Content-Type": "image/jpeg"}, body: blob})
+          .catch(() => {});
+      }
+    }
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, 160 - (performance.now() - started))));
+  }
+}
+
+srcWebcam.addEventListener("click", () => {
+  if (!webcamAvailable) return;
+  webcamWanted = true;
+  post("api/camera", "source=webcam").then(r => r.json()).then(render)
+    .then(() => { if (!stream && !starting) startWebcam(); });  // render pudo haberla prendido ya
+});
+srcFile.addEventListener("click", () => {
+  webcamWanted = false;
+  stopWebcam();
+  webcamError = "";
+  send("source=file&");
+});
+
 refresh();
 setInterval(refresh, 5000);
+setInterval(() => { if (webcamWanted) refresh(); }, 700);  // para prender/apagar la webcam a tiempo
 
 // --- Selector de idioma ES|EN: el DOM ya trae el espanol como fuente, EN es el diccionario. ---
 let LANG = "es";
@@ -339,7 +511,9 @@ const EN = {
   "camera-help": `Pick which file on the MicroSD the camera sees as a QR, then go to
      <em>Scan</em> on the device. PSBTs and long descriptors come out as an animated QR. To
      upload or download files, use <b>Files (MicroSD)</b> at the top right: it's the same
-     folder the device sees as <code>/sdcard</code>.`,
+     folder the device sees as <code>/sdcard</code>. With the page open over HTTPS you can also use
+     your computer's <b>webcam</b>: whatever you show it (your wallet's QR, a printed SeedQR)
+     is what the device sees.`,
   "auto-option": "Automatic (most recent)",
   "btn-refresh": "Refresh",
   "noise-on": "Pointing at noise",
@@ -376,6 +550,20 @@ const EN = {
   "status-empty": "There are no files in the folder yet.",
   "status-restarting": "Restarting…",
   "status-resetting": "Erasing and restarting…",
+  "source-group": "Camera source",
+  "source-label": "Source:",
+  "src-file": "File",
+  "src-webcam": "Webcam",
+  "webcam-https": `To use this computer's webcam, open the page over HTTPS. In umbrelOS it's
+     turned on in <em>Settings → Advanced settings → Network → HTTPS access</em>, by installing
+     the certificate you download there.`,
+  "status-webcam": "The camera is looking at your webcam",
+  "status-webcam-wait": "Waiting for frames from the webcam…",
+  "status-webcam-paused": "Webcam paused: it turns on by itself when the device scans.",
+  "status-webcam-other": "The camera is set to a webcam: press Webcam to use this browser's.",
+  "webcam-error": "Couldn't open the webcam",
+  "webcam-denied": "the browser didn't grant permission",
+  "webcam-default": "Webcam",
   "confirm-reset": "This erases the PIN, the settings and whatever is stored in the device's " +
                     "internal memory. Files on the MicroSD aren't touched. Continue?",
 };

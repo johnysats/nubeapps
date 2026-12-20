@@ -7,16 +7,22 @@ El flujo del dispositivo no cambia: entras a "Scan" y ves el QR.
 El modo ruido es un boton de la pagina, no una deteccion automatica: a diferencia de krux y
 seedsigner, aca el firmware corre en otro proceso y no hay pila de llamadas para mirar. La
 pantalla de entropia por camara mide variacion de pixeles y un QR no le sirve.
+
+Por HTTPS la fuente puede ser la **webcam del navegador**: la pagina manda JPEG de 800x600 a
+~6 fps y se publica el centro, 600x600 exactos. Si el dispositivo esta escaneando sale del
+atime del frame publicado: el driver lo lee en cada vuelta mientras la camara esta abierta, y
+con eso la pagina apaga la webcam cuando deja de escanear.
 """
 import base64
 import binascii
+import io
 import os
 import struct
 import threading
 import time
 
 import qrcode
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 # Resolucion de la camara virtual: tiene que ser exactamente la del preview del board.
 #
@@ -44,6 +50,15 @@ PART_INTERVAL = 0.2
 # nuevo, y sin esto el preview de la camara se veria congelado entre parte y parte.
 PUBLISH_INTERVAL = 0.1
 
+# Cuadros de la webcam del navegador: lo que se acepta. Un JPEG de 800x600 pesa 40-120 KB.
+WEBCAM_MAX_BYTES = 1 << 20
+WEBCAM_MAX_SIDE = 1280
+# Sin cuadros nuevos en este tiempo (webcam en pausa, pestana cerrada) la camara ve blanco.
+WEBCAM_STALE = 2.0
+# Mientras escanea, el driver lee cada frame publicado (cada PUBLISH_INTERVAL).
+IN_USE_WINDOW = 1.5
+SOURCES = ("file", "webcam")
+
 
 class SourceSelector:
     """A que archivo de la carpeta compartida esta "apuntando" la camara."""
@@ -52,6 +67,10 @@ class SourceSelector:
         self.directory = directory
         self.selected = None  # None = automatico (el mas reciente)
         self.noise = False  # modo ruido, para la captura de entropia
+        self.source = "file"
+        self._webcam = None  # el ultimo cuadro de la webcam, ya en RGB888 de 600x600
+        self._webcam_at = 0.0
+        self._read_at = 0.0
         self._lock = threading.Lock()
 
     def list_files(self):
@@ -81,6 +100,59 @@ class SourceSelector:
     def set_noise(self, noise):
         with self._lock:
             self.noise = bool(noise)
+
+    def set_source(self, source):
+        if source not in SOURCES:
+            raise ValueError(source)
+        with self._lock:
+            self.source = source
+            self._webcam = None
+            self._webcam_at = 0.0
+
+    def mark_read(self):
+        with self._lock:
+            self._read_at = time.monotonic()
+
+    def camera_in_use(self):
+        """Si el dispositivo esta en una pantalla de escaneo (leyo un frame hace poco)."""
+        with self._lock:
+            return time.monotonic() - self._read_at < IN_USE_WINDOW
+
+    def webcam_live(self):
+        with self._lock:
+            return self.source == "webcam" and time.monotonic() - self._webcam_at < WEBCAM_STALE
+
+    def webcam_payload(self):
+        """El ultimo cuadro de la webcam, o None si no hay uno reciente."""
+        with self._lock:
+            fresh = time.monotonic() - self._webcam_at < WEBCAM_STALE
+            return self._webcam if fresh else None
+
+    def webcam_frame(self, data):
+        """Un cuadro de la webcam del navegador. Devuelve un error, o None si se acepto.
+
+        El cuerpo viene del navegador: se acepta solo un JPEG chico, y se le leen las
+        dimensiones antes de decodificarlo entero.
+        """
+        if len(data) > WEBCAM_MAX_BYTES:
+            return "cuadro demasiado grande"
+        if data[:3] != b"\xff\xd8\xff":
+            return "no es un JPEG"
+        try:
+            with Image.open(io.BytesIO(data)) as image:
+                if image.format != "JPEG" or max(image.size) > WEBCAM_MAX_SIDE:
+                    return "JPEG fuera de tamano"
+                # Exactamente FRAME_WIDTH x FRAME_HEIGHT: el PPA del sim no escala (ver arriba).
+                size = (FRAME_WIDTH, FRAME_HEIGHT)
+                frame = ImageOps.fit(image.convert("RGB"), size, Image.BILINEAR).tobytes()
+        except Exception:  # noqa: BLE001 -- cualquier cosa que Pillow no entienda
+            return "JPEG ilegible"
+        with self._lock:
+            if self.source != "webcam":
+                return "la camara no esta en modo webcam"
+            self._webcam = frame
+            self._webcam_at = time.monotonic()
+        return None
 
     def resolve(self):
         """Ruta completa del archivo que ve la camara, o None si no hay ninguno."""
@@ -212,6 +284,10 @@ class VirtualCamera:
             # seed que genere no debe usarse nunca con fondos.
             return os.urandom(FRAME_WIDTH * FRAME_HEIGHT * 3)
 
+        if source.source == "webcam":
+            # Sin cuadros recientes la camara ve blanco, como enfocar una pared.
+            return source.webcam_payload() or b"\xff" * (FRAME_WIDTH * FRAME_HEIGHT * 3)
+
         path = source.resolve()
         if path != self._source_path:
             # Cambiaron el archivo desde la pagina con la pantalla de Scan abierta.
@@ -237,6 +313,14 @@ class VirtualCamera:
 
     def publish(self):
         """Escribe el frame actual. El rename es atomico: el driver nunca lee uno a medias."""
+        try:
+            # El frame anterior se escribio con atime <= mtime; si el driver lo abrio despues,
+            # el atime quedo mas nuevo (tmpfs `relatime`). Asi se sabe si la camara esta abierta.
+            previous = os.stat(self.path)
+            if previous.st_atime_ns > previous.st_mtime_ns:
+                source.mark_read()
+        except OSError:
+            pass
         self._seq = (self._seq + 1) & 0xFFFFFFFF
         header = struct.pack("<4sIII", MAGIC, FRAME_WIDTH, FRAME_HEIGHT, self._seq)
         temporary = self.path + ".tmp"
