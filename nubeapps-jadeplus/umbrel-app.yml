@@ -63,6 +63,10 @@ description: >-
   La flash emulada se guarda en los datos de la app, asi que el PIN, la seed cifrada y la
   configuracion sobreviven a un reinicio, igual que en el dispositivo real.
 releaseNotes: >-
+  Fixed: signing with an animated QR read by the webcam left the camera view blank once the
+  QR was fully read. The transaction now reaches the device.
+
+
   Fixed: the webcam can now actually read QR codes, animated ones included. The page reads the
   QR and hands the device a clean copy, so the slow emulated camera no longer matters.
 

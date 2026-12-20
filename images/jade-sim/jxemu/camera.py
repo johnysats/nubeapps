@@ -79,7 +79,9 @@ def _decode_qr(image):
 
 
 def _ur_scene(ur):
-    encoder = UREncoder(ur, MAX_UR_FRAGMENT)
+    # El encoder rellena la ultima parte con `append`: el CBOR que devuelve URDecoder es
+    # `bytes` y lo hacia reventar, con el firmware viendo blanco para siempre.
+    encoder = UREncoder(UR(ur.type, bytearray(ur.cbor)), MAX_UR_FRAGMENT)
     # Una vuelta completa: con fountain codes el firmware necesita al menos las partes puras,
     # y repetirlas en orden alcanza para que arme el mensaje.
     return [encoder.next_part().upper() for _ in range(max(encoder.fountain_encoder.seq_len(), 1))]
