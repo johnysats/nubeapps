@@ -52,7 +52,7 @@ firmwares:
     tag_filter: '^v[0-9]{2}\.[0-9]{2}\.[0-9]+$'
     tag: v26.11.0
     version_from: strip-v
-    version: "26.11.0"
+    version: "26.11.0-1"
     app: nubeapps-krux
     dockerfile: images/krux-sim/Dockerfile
     build_arg: KRUX_TAG

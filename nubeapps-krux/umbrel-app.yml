@@ -29,6 +29,12 @@ description: >-
     Load from camera
 
 
+  Webcam: if you open the app over umbrelOS HTTPS (Settings > Advanced settings > Network, with
+  its certificate installed), the device can use the webcam of the computer or phone you browse
+  from instead: show it your wallet's QR or a printed SeedQR. It turns off by itself when the
+  device stops scanning.
+
+
   --- En espanol ---
 
 
@@ -54,7 +60,17 @@ description: >-
     QR armado con el archivo que elegis en la pagina (animado por partes si es un PSBT o un
     descriptor largo). Apuntala a un archivo y entra a Load Mnemonic > Via Camera, o a
     Sign > PSBT > Load from camera
+
+
+  Webcam: si abris la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red, con
+  su certificado instalado), el dispositivo puede usar en cambio la webcam de la computadora o
+  el celular desde el que navegas: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga
+  sola cuando el dispositivo deja de escanear.
 releaseNotes: >-
+  New: with the app open over umbrelOS HTTPS, the camera can use your own webcam (it turns off
+  by itself when the device stops scanning). Over HTTP nothing changes.
+
+
   Firmware update to Krux 26.11.0, a hardening release: a hardened embit (PSBT scripts checked
   against the output, stricter taproot handling); PSBTs with OP_RETURN outputs are refused;
   inconsistent pMofN QR fragments are rejected; warning for distant receive/change addresses;
@@ -63,6 +79,10 @@ releaseNotes: >-
 
 
   --- En espanol ---
+
+
+  Nuevo: con la app abierta por el HTTPS de umbrelOS, la camara puede usar tu propia webcam (se
+  apaga sola cuando el dispositivo deja de escanear). Por HTTP no cambia nada.
 
 
   Actualizacion del firmware a Krux 26.11.0, una version de endurecimiento: embit endurecido

@@ -8,3 +8,4 @@ nubeapps-*/data/**
 
 # config local del entorno de trabajo
 .claude/
+__pycache__/

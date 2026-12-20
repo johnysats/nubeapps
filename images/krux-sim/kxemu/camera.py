@@ -4,16 +4,23 @@ En un contenedor no hay webcam (el mock de upstream abre `VideoCapture(0)`), asi
 archivo elegido en la pagina se codifica como QR -- animado en partes `pXofN` si es un
 PSBT -- y se entrega como frames de video. El flujo del dispositivo real no cambia: entras
 a "Scan" y ves el QR.
+
+Por HTTPS la fuente puede ser la **webcam del navegador**: la pagina manda JPEG de 640x480 a
+~6 fps y la camara entrega el ultimo, recortado al cuadro de FRAME_SIDE. El mock `sensor` de
+upstream decodifica cada frame con pyzbar, asi que no hace falta decodificar aca. Los frame()
+dicen si el dispositivo esta escaneando: con eso la pagina apaga la webcam cuando deja de
+escanear y la vuelve a prender cuando escanea otra vez.
 """
 import base64
 import binascii
+import io
 import os
 import sys
 import threading
 import time
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 # `kruxsim.mocks.qrcode` reemplaza sys.modules["qrcode"] por el modulo del firmware (el que
 # usa el dispositivo para dibujar sus propios QR). start.py guarda antes la libreria de PyPI
@@ -34,6 +41,15 @@ PART_SIZE = 240
 # Un dispositivo real muestra un QR animado a ~5 fps; el decoder no sigue mucho mas rapido.
 PART_INTERVAL = 0.2
 
+# Cuadros de la webcam del navegador: lo que se acepta. Un JPEG de 640x480 pesa 30-80 KB.
+WEBCAM_MAX_BYTES = 1 << 20
+WEBCAM_MAX_SIDE = 1280
+# Sin cuadros nuevos en este tiempo (webcam en pausa, pestana cerrada) la camara ve un aviso.
+WEBCAM_STALE = 2.0
+# El firmware pide un frame varias veces por segundo mientras escanea.
+IN_USE_WINDOW = 1.5
+SOURCES = ("file", "webcam")
+
 
 class SourceSelector:
     """A que archivo de la carpeta compartida esta "apuntando" la camara.
@@ -45,6 +61,11 @@ class SourceSelector:
     def __init__(self, directory):
         self.directory = directory
         self.selected = None  # None = automatico (el mas reciente)
+        self.source = "file"
+        self._webcam = None  # el ultimo cuadro de la webcam (PIL, RGB)
+        self._webcam_seq = 0
+        self._webcam_at = 0.0
+        self._read_at = 0.0
         self._lock = threading.Lock()
 
     def list_files(self):
@@ -67,6 +88,59 @@ class SourceSelector:
         # sacaria la camara de la carpeta compartida.
         with self._lock:
             self.selected = os.path.basename(name) if name else None
+            self.source = "file"
+
+    def set_source(self, source):
+        if source not in SOURCES:
+            raise ValueError(source)
+        with self._lock:
+            self.source = source
+            self._webcam = None
+            self._webcam_at = 0.0
+
+    def mark_read(self):
+        with self._lock:
+            self._read_at = time.monotonic()
+
+    def camera_in_use(self):
+        """Si el dispositivo esta en una pantalla de escaneo (pidio un frame hace poco)."""
+        with self._lock:
+            return time.monotonic() - self._read_at < IN_USE_WINDOW
+
+    def webcam_live(self):
+        with self._lock:
+            return self.source == "webcam" and time.monotonic() - self._webcam_at < WEBCAM_STALE
+
+    def webcam(self):
+        """(seq, imagen) del ultimo cuadro, o (seq, None) si no hay uno fresco."""
+        with self._lock:
+            fresh = time.monotonic() - self._webcam_at < WEBCAM_STALE
+            return self._webcam_seq, (self._webcam if fresh else None)
+
+    def webcam_frame(self, data):
+        """Un cuadro de la webcam del navegador. Devuelve un error, o None si se acepto.
+
+        El cuerpo viene del navegador: se acepta solo un JPEG chico, y se le leen las
+        dimensiones antes de decodificarlo entero.
+        """
+        if len(data) > WEBCAM_MAX_BYTES:
+            return "cuadro demasiado grande"
+        if data[:3] != b"\xff\xd8\xff":
+            return "no es un JPEG"
+        try:
+            with Image.open(io.BytesIO(data)) as image:
+                if image.format != "JPEG" or max(image.size) > WEBCAM_MAX_SIDE:
+                    return "JPEG fuera de tamano"
+                frame = image.convert("RGB")
+        except Exception:  # noqa: BLE001 -- cualquier cosa que Pillow no entienda
+            return "JPEG ilegible"
+        with self._lock:
+            if self.source != "webcam":
+                return "la camara no esta en modo webcam"
+            self._webcam = frame
+            self._webcam_seq += 1
+            self._webcam_at = time.monotonic()
+        return None
 
     def resolve(self):
         """Ruta completa del archivo que ve la camara, o None si no hay ninguno."""
@@ -186,6 +260,7 @@ class VirtualCamera:
         self._index = 0
         self._shown_at = 0.0
         self._cached = None
+        self._webcam_seq = -1
 
     def _load(self, path):
         self._path = path
@@ -215,6 +290,18 @@ class VirtualCamera:
             # seed que genere no debe usarse nunca con fondos.
             noise = np.frombuffer(os.urandom(FRAME_SIDE * FRAME_SIDE * 3), dtype=np.uint8)
             return noise.reshape(FRAME_SIDE, FRAME_SIDE, 3).copy()
+
+        source.mark_read()
+        if source.source == "webcam":
+            seq, image = source.webcam()
+            if self._path != "webcam" or seq != self._webcam_seq or (image is None) != (self._image is None):
+                self._path, self._image, self._parts, self._webcam_seq = "webcam", image, [], seq
+                self._cached = _to_bgr(
+                    ImageOps.fit(image, (FRAME_SIDE, FRAME_SIDE), Image.BILINEAR)
+                    if image is not None
+                    else _message_image("Esperando la webcam del navegador...")
+                )
+            return self._cached
 
         path = source.resolve()
         if path != self._path:

@@ -222,6 +222,12 @@ Decisiones que no son obvias:
   distinguen por un solo dato: `PowerManager.shutdown()` duerme el PMU antes
   (`enter_sleep_mode`) y `reboot()` no. Con Shutdown la pantalla queda negra y la página
   muestra **Encender** (`POST /api/power`), que es lo que rearranca.
+- **Webcam del navegador por HTTPS**, igual que en seedsigner (el bloque JS va copiado, no
+  compartido): la página manda JPEG de 640x480 y `camera.frame()` entrega el último recortado
+  al cuadrado de 480 en BGR. No hay que decodificar nada: el mock `sensor` de upstream le pasa
+  pyzbar a cada frame. La señal de "está escaneando" es un `frame()` en los últimos 1,5 s (el
+  getter de `camera_image` solo lo llama `snapshot()`); la entropía sigue con `os.urandom` y
+  no cuenta como escaneo. La pantalla de escaneo va a ~27 fps.
 
 ## nubeapps-jadeplus
 
