@@ -19,6 +19,15 @@ Seed (12 o 24 palabras)
   probar: es la seed de test más conocida que existe, NO le mandes fondos.
   Para generar la tuya, usá Bitcoin Seed Tool, otra app de esta tienda.
 
+Con la webcam
+-------------
+  Si abrís la app por HTTPS (en umbrelOS: Ajustes > Configuración avanzada >
+  Red > Acceso HTTPS, instalando el certificado), en la página aparece la
+  fuente "Webcam": el dispositivo ve la cámara de la computadora o el celular
+  desde el que navegás, y le podés mostrar el QR de tu billetera o un SeedQR
+  impreso como a un SeedSigner de verdad. Se apaga sola cuando el SeedSigner
+  deja de escanear.
+
 Aviso
 -----
   Esto es un simulador y lo que dejes acá queda guardado en tu Umbrel sin

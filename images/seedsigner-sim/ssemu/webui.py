@@ -101,7 +101,20 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         length = int(self.headers.get("Content-Length") or 0)
-        form = parse_qs(self.rfile.read(length).decode())
+        if length > camera.WEBCAM_MAX_BYTES:
+            self.close_connection = True  # el cuerpo no se lee: no se puede reusar la conexion
+            self._send(b'{"error":"pedido demasiado grande"}', "application/json", status=413)
+            return
+        body = self.rfile.read(length)
+
+        if path == "/api/camera/frame":
+            # Un cuadro de la webcam del navegador, JPEG crudo (no un formulario).
+            error = camera.source.webcam_frame(body)
+            payload = {"error": error} if error else {"ok": True}
+            self._send(json.dumps(payload).encode(), "application/json", status=400 if error else 200)
+            return
+
+        form = parse_qs(body.decode(errors="replace"))
 
         if path == "/api/button":
             key = (form.get("key") or [""])[0]
@@ -114,7 +127,15 @@ class Handler(BaseHTTPRequestHandler):
             {"tap": fake_gpio.tap, "down": fake_gpio.hold, "up": fake_gpio.release}[action](_pins[key])
             self._send(b'{"ok":true}', "application/json")
         elif path == "/api/camera":
-            camera.source.select((form.get("file") or [""])[0])
+            source = (form.get("source") or [""])[0]
+            if source:
+                try:
+                    camera.source.set_source(source)
+                except ValueError:
+                    self._send(b'{"error":"fuente desconocida"}', "application/json", status=400)
+                    return
+            else:
+                camera.source.select((form.get("file") or [""])[0])
             self._send(json.dumps(self._state()).encode(), "application/json")
         else:
             self._send(b"not found", "text/plain", status=404)
@@ -126,6 +147,9 @@ class Handler(BaseHTTPRequestHandler):
             "selected": camera.source.selected or "",
             "resolved": resolved.name if resolved else None,
             "last_signed": dump.last_signed,
+            "source": camera.source.source,
+            "webcam_live": camera.source.webcam_live(),
+            "camera_in_use": camera.source.camera_in_use(),
         }
 
     def _stream(self):

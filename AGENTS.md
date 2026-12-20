@@ -153,6 +153,12 @@ Decisiones que no son obvias:
   `Camera.read_video_stream` hace `frame.astype(...)`.
 - **Los `.po` del submódulo `seedsigner-translations` hay que compilarlos** (`pybabel compile`)
   o la UI queda toda en inglés.
+- **Webcam del navegador por HTTPS**, igual que en goldfish (el bloque JS va copiado, no
+  compartido): la página manda JPEG de 640x480 y `FileQRVideoStream.read()` entrega el último,
+  recortado al cuadrado que pide el firmware y pre-rotado como los QR. La señal de "está
+  escaneando" es directa: el firmware llama a `read()` en cada vuelta mientras la cámara está
+  abierta, así que un `read()` en los últimos 1,5 s. A diferencia de jade (QEMU, ~1 cuadro/s),
+  acá la pantalla de escaneo va a ~20 fps.
 - El único enganche que depende de nombres internos de upstream es
   `PSBTSignedQRDisplayView.run` (volcado del PSBT firmado a `/files`); si cambia en 0.9.0, el
   import falla ruidosamente al arrancar.

@@ -4,9 +4,15 @@ SeedSigner no tiene E/S por archivos: todo entra por la camara escaneando QRs. C
 un contenedor no hay webcam, el archivo que elegis en la pagina (o el mas reciente de la
 carpeta) se codifica como QR -- animado si es un PSBT -- y se sirve como frames de video.
 El resultado es el flujo real del dispositivo: entras a Scan y "ves" el QR.
+
+Por HTTPS la fuente puede ser la **webcam del navegador**: la pagina manda JPEG de 640x480 a
+~6 fps y el stream entrega el ultimo, recortado al cuadrado que pide el firmware. Los read()
+del stream dicen si el dispositivo esta escaneando: con eso la pagina apaga la webcam cuando
+deja de escanear y la vuelve a prender cuando escanea otra vez.
 """
 import base64
 import binascii
+import io
 import logging
 import os
 import threading
@@ -16,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 import qrcode
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +33,15 @@ PSBT_MAGIC = b"psbt\xff"
 # ~5 fps; mas rapido que eso el decoder pierde frames.
 PART_INTERVAL = 0.2
 
+# Cuadros de la webcam del navegador: lo que se acepta. Un JPEG de 640x480 pesa 30-80 KB.
+WEBCAM_MAX_BYTES = 1 << 20
+WEBCAM_MAX_SIDE = 1280
+# Sin cuadros nuevos en este tiempo (webcam en pausa, pestana cerrada) la camara ve un aviso.
+WEBCAM_STALE = 2.0
+# El firmware lee la camara varias veces por segundo mientras escanea.
+IN_USE_WINDOW = 1.5
+SOURCES = ("file", "webcam")
+
 
 class SourceSelector:
     """A que archivo de la carpeta compartida esta "apuntando" la camara."""
@@ -34,6 +49,11 @@ class SourceSelector:
     def __init__(self, directory: Path):
         self.directory = directory
         self.selected = None  # None = automatico (el mas reciente)
+        self.source = "file"
+        self._webcam = None  # el ultimo cuadro de la webcam (PIL, RGB)
+        self._webcam_seq = 0
+        self._webcam_at = 0.0
+        self._read_at = 0.0
         self._lock = threading.Lock()
 
     def list_files(self):
@@ -47,6 +67,59 @@ class SourceSelector:
         # sacaria la camara de la carpeta compartida.
         with self._lock:
             self.selected = Path(name).name if name else None
+            self.source = "file"
+
+    def set_source(self, source):
+        if source not in SOURCES:
+            raise ValueError(source)
+        with self._lock:
+            self.source = source
+            self._webcam = None
+            self._webcam_at = 0.0
+
+    def mark_read(self):
+        with self._lock:
+            self._read_at = time.monotonic()
+
+    def camera_in_use(self):
+        """Si el dispositivo esta en una pantalla de escaneo (leyo la camara hace poco)."""
+        with self._lock:
+            return time.monotonic() - self._read_at < IN_USE_WINDOW
+
+    def webcam_live(self):
+        with self._lock:
+            return self.source == "webcam" and time.monotonic() - self._webcam_at < WEBCAM_STALE
+
+    def webcam(self):
+        """(seq, imagen) del ultimo cuadro, o (seq, None) si no hay uno fresco."""
+        with self._lock:
+            fresh = time.monotonic() - self._webcam_at < WEBCAM_STALE
+            return self._webcam_seq, (self._webcam if fresh else None)
+
+    def webcam_frame(self, data):
+        """Un cuadro de la webcam del navegador. Devuelve un error, o None si se acepto.
+
+        El cuerpo viene del navegador: se acepta solo un JPEG chico, y se le leen las
+        dimensiones antes de decodificarlo entero.
+        """
+        if len(data) > WEBCAM_MAX_BYTES:
+            return "cuadro demasiado grande"
+        if data[:3] != b"\xff\xd8\xff":
+            return "no es un JPEG"
+        try:
+            with Image.open(io.BytesIO(data)) as image:
+                if image.format != "JPEG" or max(image.size) > WEBCAM_MAX_SIDE:
+                    return "JPEG fuera de tamano"
+                frame = image.convert("RGB")
+        except Exception:  # noqa: BLE001 -- cualquier cosa que Pillow no entienda
+            return "JPEG ilegible"
+        with self._lock:
+            if self.source != "webcam":
+                return "la camara no esta en modo webcam"
+            self._webcam = frame
+            self._webcam_seq += 1
+            self._webcam_at = time.monotonic()
+        return None
 
     def resolve(self):
         with self._lock:
@@ -164,6 +237,7 @@ class FileQRVideoStream:
         self._payload = None
         self._last_part = 0.0
         self._cached = None
+        self._webcam_seq = -1
 
     def start(self):
         self.is_stopped = False
@@ -187,6 +261,10 @@ class FileQRVideoStream:
             return Image.fromarray(
                 np.frombuffer(os.urandom(side * side * 3), dtype=np.uint8).reshape(side, side, 3)
             )
+        if self._kind == "webcam":
+            if self._payload is None:
+                return _message_image("Esperando la webcam del navegador...", side)
+            return ImageOps.fit(self._payload, (side, side), Image.BILINEAR)
         if self._kind == "image":
             content = self._payload.copy()
             content.thumbnail((side, side))
@@ -199,12 +277,25 @@ class FileQRVideoStream:
 
     def read(self):
         now = time.monotonic()
+        if not self._entropy_mode:
+            source.mark_read()
+            if source.source == "webcam":
+                seq, image = source.webcam()
+                if self._kind != "webcam" or seq != self._webcam_seq or (image is None) != (self._payload is None):
+                    self._kind, self._payload, self._webcam_seq = "webcam", image, seq
+                    self._cached = None
+                return self._frame(now)
+            if self._kind == "webcam":
+                self._path = object()  # vuelve del modo webcam: recargar el archivo
         resolved = None if self._entropy_mode else source.resolve()
         if not self._entropy_mode and resolved != self._path:
             # Cambiaron el archivo desde la pagina con la pantalla de Scan abierta:
             # apuntamos la camara al nuevo sin salir y volver a entrar.
             self._load(resolved)
             self._cached = None
+        return self._frame(now)
+
+    def _frame(self, now):
         if self._cached is None or now - self._last_part >= PART_INTERVAL:
             side = min(self.width, self.height)
             content = self._content(side).rotate(self._pre_rotation, expand=True)

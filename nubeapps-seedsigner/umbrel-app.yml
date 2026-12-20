@@ -30,6 +30,12 @@ description: >-
     <name>-signed.psbt so you can download it from /files
 
 
+  Webcam: if you open the app over umbrelOS HTTPS (Settings > Advanced settings > Network, with
+  its certificate installed), the device can use the webcam of the computer or phone you browse
+  from instead: show it your wallet's QR or a printed SeedQR. It turns off by itself when the
+  device stops scanning.
+
+
   --- En espanol ---
 
 
@@ -56,7 +62,17 @@ description: >-
 
   - Firmas: el PSBT firmado sale como QR animado en pantalla y ademas queda como
     <nombre>-signed.psbt para descargarlo desde /files
+
+
+  Webcam: si abris la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red, con
+  su certificado instalado), el dispositivo puede usar en cambio la webcam de la computadora o
+  el celular desde el que navegas: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga
+  sola cuando el dispositivo deja de escanear.
 releaseNotes: >-
+  New: with the app open over umbrelOS HTTPS, the camera can use your own webcam (it turns off
+  by itself when the device stops scanning). Over HTTP nothing changes.
+
+
   Firmware update to 0.8.8, a security hardening release. Upgrade your real SeedSigner too.
 
 
@@ -69,6 +85,10 @@ releaseNotes: >-
 
 
   --- En espanol ---
+
+
+  Nuevo: con la app abierta por el HTTPS de umbrelOS, la camara puede usar tu propia webcam (se
+  apaga sola cuando el dispositivo deja de escanear). Por HTTP no cambia nada.
 
 
   Actualizacion del firmware a 0.8.8, una version de endurecimiento de seguridad. Actualiza

@@ -42,7 +42,7 @@ firmwares:
     tag_filter: '^[0-9]+\.[0-9]+\.[0-9]+$'
     tag: "0.8.8"
     version_from: tag
-    version: "0.8.8"
+    version: "0.8.8-1"
     app: nubeapps-seedsigner
     dockerfile: images/seedsigner-sim/Dockerfile
     build_arg: SEEDSIGNER_TAG
