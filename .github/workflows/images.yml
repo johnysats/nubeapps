@@ -129,7 +129,7 @@ jobs:
           {
             echo "web=$(changed images/sim-web web web)"
             echo "seedsigner=$(changed images/seedsigner-sim seedsigner seedsigner)"
-            echo "krux=$(changed images/krux-sim krux krux)"
+            echo "krux=$(changed images/krux-sim krux krux krux-smoke)"
             echo "jade=$(changed images/jade-sim jade jade)"
             echo "seedtool=$(changed images/seedtool seedtool seedtool)"
             echo "kern=$(changed images/kern-sim kern kern kern-manifest kern-smoke)"
@@ -227,6 +227,39 @@ jobs:
           cache-to: type=gha,mode=max,scope=krux
           push: true
           tags: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/krux-sim:${{ needs.versions.outputs.krux_version }}
+
+  krux-smoke:
+    needs: [versions, krux]
+    if: needs.versions.outputs.build_krux == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pillow embit
+
+      - env:
+          IMAGE: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/krux-sim:${{ needs.versions.outputs.krux_version }}
+        run: |
+          mkdir -p /tmp/krux-shots
+          python3 images/krux-sim/smoke.py "$IMAGE" --shots /tmp/krux-shots
+
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: krux-smoke-capturas
+          path: /tmp/krux-shots
+          retention-days: 7
 
   # Simulador de Jade: el firmware de ESP32 se compila en un stage fijado a amd64 (la
   # toolchain que publica Blockstream solo existe para esa arquitectura) y el binario que
@@ -651,7 +684,7 @@ jobs:
           retention-days: 7
 
   pin:
-    needs: [versions, web, seedsigner, krux, jade, seedtool, kern-smoke, passport-manifest, donate, goldfish-smoke]
+    needs: [versions, web, seedsigner, krux-smoke, jade, seedtool, kern-smoke, passport-manifest, donate, goldfish-smoke]
     # Corre aunque se hayan salteado builds (los jobs que no cambiaron quedan "skipped"),
     # pero no si alguno fallo. El sed es idempotente: para una imagen que no se reconstruyo,
     # su tag en GHCR sigue apuntando al digest que ya esta en el compose.

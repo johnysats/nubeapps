@@ -186,6 +186,19 @@ Decisiones que no son obvias:
   getter de `camera_image` solo lo llama `snapshot()`); la entropía sigue con `os.urandom` y
   no cuenta como escaneo. La pantalla de escaneo va a ~27 fps.
 
+**El bump upstream no pide prueba manual**, igual que kern y goldfish: `images/krux-sim/smoke.py`
+carga la seed pública por la cámara, escanea un PSBT de **mainnet** (la red por defecto de Krux;
+con testnet la clave no reconoce el input) en dos partes `pXofN`, firma **a QR** y lee ese QR de
+la pantalla para verificar la firma con embit contra el sighash. Llega hasta el QR firmado a
+propósito: el bug de 3142d34 (`module 'qrcode' has no attribute 'encode'`) rompía solo ese paso.
+El QR de la pantalla se decodifica con un `docker exec` que corre el pyzbar de la imagen, así
+que en el host alcanza con pillow + embit. Corre en CI como `krux-smoke` (~1 min) y el `pin`
+depende de él. Los taps van por coordenadas relativas a la ventana con carcasa (480x768).
+
+```sh
+python3 images/krux-sim/smoke.py krux-sim:test --shots /tmp/shots   # pillow + embit
+```
+
 ## nubeapps-jadeplus
 
 ```
