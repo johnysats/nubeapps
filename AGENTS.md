@@ -8,11 +8,9 @@ una app instalable. `id` del store: `nubeapps` (prefija obligatoriamente cada ap
 | Ruta | Qué es |
 |---|---|
 | `umbrel-app-store.yml` | id + name del store |
-| `nubeapps-ccq1/` | app: simulador Coldcard Q1 + explorador de la MicroSD para PSBTs |
 | `nubeapps-seedsigner/` | app: simulador SeedSigner + cámara virtual alimentada desde `/files` |
 | `nubeapps-krux/` | app: simulador Krux (Maix Amigo táctil) + MicroSD y cámara virtual desde `/files` |
-| `images/ccq1-simulator/` | Dockerfile del simulador (firmware compilado dentro de la imagen) |
-| `images/ccq1-web/` | nginx que rutea `/` → sim:6080 y `/files` → filebrowser (lo usan los siete simuladores) |
+| `images/sim-web/` | nginx que rutea `/` → sim:6080 y `/files` → filebrowser (lo usan los seis simuladores) |
 | `images/seedsigner-sim/` | firmware de SeedSigner upstream + el shim `ssemu` que reemplaza el hardware |
 | `images/krux-sim/` | firmware de Krux upstream + el shim `kxemu` que lo corre headless |
 | `nubeapps-jadeplus/` | app: simulador Blockstream Jade Plus (firmware real en QEMU) + cámara virtual desde `/files` |
@@ -33,7 +31,7 @@ una app instalable. `id` del store: `nubeapps` (prefija obligatoriamente cada ap
 | `.github/workflows/upstream-check.yml` | chequeo diario de releases upstream → PR de bump |
 
 **De dónde saca el usuario los PSBT y las seeds**: cada carcasa web tiene un `<details>`
-"¿De dónde saco estos archivos?" al pie del panel de la cámara (en ccq1, debajo de la barra),
+"¿De dónde saco estos archivos?" al pie del panel de la cámara,
 y el arranque copia `images/<img>/help/` a la carpeta compartida **solo si está vacía** —
 `.gitkeep` no cuenta, y si el usuario ya guardó algo o borró el LEEME no vuelve a aparecer.
 La seed de ejemplo es el vector de test público (`abandon … about`), y el archivo tiene solo
@@ -52,84 +50,26 @@ las 12 palabras: un comentario ahí rompería el parseo de la cámara.
   que `sim`, `files` o `web` resuelven a los contenedores de **todas** las apps instaladas a
   la vez, round-robin. Entre contenedores hay que hablarse por el nombre completo
   `<app-id>_<servicio>_1` — que es lo que umbreld fuerza con `container_name` — y nunca por
-  el nombre corto. Por eso `ccq1-web` recibe `SIM_HOST` y `FILES_HOST` por environment en vez
+  el nombre corto. Por eso `sim-web` recibe `SIM_HOST` y `FILES_HOST` por environment en vez
   de tenerlos horneados. Y le agrega `Cache-Control: no-cache` a toda respuesta que no traiga
-  uno propio: el noVNC del ccq1 sale solo con `Last-Modified`, el navegador lo cacheaba por
+  uno propio: un estático servido solo con `Last-Modified` el navegador lo cachea por
   heurística (10% de la antigüedad) y, mientras los alias estaban mezclados, quedó guardada la
-  página de CCQ1 en el puerto de Krux — seguía apareciendo ya arreglado, hasta forzar recarga.
+  página de otro simulador en el puerto de Krux — seguía apareciendo ya arreglado, hasta forzar
+  recarga.
 - Persistencia solo por bind mounts `${APP_DATA_DIR}/data/...`; dirs vacíos se commitean con
   `.gitkeep`. Nada de named volumes ni `/var/run/docker.sock`.
 - Umbrel crea `app-data/<app-id>` con owner `1000:1000` → servicios con `user: "1000:1000"`.
 - Los `*.template` top-level pasan por `envsubst`: **no** meter ahí configs con variables
   propias (`$host`, `$http_upgrade` de nginx se destruyen). Por eso la config de nginx va
-  horneada en la imagen `ccq1-web`; lo único variable son los dos upstreams, que resuelve el
+  horneada en la imagen `sim-web`; lo único variable son los dos upstreams, que resuelve el
   envsubst del entrypoint de nginx acotado con `NGINX_ENVSUBST_FILTER`.
 - En updates Umbrel solo copia `docker-compose.yml`, `*.template`, `exports.sh`, `torrc` y
   `hooks/`. Cualquier otro archivo de runtime queda viejo en instalaciones existentes.
 
-## nubeapps-ccq1
-
-```
-app_proxy → web (nginx) ─┬─ /       → sim:6080   (ccweb.py: página, noVNC, API; el WS va a websockify:6081)
-                         └─ /files  → files:80   (filebrowser, --baseurl /files)
-```
-
-Flujo del PSBT: `/files` → `${APP_DATA_DIR}/data/work/MicroSD` → `/sd` del firmware.
-Se firma con **Ready To Sign** del menú principal y sale como `<nombre>-signed.psbt`.
-
-Flujo del QR: `/files` → `MicroSD/QR-Camara/` → `qrfeed.py` → `work/qrdata.txt` → escáner del
-firmware. El PSBT firmado vuelve como BBQr en la pantalla (se lee del navegador).
-
-Decisiones que no son obvias:
-
-- **La "cámara" es un archivo, no hay cámara virtual**: `unix/variant/sim_scanner.py` de upstream
-  no abre ningún dispositivo; mientras la pantalla de escaneo está abierta hace polling de
-  `qrdata.txt` en el cwd del firmware (`unix/work`, que es justo el bind mount) y toma **cada
-  línea como un QR ya decodificado**. `qrfeed.py` solo traduce "apareció un archivo en
-  `MicroSD/QR-Camara`" a ese archivo: `.psbt` binario → base64, texto → una línea por QR
-  (las que empiezan con `#` se ignoran), y un PSBT partido en varias líneas se vuelve a unir en
-  una sola. Como llega decodificado no hay tamaño máximo ni hace falta BBQr ni animar nada.
-- **El orden importa y no se puede evitar**: el task del escáner se guarda el mtime al arrancar,
-  así que un archivo que ya estaba cuando se abrió la pantalla no se lee. Primero el escáner en
-  el dispositivo, después subir el archivo — está dicho en la carcasa y en el LEEME de la carpeta.
-- **Cada escritura de `qrdata.txt` deja un mtime distinto al anterior**: upstream compara en
-  segundos y por igualdad contra el último que vio, así que dos escaneos dentro del mismo
-  segundo perderían el segundo. Alcanza con que sea distinto (`now`, o `now + 1` si coincide):
-  no hace falta que crezca, y así no se adelanta al reloj aunque se escriba seguido.
-- **Webcam del navegador por HTTPS**, como en seedsigner (el bloque JS va copiado, no
-  compartido), pero con dos diferencias. Primero, websockify no tiene dónde colgar una API:
-  `ccweb.py` ocupa el 6080 (estáticos de noVNC, `/api/*`) y le pasa el WebSocket del VNC tal
-  cual a websockify, que quedó en `127.0.0.1:6081`. Poner la API en otro puerto pedía tocar el
-  nginx de `ccq1-web`, que comparten siete apps. Segundo, el escáner quiere texto, no imagen: la
-  página manda JPEG de 640x480 y `qrfeed.py` los pasa por zbar (pyzbar + `libzbar0`) y escribe
-  cada QR nuevo como una línea; un BBQr animado entra de a partes (el firmware muestra "3 of 4
-  parts"). Solo se decodifica con el escáner abierto, y un mismo QR se reentrega recién a los 3 s.
-- **La señal de "está escaneando" es el atime de `qrdata.txt`**: el firmware solo hace `stat()`
-  mientras el escáner está abierto, y abre el archivo solo si cambió el mtime. Cada escritura
-  deja atime = 0 y, con la fuente webcam, si no hay QR que entregar se escribe un archivo vacío
-  por segundo (cero líneas: el firmware no hace nada). Si el atime dejó de ser 0, lo leyó. Una
-  escritura no se pisa hasta que se leyó (o pasó 1 s: no está escaneando). Depende de que el
-  bind mount no sea `noatime`; con el `relatime` de siempre anda porque atime ≤ mtime.
-- **`QR-Camara` no cuenta para el sembrado de la ayuda**: `start.sh` la crea en cada arranque,
-  así que el `ls -A` que decide si la MicroSD está vacía la excluye.
-
-- **`Xvfb 640x1024` + `x11vnc -clip`**: SDL crea la ventana en `position=(100,100)` fija
-  (`unix/simulator.py`), y sin window manager X respeta esa coordenada. El framebuffer tiene
-  que ser mayor que 518×853 (el `q1-images/background.png`) o el dispositivo sale cortado.
-  `start.sh` calcula el recorte con `xwininfo` por nombre de ventana, así que se ajusta solo.
-- **Sin window manager**: el teclado igual llega (probado con `xdotool`, PointerRoot alcanza).
-- **`xterm` instalado aunque no se vea**: `simulator.py` corre el firmware dentro de un xterm;
-  lo abre en `+650+40`, fuera del recorte.
-- **Poda de la imagen** (2.86 GB → 1.06 GB): antes de borrar `external/`, `stm32/`, `graphics/`
-  y `misc/` hay que resolver los symlinks de `shared/` que apuntan ahí, o el firmware no bootea
-  (`ImportError: no module named 'public_constants'`).
-- `SIM_ARGS=--q1 -l` → PIN 12-12 sin seed. **Sin `-l` el simulador arranca con una seed de test
-  pública hardcodeada.**
-
 ## nubeapps-seedsigner
 
 ```
-app_proxy → web (misma imagen ccq1-web) ─┬─ /      → sim:6080  (carcasa web, MJPEG + botones)
+app_proxy → web (imagen compartida sim-web) ─┬─ /      → sim:6080  (carcasa web, MJPEG + botones)
                                           └─ /files → files:80  (filebrowser)
 ```
 
@@ -145,7 +85,7 @@ hardware se reemplazan desde `images/seedsigner-sim/ssemu/`, instalando módulos
 
 Decisiones que no son obvias:
 
-- **Sin X11 ni VNC** (a diferencia de ccq1): el display de SeedSigner ya es un `PIL.Image`.
+- **Sin X11**: el display de SeedSigner ya es un `PIL.Image`.
 - **La pantalla va por long-poll (`/frame.jpg?seq=N`), no por el MJPEG de `/stream`**: la
   conexión infinita del MJPEG se atasca en los reverse proxies (con code-server delante daba
   10-12 s de demora por click, porque los POST quedaban encolados detrás del stream). `/stream`
@@ -180,7 +120,7 @@ Decisiones que no son obvias:
 ## nubeapps-krux
 
 ```
-app_proxy → web (misma imagen ccq1-web) ─┬─ /      → sim:6080  (carcasa web, long-poll + táctil)
+app_proxy → web (imagen compartida sim-web) ─┬─ /      → sim:6080  (carcasa web, long-poll + táctil)
                                           └─ /files → files:80  (filebrowser sobre la MicroSD)
 ```
 
@@ -246,7 +186,7 @@ Decisiones que no son obvias:
 ## nubeapps-jadeplus
 
 ```
-app_proxy → web (misma imagen ccq1-web) ─┬─ /      → sim:6080  (carcasa web, long-poll)
+app_proxy → web (imagen compartida sim-web) ─┬─ /      → sim:6080  (carcasa web, long-poll)
                                           └─ /files → files:80  (filebrowser)
 ```
 
@@ -396,7 +336,7 @@ byte igual.
 ## nubeapps-kern
 
 ```
-app_proxy → web (misma imagen ccq1-web) ─┬─ /      → sim:6080  (carcasa web, long-poll + táctil)
+app_proxy → web (imagen compartida sim-web) ─┬─ /      → sim:6080  (carcasa web, long-poll + táctil)
                                           └─ /files → files:80  (filebrowser sobre la MicroSD)
 ```
 
@@ -477,7 +417,7 @@ curl -s localhost:6080/frame.png -o /tmp/shot.png
 ## nubeapps-passport
 
 ```
-app_proxy → web (misma imagen ccq1-web) ─┬─ /      → sim:6080  (carcasa web, long-poll)
+app_proxy → web (imagen compartida sim-web) ─┬─ /      → sim:6080  (carcasa web, long-poll)
                                           └─ /files → files:80  (filebrowser sobre la MicroSD)
 ```
 
@@ -604,7 +544,7 @@ rsvg-convert -w 600 /tmp/ln.svg -o /tmp/ln.png && zbarimg -q --raw /tmp/ln.png  
 ## nubeapps-goldfish
 
 ```
-app_proxy → web (misma imagen ccq1-web) ─┬─ /      → sim:6080  (carcasa web, long-poll + táctil)
+app_proxy → web (imagen compartida sim-web) ─┬─ /      → sim:6080  (carcasa web, long-poll + táctil)
                                           └─ /files → files:80  (filebrowser: lo que ve la cámara)
 ```
 
@@ -703,7 +643,7 @@ app, el `ARG` del Dockerfile y las imágenes de GHCR que se tagean con esa versi
    atrás lo ya hecho): se cierra y se borra la rama; el chequeo la recrea cuando haya novedad.
 2. Al mergear, `images.yml` reconstruye las imágenes y el job `pin` recorre otra vez
    `versions.yml` para escribir el digest del índice multi-arch en los `docker-compose.yml`
-   (el sed toca `nubeapps-*`, así `ccq1-web` queda igual en todas las apps que lo usan) **y el
+   (el sed toca `nubeapps-*`, así `sim-web` queda igual en todas las apps que lo usan) **y el
    `version:` de cada manifest** (`app_version` de `versions.yml`, o si no hay, `version`), todo
    en un mismo commit. Ver "la carrera" abajo: por eso el `version:` **no se edita a mano**.
 3. Queda manual a propósito: changelog upstream, `releaseNotes` (EN/ES) y probar el simulador.
@@ -715,12 +655,13 @@ app, el `ARG` del Dockerfile y las imágenes de GHCR que se tagean con esa versi
 
 Bump a mano: editar `versions.yml` y pushear a `main` (o `workflow_dispatch`).
 
-**Cambio de una imagen compartida** (hoy `ccq1-web`, que usan siete apps): ahí el `-N` va en
-el `app_version` de cada app afectada, no en su `version`. El `version` de `versions.yml` es
-el tag de la imagen de ESE firmware, y bumpearlo reconstruiría y republicaría siete simuladores
-que nadie probó en ese ciclo — justo lo que el paso `changed` evita (compara solo `tag` y
-`version`). La imagen compartida se republica con su tag de siempre y el `pin` reparte el
-digest nuevo a los siete compose junto con los `app_version`. El próximo bump upstream borra
+**Cambio de una imagen compartida** (hoy `sim-web`, que usan seis apps): tiene su propia
+entrada `web` en `versions.yml` (sin `app` ni upstream, `auto_bump: false`). Se sube su
+`version` —es el tag de `sim-web` en GHCR— y el `-N` de cada app afectada va en su
+`app_version`, no en su `version`: el `version` de una app es el tag de la imagen de ESE
+firmware, y bumpearlo reconstruiría y republicaría seis simuladores que nadie probó en ese
+ciclo — justo lo que el paso `changed` evita (compara solo `tag` y `version`). El `pin` reparte
+el digest nuevo a los seis compose junto con los `app_version`. El próximo bump upstream borra
 el `app_version` y vuelve a alinear todo.
 
 **La carrera entre el `version:` y el pin** (por qué el manifest lo escribe el CI): umbrelOS
@@ -754,53 +695,10 @@ agregar una app suma jobs nuevos sin tocar los viejos, y por eso no reconstruye 
 (antes sí lo hacía, y el `pin` dejaba a las otras apps con imágenes que nadie había probado en ese
 ciclo). Se reconstruye **todo** cuando cambia lo global —`on:`, `env:`, que lleva el `REGISTRY`
 destino de todas— o cuando no hay contra qué comparar: `workflow_dispatch`, rama nueva, workflow
-recién creado. Ojo con dispararlo a mano sobre una rama: reconstruye las seis imágenes y mueve los
+recién creado. Ojo con dispararlo a mano sobre una rama: reconstruye todas las imágenes y mueve los
 tags flotantes de GHCR, así que el `pin` de esa rama va a repinnear apps que no tocaste.
 
 ## Probar
-
-```sh
-# build local (arm64, ~10 min la primera vez)
-cd images/ccq1-simulator && docker build -t ccq1-simulator:test .
-
-# stack de preview en el server (puerto 18611, solo localhost + IP de Tailscale)
-cd /opt/ccq1-preview && sudo docker compose -p ccq1preview up -d
-
-# captura del simulador sin browser
-docker exec ccq1preview-sim-1 python3 -c \
-  "from PIL import ImageGrab; ImageGrab.grab(xdisplay=':99').crop((100,100,618,953)).save('/tmp/p.png')"
-```
-
-Para iterar sobre `qrfeed.py`, `ccweb.py` y la ayuda sin recompilar el firmware (~10 min),
-alcanza con montarlos sobre la imagen publicada (si es anterior a 6.6.2QX-1, le falta `pyzbar`:
-mejor un `FROM` de la publicada que instale `libzbar0` + `pyzbar` y copie los tres scripts).
-`xdotool` no viene en la imagen: se instala en el contenedor de prueba con `docker exec -u 0`.
-
-```sh
-docker run -d --name ccq1qr --user 1000:1000 -p 127.0.0.1:16080:6080 -v /tmp/ccq1qr/work:/sim/firmware/unix/work \
-  -v "$PWD/images/ccq1-simulator/qrfeed.py:/usr/local/bin/qrfeed.py:ro" \
-  -v "$PWD/images/ccq1-simulator/ccweb.py:/usr/local/bin/ccweb.py:ro" \
-  -v "$PWD/images/ccq1-simulator/start.sh:/usr/local/bin/start.sh:ro" \
-  -v "$PWD/images/ccq1-simulator/help:/usr/local/share/ccq1-help:ro" \
-  ghcr.io/johnysats/ccq1-simulator:<tag> bash /usr/local/bin/start.sh   # el start.sh del repo no es ejecutable
-
-docker exec -e DISPLAY=:99 ccq1qr xdotool key super+r     # tecla QR (META+r; n=NFC, l=lámpara)
-cp unsigned.psbt /tmp/ccq1qr/work/MicroSD/QR-Camara/      # con el escáner ya abierto
-docker logs ccq1qr | grep qrfeed                          # qué entregó y cuántos QR
-curl -XPOST localhost:16080/api/camera -d source=webcam   # fuente webcam (o file)
-curl -XPOST localhost:16080/api/camera/frame --data-binary @cuadro.jpg   # un cuadro de la webcam
-```
-
-Ojo con `xdotool` en el Q1: `Down` y `Next` llegan como "ir al final" del menú, `Up` sí
-avanza de a uno; la tecla QR (`super+r`) abre el escáner sin seed, pero con seed cargada en el
-menú principal no hace nada (entrar por *Scan Any QR Code*); y para cerrar una historia de
-texto sirve `y` (aceptar) o `x` (cancelar), no `Return` ni `Escape`. Verificar por captura
-entre paso y paso.
-
-Manejando el dispositivo con `xdotool`: las flechas y ENTER (`Return`) llegan con `key` a secas,
-pero **las historias de texto ignoran un ENTER corto** — hay que bajar hasta el final y soltarlo
-con `keydown Return; sleep 0.6; keyup Return`, si no parece colgado. Y ojo con clickear sobre la
-pantalla: el simulador lo interpreta como pegar el portapapeles al escáner.
 
 Para el simulador de SeedSigner, sin navegador (montar `ssemu/` como volumen evita rebuildear
 en cada cambio):
@@ -864,5 +762,5 @@ con un PSBT en la misma carpeta, que deja el firmado como `<nombre>-signed.psbt`
 
 
 Verificación real = instalar por umbrelOS (`umbreld client apps.install.mutate --appId
-nubeapps-ccq1`), abrir en el navegador, subir y firmar un PSBT, reiniciar y confirmar que los
+nubeapps-krux`), abrir en el navegador, subir y firmar un PSBT, reiniciar y confirmar que los
 datos siguen.

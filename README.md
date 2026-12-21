@@ -23,7 +23,6 @@ En umbrelOS: **App Store → Community App Store → Add** y pegar la URL de est
 
 | Logo | App | Descripción | Puerto |
 |:---:|---|---|:---:|
-| <img height="30" src="assets/ccq1.svg" /> | [Coldcard Q1 Simulator](nubeapps-ccq1/) | Simulador Coldcard Q1 en el navegador + explorador de la MicroSD para subir/bajar PSBTs | 8611 |
 | <img height="30" src="assets/seedsigner.svg" /> | [SeedSigner Simulator](nubeapps-seedsigner/) | Simulador SeedSigner en el navegador; la cámara virtual lee los QR de los archivos que subís a `/files` | 8612 |
 | <img height="30" src="assets/krux.svg" /> | [Krux Simulator](nubeapps-krux/) | Simulador Krux (Maix Amigo) en el navegador: pantalla táctil, MicroSD en `/files` y cámara virtual | 8613 |
 | <img height="30" src="assets/jadeplus.svg" /> | [Jade Plus Simulator](nubeapps-jadeplus/) | Simulador Blockstream Jade Plus: el firmware real de ESP32 en el emulador QEMU de upstream, con cámara virtual desde `/files` | 8614 |
@@ -53,9 +52,10 @@ images/<imagen>/            fuentes de las imágenes propias (Umbrel no permite 
 ## Cómo se construyen las imágenes
 
 Umbrel exige imágenes públicas ya construidas, con `linux/amd64` **y** `linux/arm64`, pinneadas
-por digest. El workflow [`images.yml`](.github/workflows/images.yml) publica en GHCR: el
-simulador de Coldcard compila firmware, así que va en runners nativos (`ubuntu-24.04` y
-`ubuntu-24.04-arm`); el de SeedSigner es Python puro y sale de un buildx multi-arch normal.
+por digest. El workflow [`images.yml`](.github/workflows/images.yml) publica en GHCR: los
+simuladores que compilan firmware nativo (Kern, Passport, Goldfish) van en runners por
+arquitectura (`ubuntu-24.04` y `ubuntu-24.04-arm`); el de SeedSigner es Python puro y sale de
+un buildx multi-arch normal.
 El de Jade compila el firmware de ESP32 en un stage fijado a `linux/amd64` (la toolchain de
 Blockstream solo existe para esa arquitectura) y el binario que sale de ahí vale para las dos
 plataformas, porque lo ejecuta qemu.
@@ -64,7 +64,7 @@ El job `pin` de ese mismo workflow escribe después el digest del índice en el 
 de cada app (fuente única: [`versions.yml`](versions.yml)). A mano se saca así:
 
 ```sh
-docker buildx imagetools inspect ghcr.io/johnysats/ccq1-simulator:6.6.0QX
+docker buildx imagetools inspect ghcr.io/johnysats/krux-sim:26.11.0-1
 ```
 
 y copiar el `Digest:` del índice (el de arriba de todo, no el de una arquitectura).
@@ -75,7 +75,7 @@ Para iterar sin hacer push a cada cambio, sincronizar el paquete directamente co
 ya sincronizado en el Umbrel de prueba:
 
 ```sh
-rsync -av --delete --exclude=.gitkeep nubeapps-ccq1/ umbrel@<host>:~/umbrel/app-stores/<slug>/nubeapps-ccq1/
-ssh umbrel@<host> umbreld client apps.install.mutate --appId nubeapps-ccq1
-ssh umbrel@<host> umbreld client apps.logs.query --appId nubeapps-ccq1
+rsync -av --delete --exclude=.gitkeep nubeapps-krux/ umbrel@<host>:~/umbrel/app-stores/<slug>/nubeapps-krux/
+ssh umbrel@<host> umbreld client apps.install.mutate --appId nubeapps-krux
+ssh umbrel@<host> umbreld client apps.logs.query --appId nubeapps-krux
 ```

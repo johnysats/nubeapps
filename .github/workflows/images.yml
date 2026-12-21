@@ -22,8 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       owner: ${{ steps.v.outputs.owner }}
-      firmware_tag: ${{ steps.v.outputs.firmware_tag }}
-      sim_version: ${{ steps.v.outputs.sim_version }}
+      web_version: ${{ steps.v.outputs.web_version }}
       seedsigner_tag: ${{ steps.v.outputs.seedsigner_tag }}
       seedsigner_version: ${{ steps.v.outputs.seedsigner_version }}
       krux_tag: ${{ steps.v.outputs.krux_tag }}
@@ -41,7 +40,6 @@ jobs:
       goldfish_tag: ${{ steps.v.outputs.goldfish_tag }}
       goldfish_version: ${{ steps.v.outputs.goldfish_version }}
       # Que reconstruir en este push: ver el paso "changed".
-      build_sim: ${{ steps.changed.outputs.sim }}
       build_web: ${{ steps.changed.outputs.web }}
       build_seedsigner: ${{ steps.changed.outputs.seedsigner }}
       build_krux: ${{ steps.changed.outputs.krux }}
@@ -59,8 +57,7 @@ jobs:
         run: |
           {
             echo "owner=${GITHUB_REPOSITORY_OWNER,,}"
-            echo "firmware_tag=$(yq '.firmwares.ccq1.tag' versions.yml)"
-            echo "sim_version=$(yq '.firmwares.ccq1.version' versions.yml)"
+            echo "web_version=$(yq '.firmwares.web.version' versions.yml)"
             echo "seedsigner_tag=$(yq '.firmwares.seedsigner.tag' versions.yml)"
             echo "seedsigner_version=$(yq '.firmwares.seedsigner.version' versions.yml)"
             echo "krux_tag=$(yq '.firmwares.krux.tag' versions.yml)"
@@ -130,8 +127,7 @@ jobs:
           }
 
           {
-            echo "sim=$(changed images/ccq1-simulator ccq1 simulator simulator-manifest)"
-            echo "web=$(changed images/ccq1-web ccq1 web)"
+            echo "web=$(changed images/sim-web web web)"
             echo "seedsigner=$(changed images/seedsigner-sim seedsigner seedsigner)"
             echo "krux=$(changed images/krux-sim krux krux)"
             echo "jade=$(changed images/jade-sim jade jade)"
@@ -141,84 +137,6 @@ jobs:
             echo "donate=$(changed images/donate donate donate)"
             echo "goldfish=$(changed images/goldfish-sim goldfish goldfish goldfish-manifest goldfish-smoke)"
           } | tee -a "$GITHUB_OUTPUT"  # -a: el paso anterior ya escribio ahi
-
-  # El simulador compila el firmware: runners nativos por arquitectura, no QEMU.
-  simulator:
-    needs: versions
-    if: needs.versions.outputs.build_sim == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-24.04
-            platform: linux/amd64
-          - runner: ubuntu-24.04-arm
-            platform: linux/arm64
-    runs-on: ${{ matrix.runner }}
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: docker/setup-buildx-action@v3
-
-      - uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - id: build
-        uses: docker/build-push-action@v6
-        with:
-          context: images/ccq1-simulator
-          platforms: ${{ matrix.platform }}
-          build-args: FIRMWARE_TAG=${{ needs.versions.outputs.firmware_tag }}
-          cache-from: type=gha,scope=sim-${{ matrix.platform }}
-          cache-to: type=gha,mode=max,scope=sim-${{ matrix.platform }}
-          outputs: type=image,name=${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/ccq1-simulator,push-by-digest=true,name-canonical=true,push=true
-
-      - run: |
-          mkdir -p /tmp/digests
-          touch "/tmp/digests/${DIGEST#sha256:}"
-        env:
-          DIGEST: ${{ steps.build.outputs.digest }}
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: digests-${{ strategy.job-index }}
-          path: /tmp/digests/*
-          retention-days: 1
-
-  simulator-manifest:
-    needs: [versions, simulator]
-    if: needs.versions.outputs.build_sim == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      packages: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: /tmp/digests
-          pattern: digests-*
-          merge-multiple: true
-
-      - uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Create multi-arch manifest
-        working-directory: /tmp/digests
-        env:
-          IMAGE: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/ccq1-simulator
-          SIM_VERSION: ${{ needs.versions.outputs.sim_version }}
-        run: |
-          docker buildx imagetools create -t "${IMAGE}:${SIM_VERSION}" \
-            $(printf "${IMAGE}@sha256:%s " *)
-          docker buildx imagetools inspect "${IMAGE}:${SIM_VERSION}"
 
   # Solo COPY sobre nginx:alpine: no necesita runner nativo ni QEMU.
   web:
@@ -241,10 +159,10 @@ jobs:
 
       - uses: docker/build-push-action@v6
         with:
-          context: images/ccq1-web
+          context: images/sim-web
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/ccq1-web:${{ needs.versions.outputs.sim_version }}
+          tags: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/sim-web:${{ needs.versions.outputs.web_version }}
 
   # Simulador de SeedSigner: solo clona el firmware (python puro) e instala wheels,
   # asi que buildx con QEMU alcanza y no hacen falta runners por arquitectura.
@@ -616,7 +534,7 @@ jobs:
           docker buildx imagetools inspect "${IMAGE}:${PASSPORT_VERSION}"
 
   # Umbrel exige el digest del indice multi-arch pinneado en el compose. Lo escribe el CI
-  # para que no haya que copiarlo a mano ni se desincronicen las dos apps (comparten ccq1-web).
+  # para que no haya que copiarlo a mano ni se desincronicen las apps (comparten sim-web).
   # Goldfish: el simulador de escritorio es C++ nativo (LVGL + libwally) y compila en un par
   # de minutos con PlatformIO, asi que runners por arquitectura en vez de QEMU, como kern.
   goldfish:
@@ -733,7 +651,7 @@ jobs:
           retention-days: 7
 
   pin:
-    needs: [versions, simulator-manifest, web, seedsigner, krux, jade, seedtool, kern-smoke, passport-manifest, donate, goldfish-smoke]
+    needs: [versions, web, seedsigner, krux, jade, seedtool, kern-smoke, passport-manifest, donate, goldfish-smoke]
     # Corre aunque se hayan salteado builds (los jobs que no cambiaron quedan "skipped"),
     # pero no si alguno fallo. El sed es idempotente: para una imagen que no se reconstruyo,
     # su tag en GHCR sigue apuntando al digest que ya esta en el compose.
@@ -781,7 +699,8 @@ jobs:
       - name: Write manifest versions
         run: |
           set -euo pipefail
-          yq '.firmwares[] | .app + " " + (.app_version // .version)' versions.yml |
+          # select(.app): la entrada "web" es una imagen compartida, sin manifest propio.
+          yq '.firmwares[] | select(.app) | .app + " " + (.app_version // .version)' versions.yml |
           while read -r app version; do
             grep -q '^version: ' "${app}/umbrel-app.yml" || { echo "${app}: sin version:" >&2; exit 1; }
             sed -i -E "s#^(version: ).*#\\1\"${version}\"#" "${app}/umbrel-app.yml"

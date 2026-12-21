@@ -7,36 +7,32 @@
 #   repo         repositorio upstream en GitHub
 #   tag_filter   regex (grep -E) de los tags que nos interesan de ese repo
 #   tag          tag empaquetado hoy
-#   version_from "tag" si la version visible es el tag tal cual, "strip-v" para sacarle la v
-#                de adelante (v26.08.0 -> 26.08.0), o "after-last-v" para sacarla de un tag
-#                tipo 2026-07-31T1605-v6.6.0QX -> 6.6.0QX
+#   version_from "tag" si la version visible es el tag tal cual, o "strip-v" para sacarle la v
+#                de adelante (v26.08.0 -> 26.08.0)
 #   version      version visible: tag de las imagenes en GHCR y "version:" del manifest.
 #                Un cambio que es solo del paquete (sin firmware nuevo) se publica con un
 #                sufijo -N aca, si no umbrelOS no ofrece la actualizacion; el proximo bump
 #                upstream lo reemplaza por la version limpia.
 #   app_version  (opcional) "version:" del manifest cuando no es "version": republicar la app
-#                sin reconstruir su imagen (p.ej. un cambio de ccq1-web, que usan varias apps).
+#                sin reconstruir su imagen (p.ej. un cambio de sim-web, que usan varias apps).
 #                El bump upstream lo borra.
 #
 # El "version:" de los manifest NO se edita a mano: lo escribe el job "pin" de images.yml
 # (app_version, o si no hay, version) en el mismo commit que los digests. Si el version
 # llega antes que el digest, un Umbrel que sincroniza en el medio se actualiza con la imagen
 # vieja y despues no vuelve a ver el aviso.
-#   app          carpeta de la app en este repo
+#   app          carpeta de la app en este repo (la entrada "web" no tiene)
 #   dockerfile / build_arg   donde vive el tag para los builds locales
 #   images       imagenes de GHCR que se publican con "version" como tag
 firmwares:
-  ccq1:
-    repo: Coldcard/firmware
-    tag_filter: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}-v[0-9.]+QX$'
-    tag: 2026-11-17T1902-v6.6.2QX
-    version_from: after-last-v
-    version: "6.6.2QX-1"
-    app: nubeapps-ccq1
-    dockerfile: images/ccq1-simulator/Dockerfile
-    build_arg: FIRMWARE_TAG
-    # ccq1-web es la carcasa nginx: la comparten ccq1 y seedsigner, y se versiona con ccq1
-    images: [ccq1-simulator, ccq1-web]
+  web:
+    # No es un firmware: es la carcasa nginx (images/sim-web) que comparten los simuladores.
+    # No tiene upstream ni app propia: auto_bump la saca del chequeo diario y el pin no le
+    # escribe manifest. Un cambio suyo se publica subiendo "version" aca y el -N en el
+    # app_version de cada app que la usa (ver AGENTS.md, "Cambio de una imagen compartida").
+    auto_bump: false
+    version: "1.0.0"
+    images: [sim-web]
   seedsigner:
     repo: SeedSigner/seedsigner
     tag_filter: '^[0-9]+\.[0-9]+\.[0-9]+$'

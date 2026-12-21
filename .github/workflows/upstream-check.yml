@@ -30,7 +30,8 @@ jobs:
           for key in $(yq '.firmwares | keys | .[]' versions.yml); do
             # Una entrada puede empaquetar algo que upstream no versiona con tags (p.ej. un
             # commit pinneado): ahi no hay nada que comparar y el bump es manual.
-            if [ "$(yq ".firmwares.${key}.auto_bump // true" versions.yml)" = "false" ]; then
+            # Sin "// true": el alternativo de yq trata false como vacio y devolvia true siempre.
+            if [ "$(yq ".firmwares.${key}.auto_bump" versions.yml)" = "false" ]; then
               echo "${key}: bump manual, se saltea"
               continue
             fi
@@ -44,8 +45,7 @@ jobs:
             build_arg=$(yq ".firmwares.${key}.build_arg" versions.yml)
 
             # Los repos upstream suelen mezclar tags de otras cosas (bootloader, GPU, otros
-            # modelos), por eso cada entrada trae su propio filtro. Los de Coldcard arrancan
-            # con la fecha, asi que sort -Vr sirve para los dos formatos.
+            # modelos), por eso cada entrada trae su propio filtro.
             new_tag=$(gh api --paginate "repos/${repo}/tags" --jq '.[].name' \
               | grep -E "$filter" | sort -Vr | head -1 || true)
             if [ -z "$new_tag" ]; then
@@ -57,7 +57,6 @@ jobs:
             [ "$new_tag" = "$old_tag" ] && continue
 
             case "$version_from" in
-              after-last-v) new_ver="${new_tag##*-v}" ;;
               strip-v)      new_ver="${new_tag#v}" ;;
               *)            new_ver="$new_tag" ;;
             esac
