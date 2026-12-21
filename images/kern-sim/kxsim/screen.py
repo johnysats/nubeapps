@@ -2,7 +2,7 @@
 
 A diferencia de krux y seedsigner, el firmware de Kern es un binario nativo que dibuja con
 SDL: no hay un PIL.Image al que engancharse desde adentro. Corre contra un Xvfb y la pantalla
-se saca del framebuffer X, como en ccq1 -- pero sin VNC, porque una conexion infinita se
+se saca del framebuffer X -- sin VNC, porque una conexion infinita se
 atasca en los reverse proxies y deja los clicks encolados detras.
 """
 import os

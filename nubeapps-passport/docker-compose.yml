@@ -8,9 +8,9 @@ services:
       APP_PORT: 80
 
   # Router: / -> carcasa web del simulador, /files -> explorador de la MicroSD.
-  # Misma imagen que nubeapps-ccq1: su nginx ya rutea a sim:6080 y files:80.
+  # Imagen compartida sim-web: su nginx ya rutea a sim:6080 y files:80.
   web:
-    image: ghcr.io/johnysats/ccq1-web:6.6.2QX-1@sha256:cfb401bd75651266b48289efab82f717da70e3c5fb0dec3e25d3ee557775afdc
+    image: ghcr.io/johnysats/sim-web:1.0.0@sha256:e927e659b86731b2efd63423e1f5545b474e639fe4977b8644105f1a4b76df71
     restart: on-failure
     environment:
       # Nombres completos de contenedor, no los cortos del compose: todas las apps de
