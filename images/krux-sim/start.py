@@ -46,7 +46,13 @@ import pygame as pg
 # se guarda antes la libreria de PyPI, que es la que dibuja los QR de la camara virtual.
 import qrcode
 
-sys.modules["kxemu_qrcode"] = qrcode
+# make_image() importa qrcode.image.pil recien al primer uso: se precarga ahora, que quedan
+# en sys.modules por su nombre completo y no dependen de la entrada "qrcode".
+qrcode.make("kxemu")
+sys.modules["kxemu_qrcode"] = sys.modules.pop("qrcode")
+# Hay que sacarla: el mock solo se instala `if "qrcode" not in sys.modules`, y si la dejamos
+# el firmware importa la de PyPI y firmar revienta con "module 'qrcode' has no attribute
+# 'encode'" (es lo que dibuja el PSBT firmado).
 
 pg.init()
 pg.freetype.init()

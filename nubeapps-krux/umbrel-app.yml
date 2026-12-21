@@ -67,6 +67,10 @@ description: >-
   el celular desde el que navegas: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga
   sola cuando el dispositivo deja de escanear.
 releaseNotes: >-
+  Fix: signing a PSBT failed with "module 'qrcode' has no attribute 'encode'" when the device
+  went to show the signed QR. It works again.
+
+
   New: with the app open over umbrelOS HTTPS, the camera can use your own webcam (it turns off
   by itself when the device stops scanning). Over HTTP nothing changes.
 
@@ -79,6 +83,10 @@ releaseNotes: >-
 
 
   --- En espanol ---
+
+
+  Arreglo: firmar un PSBT fallaba con "module 'qrcode' has no attribute 'encode'" al mostrar el
+  QR firmado. Ya funciona de nuevo.
 
 
   Nuevo: con la app abierta por el HTTPS de umbrelOS, la camara puede usar tu propia webcam (se

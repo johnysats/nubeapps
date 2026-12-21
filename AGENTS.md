@@ -145,10 +145,13 @@ Decisiones que no son obvias:
   porque el tamaño en pantalla depende del zoom; `to_screen_pos()` de upstream la traduce de
   la ventana al LCD. El punto se mantiene hasta que el firmware lo lee al menos una vez (con
   timeout de 2 s), si no un click rápido se pierde entre dos renders.
-- **`sys.modules["qrcode"]` es del firmware, no de PyPI**: el mock lo pisa con el módulo que
-  usa el dispositivo para dibujar sus propios QR. `start.py` guarda antes la librería de PyPI
-  como `kxemu_qrcode`; sin eso la cámara virtual devuelve MagicMocks y la pantalla muestra
-  `ValueError: cannot determine region size`.
+- **`sys.modules["qrcode"]` es del firmware, no de PyPI**: el mock instala ahí el módulo que
+  usa el dispositivo para dibujar sus propios QR, pero **solo si `qrcode` no está ya en
+  `sys.modules`**. `start.py` importa la librería de PyPI, la deja como `kxemu_qrcode` y la
+  **saca** de `sys.modules["qrcode"]` (precargando antes `qrcode.image.pil`, que `make_image()`
+  importa recién al primer uso). Si queda, firmar revienta con `module 'qrcode' has no
+  attribute 'encode'`; si la cámara importara el mock, devolvería MagicMocks
+  (`ValueError: cannot determine region size`).
 - **Nada de `pathlib` en el shim**: el mock `uos` parchea `os.stat()` para reescribir las
   rutas `/sd`, y un `PosixPath` ahí revienta con `AttributeError: startswith`.
 - **Los QR de la cámara van en formato `pXofN`**, el mismo que anima el firmware: partir un
