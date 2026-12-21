@@ -23,7 +23,7 @@ services:
       - files
 
   sim:
-    image: ghcr.io/johnysats/krux-sim:26.11.0-1@sha256:84b9452741e9321b9acb9b42be252d6e03d9c4924e9100e7199b72a78defa732
+    image: ghcr.io/johnysats/krux-sim:26.11.0-3@sha256:7910bb8a83b73912fe1f21ea75a8580fd6bea6d8926fa5d20ccbf093530599ce
     user: "1000:1000"
     init: true
     restart: on-failure
