@@ -684,7 +684,12 @@ jobs:
           retention-days: 7
 
   pin:
-    needs: [versions, web, seedsigner, krux-smoke, jade, seedtool, kern-smoke, passport-manifest, donate, goldfish-smoke]
+    # Cada eslabon de cada cadena va explicito: si un build falla, los jobs que dependen de
+    # el quedan "skipped", no "failure", y el chequeo de abajo solo mira los needs directos.
+    # Con solo el smoke en la lista, un build roto dejaba correr el pin.
+    needs: [versions, web, seedsigner, krux, krux-smoke, jade, seedtool, kern, kern-manifest,
+            kern-smoke, passport, passport-manifest, donate, goldfish, goldfish-manifest,
+            goldfish-smoke]
     # Corre aunque se hayan salteado builds (los jobs que no cambiaron quedan "skipped"),
     # pero no si alguno fallo. El sed es idempotente: para una imagen que no se reconstruyo,
     # su tag en GHCR sigue apuntando al digest que ya esta en el compose.

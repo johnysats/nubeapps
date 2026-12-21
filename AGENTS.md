@@ -700,6 +700,8 @@ de digests) y sumar su job de build en `images.yml` — eso sí es específico d
 define contexto, plataformas y si compila nativo o alcanza QEMU — más su línea en el paso
 `changed` del job `versions` (contexto + clave de `versions.yml` + **los nombres de sus jobs**),
 que es lo que decide si esa imagen se reconstruye en cada push. Sin esa línea el job nunca corre.
+Y **todos** sus jobs (build, manifest, smoke) van en el `needs` del `pin`: si falla el build, los
+que dependen de él quedan *skipped*, no *failure*, y el `pin` solo mira sus `needs` directos.
 Y sumar su fila a la tabla "Apps" del `README.md` (logo en `assets/`, link a la carpeta,
 descripción y puerto): es el listado que ve cualquiera que entra al repo, y se olvida siempre.
 
