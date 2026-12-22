@@ -16,79 +16,83 @@ description: >-
   it. Single-sig and multisig, native segwit. It also reads SeedSigner's keys.
 
 
-  Upstream it's a desktop app; this package runs the same code, unpatched, and serves its
-  window as a web page.
+  Upstream it's a desktop app; this package runs the same code, unpatched, and serves its window
+  as a web page.
 
 
   - Your node or not: by default Dove finds your payments on Bitcoin's own network over its
-    built-in Tor, with no server at all; the first sync can take half an hour or more. In Settings > Find payments you can pick your Umbrel's
-    Electrs or Bitcoin node (there's a shortcut for each), a public server, or any other
-    Electrum, Esplora or Bitcoin Core. The Bitcoin app is not required
+  built-in Tor, with no server at all; the first sync can take half an hour or more. In Settings
+  > Find payments you can pick your Umbrel's Electrs or Bitcoin node (there's a shortcut for
+  each), a public server, or any other Electrum, Esplora or Bitcoin Core. The Bitcoin app is not
+  required
 
-  - Test networks: the key you link decides. With a test key it works on signet, or on
-    Mutinynet if you enter its server. On signet pick Public server: the default private mode
-    rarely finds enough peers there. Testnet3 and testnet4 don't sync
+  - Test networks: the key you link decides. With a test key it works on signet, or on Mutinynet
+  if you enter its server. On signet pick Public server: the default private mode rarely finds
+  enough peers there. Testnet3 and testnet4 don't sync
 
-  - Webcam: open the app over umbrelOS HTTPS (Settings > Advanced settings > Network, with its
-    certificate installed) to scan with the webcam of the computer or phone you browse from.
-    Without HTTPS, paste the key and pass the transactions as files or text
+  - Your webcam: open the app over HTTPS (for example https://umbrel.local:8622) to scan with
+  the camera of the computer or phone you browse from. If the browser shows a privacy warning
+  the first time, continue: it is your own Umbrel. Without HTTPS, paste the key and pass the
+  transactions as files or text
 
   - One wallet at a time, shared by everyone who opens the app
 
   - Not included: updating Goldfish's firmware, which needs its USB drive. Use
-    goldfish.getalby.com for that
+  goldfish.getalby.com for that
 
 
   The app is in English only.
 
 
-  --- En espanol ---
+  --- En español ---
 
 
-  ATENCION: a diferencia de los simuladores de este store, esta es una billetera real, y muy
-  nueva (su primera version es de diciembre de 2026). Nunca ve tu seed ni puede gastar por su
-  cuenta, pero verifica siempre la direccion y el monto en la pantalla de tu firmador antes de
-  firmar, y tambien cada direccion de recepcion. Empeza con una red de prueba o montos chicos.
+  ATENCIÓN: a diferencia de los simuladores de este store, esta es una billetera real, y muy
+  nueva (su primera versión es de diciembre de 2026). Nunca ve tu seed ni puede gastar por su
+  cuenta, pero verificá siempre la dirección y el monto en la pantalla de tu firmador antes de
+  firmar, y también cada dirección de recepción. Empezá con una red de prueba o montos chicos.
 
 
   Dove, de Alby, es la billetera del firmador Goldfish: muestra tu saldo, arma transacciones, se
   las muestra al firmador como QR, lee la firma y la transmite. Single-sig y multisig, native
-  segwit. Tambien lee las claves de SeedSigner.
+  segwit. También lee las claves de SeedSigner.
 
 
-  Upstream es una app de escritorio; este paquete corre el mismo codigo, sin parches, y sirve su
-  ventana como pagina web.
+  Upstream es una app de escritorio; este paquete corre el mismo código, sin parches, y sirve su
+  ventana como página web.
 
 
-  - Con tu nodo o sin el: por defecto Dove busca tus pagos en la propia red de Bitcoin por su Tor
-    incorporado, sin ningun servidor; la primera sincronizacion puede tardar media hora o mas. En Settings > Find payments podes elegir el Electrs o el
-    nodo Bitcoin de tu Umbrel (hay un acceso directo para cada uno), un servidor publico, o
-    cualquier otro Electrum, Esplora o Bitcoin Core. No hace falta tener la app Bitcoin
+  - Con tu nodo o sin él: por defecto Dove busca tus pagos en la propia red de Bitcoin por su
+  Tor incorporado, sin ningún servidor; la primera sincronización puede tardar media hora o más.
+  En Settings > Find payments podés elegir el Electrs o el nodo Bitcoin de tu Umbrel (hay un
+  acceso directo para cada uno), un servidor público, o cualquier otro Electrum, Esplora o
+  Bitcoin Core. No hace falta tener la app Bitcoin
 
-  - Redes de prueba: las define la clave que vinculas. Con una clave de prueba funciona en
-    signet, o en Mutinynet si cargas su servidor. En signet elegi Public server: el modo privado,
-    que viene por defecto, rara vez encuentra suficientes nodos ahi. Testnet3 y testnet4 no
-    sincronizan
+  - Redes de prueba: las define la clave que vinculás. Con una clave de prueba funciona en
+  signet, o en Mutinynet si cargás su servidor. En signet elegí Public server: el modo privado,
+  que viene por defecto, rara vez encuentra suficientes nodos ahí. Testnet3 y testnet4 no
+  sincronizan
 
-  - Webcam: abri la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red, con su
-    certificado instalado) para escanear con la webcam de la computadora o el celular desde el
-    que navegas. Sin HTTPS, pega la clave y pasa las transacciones como archivo o texto
+  - Tu webcam: abrí la app por HTTPS (por ejemplo https://umbrel.local:8622) para escanear con
+  la cámara de la computadora o el celular desde el que navegás. Si el navegador muestra una
+  advertencia de privacidad la primera vez, continuá: es tu propio Umbrel. Sin HTTPS, pegá la
+  clave y pasá las transacciones como archivo o texto
 
   - Una sola billetera por vez, compartida por todos los que abran la app
 
-  - No incluye la actualizacion del firmware de Goldfish, que necesita su disco USB. Para eso
-    esta goldfish.getalby.com
+  - No incluye la actualización del firmware de Goldfish, que necesita su disco USB. Para eso
+  está goldfish.getalby.com
 
 
-  La app esta solo en ingles.
+  La app está solo en inglés.
 releaseNotes: >-
   First release: Dove 0.4.0.
 
 
-  --- En espanol ---
+  --- En español ---
 
 
-  Primera version: Dove 0.4.0.
+  Primera versión: Dove 0.4.0.
 developer: Alby (app) / NubeApps (paquete)
 website: https://goldfish.getalby.com/wallet
 dependencies: []
