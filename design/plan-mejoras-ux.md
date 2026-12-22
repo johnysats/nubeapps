@@ -87,11 +87,12 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Las otra
 - **Decisiones:** la advertencia va después del estado, para no alejar el selector del dispositivo. Los mensajes que Goldfish dibuja dentro de la cámara siguen sin acentos (la fuente de PIL no los tiene) y solo en español; su línea de estado tampoco traduce la descripción de la escena.
 
 ### 9. [P3] Detalles que difieren entre copias
-- [ ] Hecho: `<hash>`.
+- [x] Hecho: `0c9fe02`.
 - **Problema:** "Actualizar" mide 52 px al lado de un selector de 38 en seedsigner (`:163`) y passport (`:216`); el tamaño va en píxeles en esas dos y en Chico/Mediano/Grande en el resto; las letras del teclado de passport son de 10 px con contraste 4,2:1; en escritorio los párrafos pasan de 100 caracteres por línea.
 - **Solución:** igualar al patrón de la mayoría; letras de 12 px y contraste de 4,5:1 o más; `max-width: 70ch` en los párrafos del panel.
 - **Archivos:** las siete páginas (los párrafos); seedsigner y passport el resto.
 - **Listo cuando:** `impeccable detect` no da `low-contrast` ni `undersized-ui-text` en passport, y "Actualizar" y el selector miden lo mismo en las siete.
+- **Decisiones:** el color nuevo es solo para las letras del teclado de Passport; los valores de tamaño guardados siguen sirviendo.
 
 ## Fuera del plan
 
