@@ -1,0 +1,43 @@
+Esta carpeta es la MicroSD del Specter DIY
+==========================================
+
+Es lo que el dispositivo abre con "Open SD card file" y, a la vez, lo que le
+ponemos delante al lector de QR. Subí el archivo acá (o creálo con el botón +
+del explorador) y después, en la página del simulador, elegilo en la lista
+"Cámara" y tocá "Scan QR code" en el dispositivo.
+
+Seed (12 o 24 palabras)
+-----------------------
+  Un archivo .txt con las palabras BIP39 en minúsculas, separadas por espacios
+  y en una sola línea, sin nada más. En el dispositivo: Import recovery
+  phrase. "ejemplo-seed-publica.txt" tiene una para probar: es la seed de test
+  más conocida que existe, NO le mandes fondos.
+  Para generar la tuya, usá Bitcoin Seed Tool, otra app de esta tienda.
+
+PSBT (la transacción a firmar)
+------------------------------
+  Lo exporta tu billetera al armar un pago desde una cuenta de solo lectura
+  (en Sparrow: Send > Create Transaction > Save Transaction). Sirve tanto el
+  .psbt binario como el mismo contenido en base64.
+
+El PSBT firmado
+---------------
+  Si lo escaneaste, el dispositivo lo muestra como QR y además queda en esta
+  carpeta como <nombre>-signed.psbt. Si lo abriste desde la MicroSD, el propio
+  dispositivo lo guarda como <nombre>.signed.<huella>.psbt.
+
+Con la webcam
+-------------
+  Si abrís la app por HTTPS (en umbrelOS: Ajustes > Configuración avanzada >
+  Red > Acceso HTTPS, instalando el certificado), en la página aparece la
+  fuente "Webcam": le podés mostrar al dispositivo el QR de tu billetera o un
+  SeedQR impreso. Se apaga sola cuando deja de escanear.
+
+Aviso
+-----
+  Esto es un simulador: lo que dejes acá queda guardado en tu Umbrel sin
+  cifrar, y el PIN no protege nada, porque la memoria del dispositivo es una
+  carpeta más. Sirve para aprender y para probar el flujo de firma, no para
+  custodiar una seed con fondos.
+
+Podés borrar este archivo cuando no te sirva más.
