@@ -103,6 +103,14 @@ def _seedqr_digits(text: str):
         return None
 
 
+def _version(path):
+    """Cambia si el archivo es otro, o el mismo con contenido nuevo (resubido desde /files)."""
+    try:
+        return path and (path, os.path.getmtime(path), os.path.getsize(path))
+    except OSError:  # borrado justo ahora
+        return None
+
+
 class Scene:
     """Las partes ya codificadas de un archivo, y por cual va la animacion."""
 
@@ -122,7 +130,8 @@ class Source:
         self.directory = directory
         self.selected = ""
         self.source = "file"
-        self._scene = None
+        self._scene = None  # False: el archivo elegido no se puede mostrar
+        self._shown = None  # el _version() del archivo de _scene
         self._webcam = None  # el ultimo cuadro de la webcam, ya en el formato del firmware
         self._webcam_at = 0.0
         self._read_at = 0.0
@@ -272,6 +281,18 @@ class Source:
 
     def next_frame(self) -> bytes:
         """Un frame de 320x240 en escala de grises, listo para el firmware."""
+        # Una excepcion aca (una foto, un texto que no entra en un QR, un base64 roto) cortaba el
+        # WebSocket con el firmware esperando su cuadro. Blanco es como enfocar una pared.
+        try:
+            return self._next_frame()
+        except Exception:  # noqa: BLE001
+            logger.exception("jxemu: no pude armar el cuadro de %s", self.selected)
+            with self._lock:
+                if self.source == "file":
+                    self._scene = False  # no reintentar en cada cuadro: solo si el archivo cambia
+            return _BLANK
+
+    def _next_frame(self) -> bytes:
         with self._lock:
             now = time.monotonic()
             scene = self._read_scene(now)
@@ -282,10 +303,13 @@ class Source:
                     usable = fresh and self._webcam and self._decoder is None
                     return self._webcam if usable else _BLANK
             else:
-                if self._scene is None:
+                version = _version(self.resolve())
+                if self._scene is None or version != self._shown:
+                    self._scene = None  # si el nuevo no se puede leer, no seguir con el viejo
+                    self._shown = version
                     self._scene = self._build_scene()
                 scene = self._scene
-        if scene is None:
+        if not scene:
             return _BLANK
         qr = qrcode.make(scene.next_part(), border=2).convert("L")
         qr = qr.resize((QR_SIDE, QR_SIDE), Image.NEAREST)

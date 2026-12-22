@@ -245,6 +245,12 @@ Decisiones que no son obvias:
 - **El framebuffer es RGB565 big-endian**: leerlo little-endian no rompe nada visible a primera
   vista —los grises salen bien— pero desteñe todos los colores, porque el verde queda partido
   entre los dos bytes. Y los 5 bits se estiran replicando los altos (31 → 255), no con un shift.
+- **La flash guardada se actualiza en cada arranque** (`update_flash` en `start.py`): el archivo
+  trae juntos el firmware y los datos del usuario, así que copiarlo una sola vez dejaba el
+  firmware viejo para siempre. Se toma la flash de la imagen y se le injertan `nvs` y `nvs_key`
+  de la guardada, ubicadas por la tabla de particiones de cada una; si no se la puede leer, o no
+  hay lugar para escribirla, sigue con la guardada. `flash-test.py` lo prueba (stdlib, sin QEMU) y
+  corre en CI antes del build.
 - **La toolchain va atada al tag**: cada release declara en su `Dockerfile.qemu` con qué imagen
   `blockstream/jade_builder` se compila. Con la de otra versión el firmware ni linkea
   (`implicit declaration of esp_image_bootloader_offset_set`), así que `images.yml` saca ese

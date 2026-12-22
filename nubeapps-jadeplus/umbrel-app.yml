@@ -68,6 +68,14 @@ description: >-
   La flash emulada se guarda en los datos de la app, así que el PIN, la seed cifrada y la
   configuración sobreviven a un reinicio, igual que en el dispositivo real.
 releaseNotes: >-
+  Fix: updating the app now updates the Jade firmware too. Until now existing installs kept the
+  firmware they were first installed with. Your PIN, wallet and settings are kept.
+
+
+  Fix: the camera shows the new file when you replace one with the same name, and a file that does
+  not fit in a QR no longer drops the connection with the device.
+
+
   Fixed: signing with an animated QR read by the webcam left the camera view blank once the QR
   was fully read. The transaction now reaches the device.
 
@@ -88,6 +96,15 @@ releaseNotes: >-
 
 
   --- En español ---
+
+
+  Arreglo: actualizar la app ahora también actualiza el firmware del Jade. Hasta ahora las
+  instalaciones existentes seguían con el firmware del primer día. Se conservan tu PIN, tu
+  billetera y tus ajustes.
+
+
+  Arreglo: la cámara muestra el archivo nuevo cuando reemplazás uno con el mismo nombre, y un
+  archivo que no entra en un QR ya no corta la conexión con el dispositivo.
 
 
   Corregido: al firmar con un QR animado leído por la webcam, la vista de la cámara quedaba en

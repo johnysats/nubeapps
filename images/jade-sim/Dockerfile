@@ -88,7 +88,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git \
     && rm -rf /tmp/urpy \
     && apt-get purge -y git && apt-get autoremove -y && rm -rf /var/lib/apt/lists/* \
     # Nada se instala en runtime: pip y setuptools son 12 MB de equipaje.
-    && pip uninstall -y pip setuptools 2>/dev/null || true
+    && { pip uninstall -y pip setuptools 2>/dev/null || true; }
 
 COPY --from=fw /flash_image.bin /app/flash_image.bin
 COPY --from=fw /qemu_efuse.bin /app/qemu_efuse.bin
