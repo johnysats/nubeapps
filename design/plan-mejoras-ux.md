@@ -55,11 +55,12 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Las otra
 - **Decisiones:** el aviso de SeedSigner reemplaza al "Último firmado" de la línea de estado y va debajo de ella. Lo que hacen Kern y Jade se confirmó leyendo el firmware del tag empaquetado, sin firmar en vivo. De paso se corrigieron la ayuda de Goldfish (no lo decía) y la de Krux (el firmado solo vuelve a la carpeta con "Sign to SD card"), y ahí ya salió el `<nombre>` del ítem 8.
 
 ### 5. [P2] "Automático (el más reciente)" elige lo que no es
-- [ ] Hecho: `<hash>`.
+- [x] Hecho: `9f72c17`.
 - **Problema:** en una instalación nueva la cámara de SeedSigner, Kern y Krux apunta a `LEEME.txt`; después de firmar, SeedSigner deja el firmado en la misma carpeta y pasa a ser lo que ve la cámara.
 - **Solución:** sacar el automático y arrancar en "Ningún archivo", como las otras cuatro (decidido por el usuario el 2026-12-22).
 - **Archivos:** `camera.py` y página de seedsigner, kern y krux (y `dump.py` de seedsigner, que nombra el firmado según el archivo elegido).
 - **Listo cuando:** con la carpeta recién sembrada ninguna cámara muestra `LEEME.txt`, con un `*-signed.psbt` como más nuevo tampoco lo muestra, y pasan los smokes de kern y krux.
+- **Decisiones:** sin archivo la cámara ve blanco, como en Passport y Jade; los errores al leer uno elegido se siguen mostrando. Si el elegido se borra no salta a otro. `dump.py` no cambió: sin archivo ya usa `psbt-signed.psbt`.
 
 ### 6. [P2] La barra se desborda y los controles son chicos en el celular
 - [ ] Hecho: `<hash>`.
