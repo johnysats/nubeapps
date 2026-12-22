@@ -26,6 +26,7 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Las otra
 - **Solución:** ignorar el evento con ctrl/meta/alt, o si el foco está en `a, button, select, summary, input`. Un botón del dispositivo enfocado manda su propia tecla con Enter o espacio. Ojo: después de un click el foco queda en el botón, y las flechas tienen que seguir manejando el dispositivo.
 - **Archivos:** las cuatro páginas nombradas.
 - **Listo cuando:** `shell-check.mjs` da `enter-opens-help=true leaked=[]` en las siete; las flechas cambian `#file` enfocado; Enter sobre KEY1 enfocado manda KEY1; y con el foco en el `body`, o tras clickear un botón del dispositivo, las flechas lo siguen moviendo.
+- **Antes de empezar, arreglar el arnés** (avisos de la review del 2026-12-22): `shell-check.mjs` copia lo enviado apenas aprieta Enter y puede dar un `leaked=[]` falso, no falla con código de error y un simulador caído corta la salida de los otros; `sims.sh up` devuelve 0 aunque un contenedor no arranque; en `mobile-shots.mjs` sobran la carga de mocks y el puerto 4173 por defecto.
 
 ### 2. [P1] Un backend caído parece un dispositivo andando
 - [ ] Hecho: `<hash>`.
