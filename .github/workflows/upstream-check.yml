@@ -18,6 +18,10 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Con el clon superficial, "origin/main..rama" listaba commits viejos de main como si
+          # alguien los hubiera hecho a mano en la rama del bump, y el PR no se actualizaba mas.
+          fetch-depth: 0
 
       - name: Buscar tags nuevos y armar el bump
         id: bump

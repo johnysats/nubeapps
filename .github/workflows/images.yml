@@ -20,6 +20,9 @@ jobs:
   # sufijo -N: ahi el job tiene que taggear con "version", que es lo que busca el pin.
   versions:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read  # para buscar la ultima corrida verde (paso "changed")
     outputs:
       owner: ${{ steps.v.outputs.owner }}
       web_version: ${{ steps.v.outputs.web_version }}
@@ -97,16 +100,26 @@ jobs:
       # destino de todas las imagenes), un push sin historial contra que comparar, o un
       # workflow_dispatch.
       #
+      # Se compara contra la ultima corrida VERDE de la rama, no contra el push anterior: la
+      # imagen llega a GHCR antes que su smoke, y si el smoke fallaba, el push siguiente no la
+      # veia cambiada, la salteaba y el pin la publicaba igual.
+      #
       # Al agregar una app: sumarle aca su linea con el contexto, su clave de versions.yml
       # y los nombres de sus jobs.
       - id: changed
         env:
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           WORKFLOW: .github/workflows/images.yml
         run: |
           set -euo pipefail
           all=false
-          if [ "${{ github.event_name }}" != "push" ] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+          BEFORE=""
+          for sha in $(gh run list --workflow images.yml --branch "$GITHUB_REF_NAME" \
+                         --status success --limit 50 --json headSha --jq '.[].headSha'); do
+            if git merge-base --is-ancestor "$sha" HEAD 2>/dev/null; then BEFORE=$sha; break; fi
+          done
+          echo "comparando contra: ${BEFORE:-nada, se reconstruye todo}" >&2
+          if [ "$GITHUB_EVENT_NAME" != "push" ] || [ -z "$BEFORE" ]; then
             all=true
           elif ! git show "${BEFORE}:${WORKFLOW}" > /tmp/images-before.yml 2>/dev/null; then
             all=true  # el workflow es nuevo: no hay con que comparar los jobs
@@ -287,6 +300,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Que un update no borre la billetera, antes de los ~50 min de build.
+      - run: python3 images/jade-sim/flash-test.py
+
       - uses: docker/setup-qemu-action@v3
 
       - uses: docker/setup-buildx-action@v3
@@ -461,7 +477,7 @@ jobs:
   # Kern es el unico firmware del store que se puede probar sin ojos humanos: arranca en
   # segundos y se maneja por HTTP. Este recorrido reemplaza la prueba manual que pide cada
   # bump upstream -- carga una seed por la camara virtual, escanea un PSBT y lo firma.
-  # Si falla, el PR de bump no se mergea: algo cambio en la UI o en la camara.
+  # Si falla, el pin no corre y no se publica nada: algo cambio en la UI o en la camara.
   kern-smoke:
     needs: [versions, kern-manifest]
     if: needs.versions.outputs.build_kern == 'true'
@@ -661,7 +677,7 @@ jobs:
 
   # Como kern-smoke: el recorrido completo sin ojos humanos -- seed publica por SeedQR, PSBT
   # por UR animado, slide to sign, el QR firmado leido de la pantalla y la firma verificada
-  # con embit. Si falla, el PR de bump no se mergea.
+  # con embit. Si falla, el pin no corre y no se publica nada.
   goldfish-smoke:
     needs: [versions, goldfish-manifest]
     if: needs.versions.outputs.build_goldfish == 'true'
@@ -775,7 +791,7 @@ jobs:
           docker buildx imagetools inspect "${IMAGE}:${SPECTER_VERSION}"
 
   # Como kern-smoke: el recorrido completo sin ojos humanos -- PIN, seed publica y PSBT por el
-  # lector de QR, y la firma verificada con embit. Si falla, el PR de bump no se mergea.
+  # lector de QR, y la firma verificada con embit. Si falla, el pin no corre y no se publica nada.
   specter-smoke:
     needs: [versions, specter-manifest]
     if: needs.versions.outputs.build_specter == 'true'
@@ -889,7 +905,7 @@ jobs:
 
   # Como kern-smoke: el recorrido completo sin ojos humanos -- la clave por la webcam, un nodo de
   # prueba, la firma con el simulador de Goldfish y la transaccion en el mempool. Si falla, el
-  # PR de bump no se mergea.
+  # pin no corre y no se publica nada.
   dove-smoke:
     needs: [versions, dove-manifest]
     if: needs.versions.outputs.build_dove == 'true'
