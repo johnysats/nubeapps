@@ -79,11 +79,12 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Las otra
 - **Decisiones:** `#offline` vacío queda en el árbol de accesibilidad (sin fondo, no `visibility: hidden`) para que se anuncie al llenarse. Los nombres se miden con el árbol de Chromium; no se probó con un lector de pantalla real. En Jade, el progreso de un QR animado por webcam se anuncia en cada porcentaje.
 
 ### 8. [P2] La advertencia y el primer paso están escondidos
-- [ ] Hecho: `<hash>`.
+- [x] Hecho: `bec3d5e`.
 - **Problema:** "nunca con una seed que tenga fondos" es el último párrafo de una ayuda cerrada (`:193`), y la seed pública de ejemplo, que es el primer paso más seguro, no se nombra en la página.
 - **Solución:** una línea siempre visible con la advertencia, y en la ayuda que `ejemplo-seed-publica.txt` ya está en la carpeta para probar. De paso: `<nombre>` en el inglés de krux (`:584`), "hacé click" en pantallas táctiles, "webcam de tu equipo" y los mensajes sin acentos del servidor de goldfish.
 - **Archivos:** las siete páginas y `webui.py`/`readout.py` de goldfish.
 - **Listo cuando:** la advertencia se ve con la ayuda cerrada en las siete, y ningún diccionario `EN` contiene `&lt;nombre&gt;`.
+- **Decisiones:** la advertencia va después del estado, para no alejar el selector del dispositivo. Los mensajes que Goldfish dibuja dentro de la cámara siguen sin acentos (la fuente de PIL no los tiene) y solo en español; su línea de estado tampoco traduce la descripción de la escena.
 
 ### 9. [P3] Detalles que difieren entre copias
 - [ ] Hecho: `<hash>`.
