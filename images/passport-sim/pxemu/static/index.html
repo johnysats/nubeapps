@@ -72,8 +72,8 @@
     align-items: center; justify-content: center; line-height: 1.1;
   }
   .pad .num small {
-    font-size: 10px; font-weight: 500; letter-spacing: .5px;
-    color: var(--muted); margin-top: 2px;
+    font-size: 12px; font-weight: 500; letter-spacing: .5px;
+    color: #a3abba; margin-top: 2px;  /* --muted no llega a 4,5:1 sobre la tecla */
   }
   .pad .num small.sym { font-size: 13px; margin-top: 0; }
   .pad .num:active small, .pad .num.hit small { color: inherit; }
@@ -117,6 +117,7 @@
     border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
   }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .panel p { max-width: 70ch; }
   select {
     flex: 1 1 240px; background: #14171c; color: var(--text);
     border: 1px solid var(--edge); border-radius: 8px; padding: 8px 10px; font: inherit;
@@ -245,7 +246,7 @@
   </div>
   <div class="row" id="file-row">
     <select id="file" data-i18n-aria-label="file-label" aria-label="Archivo que ve la cámara"><option value="" data-i18n="none-option">Ningún archivo</option></select>
-    <button id="refresh" style="width:auto;padding:0 14px" data-i18n="btn-refresh">Actualizar</button>
+    <button id="refresh" style="width:auto;height:38px;padding:0 14px" data-i18n="btn-refresh">Actualizar</button>
   </div>
   <div class="row" id="webcam-row" hidden>
     <select id="webcam-device" data-i18n-aria-label="webcam-device-label" aria-label="Webcam a usar"></select>
@@ -293,10 +294,10 @@
 </details>
 
   <div class="row sizes">
-    <span style="color:var(--muted);font-size:13px" data-i18n="screen-label">Pantalla:</span>
-    <button data-zoom="1">240 px</button>
-    <button data-zoom="1.5">360 px</button>
-    <button data-zoom="2">480 px</button>
+    <span style="color:var(--muted);font-size:13px" data-i18n="size-label">Tamaño:</span>
+    <button data-zoom="1" data-i18n="size-small">Chico</button>
+    <button data-zoom="1.5" data-i18n="size-medium">Mediano</button>
+    <button data-zoom="2" data-i18n="size-large">Grande</button>
   </div>
   <p data-i18n="keys-help">Teclado: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> mueven,
      <kbd>Enter</kbd> es el botón <b>›</b>, <kbd>Esc</kbd> el <b>‹</b>, y los números del
@@ -730,7 +731,8 @@ const EN = {
   "camera-help": `Pick which file the camera sees as a QR, then open the scanner on the device.`,
   "none-option": "No file",
   "btn-refresh": "Refresh",
-  "screen-label": "Screen:",
+  "size-label": "Size:",
+  "size-small": "Small", "size-medium": "Medium", "size-large": "Large",
   "keys-help": `Keyboard: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move,
      <kbd>Enter</kbd> is the <b>›</b> button, <kbd>Esc</kbd> is <b>‹</b>, and the number keys
      are the PIN keypad.`,

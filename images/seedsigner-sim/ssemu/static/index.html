@@ -81,6 +81,7 @@
     border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
   }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .panel p { max-width: 70ch; }
   select {
     flex: 1 1 240px; background: #14171c; color: var(--text);
     border: 1px solid var(--edge); border-radius: 8px; padding: 8px 10px; font: inherit;
@@ -193,7 +194,7 @@
   </div>
   <div class="row" id="file-row">
     <select id="file" data-i18n-aria-label="file-label" aria-label="Archivo que ve la cámara"><option value="" data-i18n="none-option">Ningún archivo</option></select>
-    <button id="refresh" style="width:auto;padding:0 14px" data-i18n="btn-refresh">Actualizar</button>
+    <button id="refresh" style="width:auto;height:38px;padding:0 14px" data-i18n="btn-refresh">Actualizar</button>
   </div>
   <div class="row" id="webcam-row" hidden>
     <select id="webcam-device" data-i18n-aria-label="webcam-device-label" aria-label="Webcam a usar"></select>
@@ -238,10 +239,10 @@
 </details>
 
   <div class="row sizes">
-    <span style="color:var(--muted);font-size:13px" data-i18n="screen-label">Pantalla:</span>
-    <button data-zoom="1">240 px</button>
-    <button data-zoom="1.5">360 px</button>
-    <button data-zoom="2">480 px</button>
+    <span style="color:var(--muted);font-size:13px" data-i18n="size-label">Tamaño:</span>
+    <button data-zoom="1" data-i18n="size-small">Chico</button>
+    <button data-zoom="1.5" data-i18n="size-medium">Mediano</button>
+    <button data-zoom="2" data-i18n="size-large">Grande</button>
   </div>
   <p data-i18n="keys-help">Teclado: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> mueven,
      <kbd>Enter</kbd> selecciona, <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> son KEY1/2/3.</p>
@@ -624,7 +625,8 @@ const EN = {
   "camera-help": `Pick what the camera sees as a QR, then go to <em>Scan</em> on the device.`,
   "none-option": "No file",
   "btn-refresh": "Refresh",
-  "screen-label": "Screen:",
+  "size-label": "Size:",
+  "size-small": "Small", "size-medium": "Medium", "size-large": "Large",
   "keys-help": `Keyboard: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move,
      <kbd>Enter</kbd> selects, <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> are KEY1/2/3.`,
   "sim-warning": "⚠️ This is a simulator for learning and testing: never use a seed that holds funds.",

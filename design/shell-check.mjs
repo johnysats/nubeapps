@@ -3,7 +3,7 @@
 // Per app, at 390x844 over (simulated) HTTP: who gets each key (page control or device);
 // distance from the device to the file picker and
 // from the picker to the status, in ES and EN; the Files link no taller than the header at 390 and
-// 360 px, in ES and EN; the seed warning visible outside the help and no <placeholder> in the
+// 360 px, in ES and EN; picker and Refresh equally tall, here and at 1280 px; the seed warning visible outside the help and no <placeholder> in the
 // text, in ES and EN; top/height of picker, status and Files link (informative); and the offline
 // notice shows after losing the backend and goes away without a reload. On seedsigner, a mocked
 // `last_signed` shows the signed PSBT notice.
@@ -23,6 +23,12 @@ const keyboards = {
   seedsigner: { button: 'KEY1', arrow: 'KEY_DOWN', holds: true }, passport: { button: 'x', arrow: 'd', holds: true },
   krux: { button: 'PAGE', arrow: 'PAGE' }, jadeplus: { button: 'prev', arrow: 'next' },
 };
+
+// The picker and its Refresh button read as one control.
+async function sameHeight(page, expect, where) {
+  const [picker, refresh] = await page.evaluate(() => ['#file', '#refresh'].map(s => document.querySelector(s).getBoundingClientRect().height));
+  expect(`${where} picker and Refresh heights`, refresh, picker);
+}
 
 // What a screen reader gets, and what it would hear again on every refresh.
 async function a11y(app, i, expect) {
@@ -53,6 +59,7 @@ async function a11y(app, i, expect) {
     setTimeout(() => resolve([...same]), 6000);
   }));
   expect('live regions rewritten with the same text', rewritten, []);
+  await sameHeight(page, expect, '1280px');
   const cdp = await ctx.newCDPSession(page);
   for (const lang of ['es', 'en']) {
     await page.click(`[data-lang="${lang}"]`);
@@ -123,6 +130,7 @@ async function check(app, i) {
     expect(`${lang} warning and placeholders`, got, { warning: warnings[lang], placeholders: null });
   };
   await notes('es');
+  await sameHeight(page, expect, 'touch');
   const gaps = [await near('es')];
   const boxes = await page.evaluate(() => ['#file', '#status', 'header a'].map(s => {
     const r = document.querySelector(s).getBoundingClientRect();
