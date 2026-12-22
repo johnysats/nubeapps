@@ -2,8 +2,7 @@
 use std::collections::HashMap;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
-use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, Condvar, LazyLock, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::{json, Value};
@@ -120,42 +119,50 @@ fn invoke(app: &AppHandle, name: &str, body: &[u8]) -> Body {
         }
     }
     let (app, name) = (app.clone(), name.to_string());
-    let (tx, rx) = channel();
+    let id = format!("{:032x}", rand::random::<u128>());
+    let job = Arc::new(Job { outcome: Mutex::new(None), done: Condvar::new(), asked: Mutex::new(Instant::now()) });
+    {
+        let mut jobs = JOBS.lock().unwrap();
+        jobs.retain(|_, j| j.outcome.lock().unwrap().is_none() || j.asked.lock().unwrap().elapsed() < JOB_TTL);
+        jobs.insert(id.clone(), job.clone());
+    }
+    let work = job.clone();
     std::thread::spawn(move || {
         let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| ipc::call(&name, &app, &args)));
-        let _ = tx.send(run.map_err(|_| ()));
+        *work.outcome.lock().unwrap() = Some(run.map_err(|_| ()));
+        work.done.notify_all();
     });
-    wait_job(format!("{:032x}", rand::random::<u128>()), rx)
+    wait_job(&id, &job)
 }
 
 // ---- comandos largos: la primera sincronizacion privada son varios minutos, y el navegador y los
 // proxies cortan un pedido sin respuesta. Pasado POLL se contesta 202 con un numero, y la pagina
-// vuelve a preguntar por el resultado.
+// vuelve a preguntar por el resultado. El trabajo sigue anotado despues de contestar: si la
+// conexion se corto con la respuesta en camino, preguntar otra vez da lo mismo.
 
 type Outcome = Result<Option<ipc::Reply>, ()>;
-static JOBS: LazyLock<Mutex<HashMap<String, (Instant, Receiver<Outcome>)>>> = LazyLock::new(Default::default);
-/// Un resultado que ninguna pagina vino a buscar (se cerro la pestana).
+struct Job {
+    outcome: Mutex<Option<Outcome>>,
+    done: Condvar,
+    asked: Mutex<Instant>,
+}
+static JOBS: LazyLock<Mutex<HashMap<String, Arc<Job>>>> = LazyLock::new(Default::default);
+/// Lo que se guarda un resultado desde la ultima vez que lo pidieron.
 const JOB_TTL: Duration = Duration::from_secs(600);
 
 fn job_result(id: &str) -> Body {
-    let job = JOBS.lock().unwrap().remove(id);
+    let job = JOBS.lock().unwrap().get(id).cloned();
     match job {
-        Some((_, rx)) => wait_job(id.into(), rx),
+        Some(job) => wait_job(id, &job),
         None => fail(404, "Dove restarted while it was working on this. Try again."),
     }
 }
 
-fn wait_job(id: String, rx: Receiver<Outcome>) -> Body {
-    let outcome = match rx.recv_timeout(POLL) {
-        Ok(outcome) => outcome,
-        Err(RecvTimeoutError::Disconnected) => Err(()),
-        Err(RecvTimeoutError::Timeout) => {
-            let mut jobs = JOBS.lock().unwrap();
-            jobs.retain(|_, (asked, _)| asked.elapsed() < JOB_TTL);
-            jobs.insert(id.clone(), (Instant::now(), rx));
-            return json_reply(202, &json!(id));
-        }
-    };
+fn wait_job(id: &str, job: &Job) -> Body {
+    *job.asked.lock().unwrap() = Instant::now();
+    let outcome = job.outcome.lock().unwrap();
+    let (outcome, _) = job.done.wait_timeout_while(outcome, POLL, |o| o.is_none()).unwrap();
+    let Some(outcome) = outcome.clone() else { return json_reply(202, &json!(id)) };
     match outcome {
         Ok(Some(Ok(v))) => json_reply(200, &v),
         // 422 y no 500: es la respuesta normal de un comando que dijo que no

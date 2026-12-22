@@ -252,6 +252,8 @@ def smoke(page):
     mode = run("docker", "exec", DOVE, "stat", "-c", "%a", "/data")
     check(mode == "700", f"la carpeta de datos quedo privada, como la pide Tor ({mode})")
 
+    long_command()
+
     # 4. Armar la transaccion.
     page.click("#w-send")
     page.fill("#s-to", STRANGER)
@@ -305,6 +307,29 @@ def smoke(page):
     expect(page.locator("#v-wallet")).to_be_visible(timeout=15_000)
     check(True, "la billetera sigue despues de reiniciar")
     shot(page, "reiniciada")
+
+
+def long_command():
+    """Un comando de mas de 20 s contesta 202, y su resultado aguanta que se corte la conexion."""
+    def api(path, body=None, timeout=30):
+        request = urllib.request.Request(f"{DOVE_URL}/api/{path}", data=body, headers={"X-Dove": "1"})
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.status, json.load(response)
+
+    # con el nodo en pausa, pedirle las comisiones queda esperando
+    run("docker", "pause", NODE)
+    try:
+        status, job = api("invoke/fee_rates", b"{}")
+        check(status == 202, "un comando largo contesta 202")
+        try:
+            api(f"result/{job}", timeout=2)  # la conexion se corta a mitad de la espera
+            check(False, "el pedido tenia que quedar esperando")
+        except TimeoutError:
+            pass
+    finally:
+        run("docker", "unpause", NODE)
+    first = wait_for(lambda: [a for a in [api(f"result/{job}")] if a[0] == 200], "el resultado llego despues del corte")
+    check(first == [api(f"result/{job}")], "y se puede volver a pedir")
 
 
 def clean():

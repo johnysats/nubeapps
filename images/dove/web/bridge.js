@@ -23,9 +23,16 @@
     // still working (a first sync takes minutes): ask again for the result
     while (response.status === 202) {
       const id = await response.json();
-      const ask = () => reach("result/" + id);
-      // one dropped connection doesn't lose it
-      response = await ask().catch(() => new Promise((r) => setTimeout(r, 3000)).then(ask));
+      // a dropped connection (Wi-Fi, a phone asleep) doesn't lose it: the server keeps the result
+      for (let tries = 0; ; tries++) {
+        try {
+          response = await reach("result/" + id);
+          break;
+        } catch (e) {
+          if (tries >= 20) throw e;
+          await new Promise((r) => setTimeout(r, 3000));
+        }
+      }
     }
     return result(response);
   };
