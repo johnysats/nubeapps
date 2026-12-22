@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SeedSigner Simulator</title>
 <style>
   :root {
@@ -121,6 +121,30 @@
     background: #0f1216; border: 1px solid var(--edge); border-radius: 4px;
     padding: 1px 5px; font-size: 13px;
   }
+  /* Sin maximum-scale se puede hacer zoom; un doble toque sobre el dispositivo no debe hacerlo. */
+  .device { touch-action: manipulation; }
+  header b, header a { white-space: nowrap; }
+  @media (max-width: 720px) {
+    /* En el celular no hay tamaño para elegir: el dispositivo usa el ancho disponible,
+       sea cual sea el guardado. */
+    header b span, .row.sizes { display: none; }
+    .screen { width: min(90vw, 360px); height: min(90vw, 360px); }
+    body[data-zoom="1"] .screen img { image-rendering: auto; }
+  }
+  @media (pointer: coarse) {
+    header { height: 52px; }
+    button, .langsel button { min-width: 44px; min-height: 44px; }
+    header a { min-height: 44px; }
+    /* Con menos de 16 px, iOS hace zoom al enfocar un selector. */
+    select { min-height: 44px; font-size: 16px; }
+    .nocam summary, details.howto summary { padding: 12px 0; line-height: 20px; }
+    details.howto { margin-top: 4px; padding-top: 0; }
+    /* Area de toque mas alta sin mover el texto: el padding vertical de un inline no ocupa lugar, y el margen devuelve el horizontal. */
+    p a { padding: 15px 8px; margin: 0 -8px; }
+    /* Lo que crecen los controles sale de los huecos: el selector sigue junto al dispositivo. */
+    body { gap: 10px; }
+    .panel { gap: 4px; padding-top: 4px; }
+  }
 </style>
 </head>
 <body>
@@ -132,7 +156,7 @@
       <button type="button" data-lang="es" aria-pressed="true">ES</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
     </div>
-    <a href="files/" target="_blank" rel="noopener" data-i18n="files-link">Archivos (MicroSD) ↗</a>
+    <a href="files/" target="_blank" rel="noopener" data-i18n="files-link">Archivos ↗</a>
   </div>
 </header>
 
@@ -192,7 +216,7 @@
      (en Sparrow: <em>Send → Create Transaction → Save Transaction</em>; también Nunchuk,
      Electrum o Blue Wallet). Sirve tanto el <code>.psbt</code> binario como el mismo
      contenido en base64.</p>
-  <p data-i18n="howto-upload"><b>Cómo los subís.</b> Abrí <b>Archivos (MicroSD)</b> arriba a la derecha y arrastrá el
+  <p data-i18n="howto-upload"><b>Cómo los subís.</b> Abrí <b>Archivos</b> arriba a la derecha y arrastrá el
      archivo ahí, o usá el botón <b>+</b> → <em>New file</em> del explorador para escribir
      las palabras sin salir del navegador. Volvé acá, tocá <b>Actualizar</b> y elegilo en la
      lista: SeedSigner no lee la MicroSD, todo entra por la cámara.
@@ -578,7 +602,7 @@ const EN = {
   "offline": "No connection to the simulator. Retrying…",
   "lang-group": "Language",
   "subtitle": "· simulator",
-  "files-link": "Files (MicroSD) ↗",
+  "files-link": "Files ↗",
   "screen-alt": "SeedSigner screen",
   "key-up": "Up",
   "key-down": "Down",
@@ -601,7 +625,7 @@ const EN = {
      account (in Sparrow: <em>Send → Create Transaction → Save Transaction</em>; also
      Nunchuk, Electrum or Blue Wallet). Either the binary <code>.psbt</code> or the same
      content in base64 works.`,
-  "howto-upload": `<b>How to upload them.</b> Open <b>Files (MicroSD)</b> at the top right and
+  "howto-upload": `<b>How to upload them.</b> Open <b>Files</b> at the top right and
      drag the file there, or use the <b>+</b> → <em>New file</em> button in the explorer to
      type the words without leaving the browser. Come back here, tap <b>Refresh</b> and pick
      it from the list: SeedSigner doesn't read the MicroSD, everything comes in through the

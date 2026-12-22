@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Passport Simulator</title>
 <style>
   :root {
@@ -158,6 +158,30 @@
     background: #0f1216; border: 1px solid var(--edge); border-radius: 4px;
     padding: 1px 5px; font-size: 13px;
   }
+  /* Sin maximum-scale se puede hacer zoom; un doble toque sobre el dispositivo no debe hacerlo. */
+  .device { touch-action: manipulation; }
+  header b, header a { white-space: nowrap; }
+  @media (max-width: 760px) {
+    /* En el celular no hay tamaño para elegir: el dispositivo usa el ancho disponible,
+       sea cual sea el guardado. */
+    header b span, .row.sizes { display: none; }
+    :root { --w: min(360px, calc(100vw - 64px)); }
+    body[data-zoom="1"] .screen img { image-rendering: auto; }
+  }
+  @media (pointer: coarse) {
+    header { height: 52px; }
+    button, .langsel button { min-width: 44px; min-height: 44px; }
+    header a { min-height: 44px; }
+    /* Con menos de 16 px, iOS hace zoom al enfocar un selector. */
+    select { min-height: 44px; font-size: 16px; }
+    .nocam summary, details.howto summary { padding: 12px 0; line-height: 20px; }
+    details.howto { margin-top: 4px; padding-top: 0; }
+    /* Area de toque mas alta sin mover el texto: el padding vertical de un inline no ocupa lugar, y el margen devuelve el horizontal. */
+    p a { padding: 15px 8px; margin: 0 -8px; }
+    /* Lo que crecen los controles sale de los huecos: el selector sigue junto al dispositivo. */
+    body { gap: 10px; }
+    .panel { gap: 4px; padding-top: 4px; }
+  }
 </style>
 </head>
 <body>
@@ -169,7 +193,7 @@
       <button type="button" data-lang="es" aria-pressed="true">ES</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
     </div>
-    <a href="files/" target="_blank" rel="noopener" data-i18n="files-link">Archivos (MicroSD) ↗</a>
+    <a href="files/" target="_blank" rel="noopener" data-i18n="files-link">Archivos ↗</a>
   </div>
 </header>
 
@@ -248,7 +272,7 @@
      carpeta como <code>&lt;nombre&gt;-signed-001.psbt</code> (el original se borra). Por
      <b>QR</b>: elegilo acá arriba y usá <em>Sign with QR Code</em>; el Passport muestra el firmado
      en pantalla y el botón <b>‹</b> lo guarda en <code>transactions/</code>.</p>
-  <p data-i18n="howto-upload"><b>Cómo los subís.</b> Abrí <b>Archivos (MicroSD)</b> arriba a la derecha y arrastrá el
+  <p data-i18n="howto-upload"><b>Cómo los subís.</b> Abrí <b>Archivos</b> (la MicroSD del dispositivo) arriba a la derecha y arrastrá el
      archivo ahí, o usá el botón <b>+</b> → <em>New file</em> del explorador para escribir
      las palabras sin salir del navegador. Volvé acá, tocá <b>Actualizar</b> y elegilo en la
      lista.
@@ -663,7 +687,7 @@ const EN = {
   "offline": "No connection to the simulator. Retrying…",
   "lang-group": "Language",
   "subtitle": "· simulator",
-  "files-link": "Files (MicroSD) ↗",
+  "files-link": "Files ↗",
   "screen-alt": "Passport screen",
   "key-x": "Left button: whatever the ‹ icon on the screen says",
   "key-y": "Right button: whatever the › icon on the screen says",
@@ -705,7 +729,7 @@ const EN = {
      same folder as <code>&lt;name&gt;-signed-001.psbt</code> (the original is deleted). Over
      <b>QR</b>: pick it above and use <em>Sign with QR Code</em>; the Passport shows the signed one on
      screen and the <b>‹</b> button saves it under <code>transactions/</code>.`,
-  "howto-upload": `<b>How to upload them.</b> Open <b>Files (MicroSD)</b> at the top right and
+  "howto-upload": `<b>How to upload them.</b> Open <b>Files</b> (the device's MicroSD) at the top right and
      drag the file there, or use the <b>+</b> → <em>New file</em> button in the explorer to
      type the words without leaving the browser. Come back here, tap <b>Refresh</b> and pick
      it from the list.

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Specter DIY Simulator</title>
 <style>
   :root {
@@ -117,6 +117,29 @@
                      border-radius: 6px; padding: 3px 7px; font: inherit; font-weight: 600;
                      font-size: 11px; cursor: pointer; height: auto; min-width: 0; }
   .langsel button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: transparent; }
+  /* Sin maximum-scale se puede hacer zoom; un doble toque sobre el dispositivo no debe hacerlo. */
+  .device { touch-action: manipulation; }
+  header b, header a { white-space: nowrap; }
+  @media (max-width: 720px) {
+    /* En el celular no hay tamaño para elegir: el dispositivo usa el ancho disponible,
+       sea cual sea el guardado. */
+    header b span, .row.sizes { display: none; }
+    #device { width: min(88vw, 420px); }
+  }
+  @media (pointer: coarse) {
+    header { height: 52px; }
+    button, .langsel button { min-width: 44px; min-height: 44px; }
+    header a { min-height: 44px; }
+    /* Con menos de 16 px, iOS hace zoom al enfocar un selector. */
+    select { min-height: 44px; font-size: 16px; }
+    .nocam summary, details.howto summary { padding: 12px 0; line-height: 20px; }
+    details.howto { margin-top: 4px; padding-top: 0; }
+    /* Area de toque mas alta sin mover el texto: el padding vertical de un inline no ocupa lugar, y el margen devuelve el horizontal. */
+    p a { padding: 15px 8px; margin: 0 -8px; }
+    /* Lo que crecen los controles sale de los huecos: el selector sigue junto al dispositivo. */
+    body { gap: 10px; }
+    .panel { gap: 4px; padding-top: 4px; }
+  }
 </style>
 </head>
 <body>
@@ -128,7 +151,7 @@
       <button type="button" data-lang="es" aria-pressed="true">ES</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
     </div>
-    <a href="files/" target="_blank" rel="noopener" data-i18n="files-link">Archivos (MicroSD) ↗</a>
+    <a href="files/" target="_blank" rel="noopener" data-i18n="files-link">Archivos ↗</a>
   </div>
 </header>
 
@@ -177,7 +200,7 @@
      Electrum o Blue Wallet). Sirve tanto el <code>.psbt</code> binario como el mismo
      contenido en base64.
      Los PSBT largos llegan al lector en varias partes, como un QR animado.</p>
-  <p data-i18n="howto-upload"><b>Cómo los subís.</b> Abrí <b>Archivos (MicroSD)</b> arriba a la derecha y arrastrá el
+  <p data-i18n="howto-upload"><b>Cómo los subís.</b> Abrí <b>Archivos</b> (la MicroSD del dispositivo) arriba a la derecha y arrastrá el
      archivo ahí, o usá el botón <b>+</b> → <em>New file</em> del explorador para escribir las
      palabras sin salir del navegador. Es la misma carpeta que el dispositivo abre con
      <em>Open SD card file</em>.
@@ -535,7 +558,7 @@ const EN = {
   "offline": "No connection to the simulator. Retrying…",
   "lang-group": "Language",
   "subtitle": "· simulator",
-  "files-link": "Files (MicroSD) ↗",
+  "files-link": "Files ↗",
   "device-alt": "Specter DIY: touch the screen to operate it",
   "hint": "👆 The screen is touch: click directly on it",
   "h2-camera": "Camera",
@@ -561,7 +584,7 @@ const EN = {
      Nunchuk, Electrum or Blue Wallet). Either the binary <code>.psbt</code> or the same
      content in base64 works.
      Long PSBTs reach the reader in several parts, like an animated QR.`,
-  "howto-upload": `<b>How to upload them.</b> Open <b>Files (MicroSD)</b> at the top right and
+  "howto-upload": `<b>How to upload them.</b> Open <b>Files</b> (the device's MicroSD) at the top right and
      drag the file there, or use the <b>+</b> → <em>New file</em> button in the explorer to
      type the words without leaving the browser. It's the same folder the device opens with
      <em>Open SD card file</em>.

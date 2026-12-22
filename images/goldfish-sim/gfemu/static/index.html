@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Goldfish Simulator</title>
 <style>
   :root {
@@ -121,6 +121,29 @@
   button:disabled { opacity: .45; cursor: not-allowed; }
   .note { border: 1px dashed var(--edge); border-radius: 8px; padding: 8px 10px; }
   [hidden] { display: none !important; }
+  /* Sin maximum-scale se puede hacer zoom; un doble toque sobre el dispositivo no debe hacerlo. */
+  .device { touch-action: manipulation; }
+  header b, header a { white-space: nowrap; }
+  @media (max-width: 720px) {
+    /* En el celular no hay tamaño para elegir: el dispositivo usa el ancho disponible,
+       sea cual sea el guardado. */
+    header b span, .row.sizes { display: none; }
+    #device { width: min(88vw, 480px); }
+  }
+  @media (pointer: coarse) {
+    header { height: 52px; }
+    button, .langsel button { min-width: 44px; min-height: 44px; }
+    header a { min-height: 44px; }
+    /* Con menos de 16 px, iOS hace zoom al enfocar un selector. */
+    select { min-height: 44px; font-size: 16px; }
+    .nocam summary, details.howto summary { padding: 12px 0; line-height: 20px; }
+    details.howto { margin-top: 4px; padding-top: 0; }
+    /* Area de toque mas alta sin mover el texto: el padding vertical de un inline no ocupa lugar, y el margen devuelve el horizontal. */
+    p a { padding: 15px 8px; margin: 0 -8px; }
+    /* Lo que crecen los controles sale de los huecos: el selector sigue junto al dispositivo. */
+    body { gap: 10px; }
+    .panel { gap: 4px; padding-top: 4px; }
+  }
 </style>
 </head>
 <body>

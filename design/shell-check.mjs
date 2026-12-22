@@ -2,7 +2,8 @@
 //   node design/shell-check.mjs        (exit 1 if any check fails or a page is down)
 // Per app, at 390x844 over (simulated) HTTP: who gets each key (page control or device);
 // distance from the device to the file picker and
-// from the picker to the status, in ES and EN; top/height of picker, status and Files link (informative); and the offline
+// from the picker to the status, in ES and EN; the Files link no taller than the header at 390 and
+// 360 px, in ES and EN; top/height of picker, status and Files link (informative); and the offline
 // notice shows after losing the backend and goes away without a reload. On seedsigner, a mocked
 // `last_signed` shows the signed PSBT notice.
 // Device and camera requests are intercepted.
@@ -23,7 +24,7 @@ async function check(app, i) {
   const expect = (name, got, want) => {
     if (JSON.stringify(got) !== JSON.stringify(want)) failed.push(`${name}: ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
   };
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await ctx.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { value: false }));
   const page = await ctx.newPage();
   let sent = [];
@@ -37,6 +38,12 @@ async function check(app, i) {
     return { gap: Math.round(box('#file').top - box('.device').bottom), status: Math.round(box('#status').top - box('#file-row').bottom) };
   });
   const near = async lang => {
+    // A link that wraps to two lines gets taller than the bar it lives in.
+    for (const width of [360, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const [link, bar] = await page.evaluate(() => ['header a', 'header'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().height)));
+      expect(`${lang} ${width}px Files link ${link}px fits the ${bar}px header`, link <= bar, true);
+    }
     const { gap, status } = await layout();
     expect(`${lang} device to picker ${gap}px is under 140`, gap < 140, true);
     expect(`${lang} picker to status ${status}px is under 40`, status < 40, true);
