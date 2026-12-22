@@ -163,7 +163,7 @@
     <button id="src-webcam" aria-pressed="false" data-i18n="src-webcam">Webcam</button>
   </div>
   <div class="row" id="file-row">
-    <select id="file"><option value="" data-i18n="auto-option">Automático (el más reciente)</option></select>
+    <select id="file"><option value="" data-i18n="none-option">Ningún archivo</option></select>
     <button id="refresh" style="width:auto;padding:0 14px" data-i18n="btn-refresh">Actualizar</button>
   </div>
   <div class="row" id="webcam-row" hidden>
@@ -356,7 +356,7 @@ let lastState = null;
 function render(state) {
   lastState = state;
   const current = select.value;
-  select.innerHTML = `<option value="">${t("auto-option", "Automático (el más reciente)")}</option>`;
+  select.innerHTML = `<option value="">${t("none-option", "Ningún archivo")}</option>`;
   for (const name of state.files) {
     const option = document.createElement("option");
     option.value = option.textContent = name;
@@ -389,7 +389,9 @@ function render(state) {
           : t("status-webcam-wait", "Esperando cuadros de la webcam…"))
     : state.resolved
       ? `${t("status-showing", "La cámara está mostrando")}: ${state.resolved}`
-      : t("status-empty", "No hay archivos en la carpeta todavía.");
+      : state.files.length
+        ? t("status-pick", "Elegí un archivo para mostrarle a la cámara.")
+        : t("status-empty", "No hay archivos en la carpeta todavía.");
   status.textContent = text;
   document.getElementById("signed").hidden = !state.last_signed;
   document.getElementById("signed-name").textContent = state.last_signed || "";
@@ -585,7 +587,7 @@ const EN = {
   "key-select": "Select",
   "h2-camera": "Camera",
   "camera-help": `Pick what the camera sees as a QR, then go to <em>Scan</em> on the device.`,
-  "auto-option": "Automatic (most recent)",
+  "none-option": "No file",
   "btn-refresh": "Refresh",
   "screen-label": "Screen:",
   "keys-help": `Keyboard: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move,
@@ -615,6 +617,7 @@ const EN = {
   "howto-privacy": `It's a simulator and these files are stored unencrypted on your Umbrel:
      use it to learn and test, never with a seed that holds real funds.`,
   "status-showing": "The camera is showing",
+  "status-pick": "Pick a file to show to the camera.",
   "status-empty": "There are no files in the folder yet.",
   "signed-saved": "Signed PSBT saved to",
   "signed-files": "Files",

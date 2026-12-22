@@ -60,7 +60,7 @@ class SourceSelector:
 
     def __init__(self, directory):
         self.directory = directory
-        self.selected = None  # None = automatico (el mas reciente)
+        self.selected = None  # None = ningun archivo: la camara ve blanco
         self.source = "file"
         self._webcam = None  # el ultimo cuadro de la webcam (PIL, RGB)
         self._webcam_seq = 0
@@ -146,15 +146,14 @@ class SourceSelector:
         return None
 
     def resolve(self):
-        """Ruta completa del archivo que ve la camara, o None si no hay ninguno."""
+        """Ruta completa del archivo elegido, o None si no hay ninguno (o ya no existe)."""
         with self._lock:
             selected = self.selected
         if selected:
             path = os.path.join(self.directory, selected)
             if os.path.isfile(path):
                 return path
-        names = self.list_files()
-        return os.path.join(self.directory, names[0]) if names else None
+        return None
 
 
 source = SourceSelector(os.environ.get("KXEMU_SD_DIR", "/data/sd"))
@@ -277,7 +276,6 @@ class VirtualCamera:
     def _load(self, path):
         self._parts, self._image, self._error, self._index, self._cached = [], None, None, 0, None
         if path is None:
-            self._error = "Sin archivos.\nSubi un PSBT o un descriptor en /files"
             return
         try:
             if os.path.splitext(path)[1].lower() in IMAGE_SUFFIXES:
@@ -334,8 +332,10 @@ class VirtualCamera:
                 image = _centered(self._image)
             elif self._parts:
                 image = _centered(_qr_image(self._parts[self._index]))
+            elif self._error:
+                image = _message_image(self._error)
             else:
-                image = _message_image(self._error or "Sin archivos")
+                image = Image.new("RGB", (FRAME_SIDE, FRAME_SIDE), "white")
             self._cached = _to_bgr(image)
             self._shown_at = now
         return self._cached

@@ -1,8 +1,8 @@
 """Camara virtual: el "mundo" que ve el SeedSigner es un archivo de la MicroSD.
 
 SeedSigner no tiene E/S por archivos: todo entra por la camara escaneando QRs. Como en
-un contenedor no hay webcam, el archivo que elegis en la pagina (o el mas reciente de la
-carpeta) se codifica como QR -- animado si es un PSBT -- y se sirve como frames de video.
+un contenedor no hay webcam, el archivo que elegis en la pagina
+se codifica como QR -- animado si es un PSBT -- y se sirve como frames de video.
 El resultado es el flujo real del dispositivo: entras a Scan y "ves" el QR.
 
 Por HTTPS la fuente puede ser la **webcam del navegador**: la pagina manda JPEG de 640x480 a
@@ -48,7 +48,7 @@ class SourceSelector:
 
     def __init__(self, directory: Path):
         self.directory = directory
-        self.selected = None  # None = automatico (el mas reciente)
+        self.selected = None  # None = ningun archivo: la camara ve blanco
         self.source = "file"
         self._webcam = None  # el ultimo cuadro de la webcam (PIL, RGB)
         self._webcam_seq = 0
@@ -135,8 +135,7 @@ class SourceSelector:
             path = self.directory / selected
             if path.is_file():
                 return path
-        files = self.list_files()
-        return files[0] if files else None
+        return None
 
 
 source = SourceSelector(Path(os.environ.get("SSEMU_SD_DIR", "/data/MicroSD")))
@@ -255,7 +254,7 @@ class FileQRVideoStream:
     def _load(self, path):
         self._path = path
         if path is None:
-            self._kind, self._payload = "error", "Sin archivos.\nSubi un PSBT en /files"
+            self._kind, self._payload = "blank", None
             return
         try:
             self._kind, self._payload = _load_source(path)
@@ -280,6 +279,8 @@ class FileQRVideoStream:
             return frame
         if self._kind == "encoder":
             return _qr_image(self._payload.next_part(), side)
+        if self._kind == "blank":
+            return Image.new("RGB", (side, side), "white")
         return _message_image(str(self._payload), side)
 
     def read(self):
