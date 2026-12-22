@@ -1,0 +1,96 @@
+manifestVersion: 1
+id: nubeapps-specter
+category: Bitcoin
+name: Specter DIY
+version: "1.10.5"
+tagline: The Specter DIY signer in your browser, no device needed / El firmador Specter DIY en tu navegador, sin dispositivo
+description: >-
+  WARNING: this is a simulator, not a hardware wallet. The seed goes through your Umbrel and
+  your browser, files are stored unencrypted and the PIN protects nothing. Use a test seed,
+  never one holding funds, and never carry a seed made here into the real world.
+
+
+  Specter DIY, by Specter Solutions, is a Bitcoin signer you build yourself from an
+  off-the-shelf STM32F469 discovery board, with a large touchscreen, and a QR code reader. It
+  signs PSBTs for single-sig, multisig and miniscript wallets, and derives BIP-85 child seeds.
+
+
+  This app runs the simulator that ships with the firmware (upstream, unpatched) and shows it
+  in your browser: the device is all touchscreen, so click straight on the screen.
+
+
+  - QR reader: pick a file from the folder at /files on the page and tap "Scan QR code" on the
+    device. A PSBT arrives in parts, like an animated QR; a 12 or 24 word seed goes in as text
+
+  - Webcam: if you open the app over umbrelOS HTTPS (Settings > Advanced settings > Network,
+    with its certificate installed), the reader can use the webcam of the computer or phone you
+    browse from instead: show it your wallet's QR or a printed SeedQR. It turns off by itself
+    when the device stops scanning
+
+  - MicroSD: that same folder is what the device opens with "Open SD card file"
+
+  - Signed PSBT: when the device shows it as a QR, it is also saved to /files as
+    name-signed.psbt
+
+
+  Not included: the USB connection to a computer, and smartcards.
+
+
+  --- En espanol ---
+
+
+  ATENCION: esto es un simulador, no una billetera de hardware. La seed pasa por tu Umbrel y tu
+  navegador, los archivos quedan guardados sin cifrar y el PIN no protege nada. Usa una seed de
+  prueba, nunca una con fondos, y nunca te lleves al mundo real una seed creada aca.
+
+
+  Specter DIY, de Specter Solutions, es un firmador de Bitcoin que armas vos con una placa
+  comun (STM32F469 discovery, con una pantalla tactil grande) y un lector de codigos QR. Firma
+  PSBTs de billeteras single-sig, multisig y miniscript, y deriva seeds hijas BIP-85.
+
+
+  Esta app corre el simulador que trae el propio firmware (upstream, sin parches) y lo muestra
+  en el navegador: el dispositivo es todo pantalla tactil, asi que haces click directo sobre
+  ella.
+
+
+  - Lector de QR: elegis en la pagina un archivo de la carpeta en /files y tocas "Scan QR code"
+    en el dispositivo. Un PSBT llega en partes, como un QR animado; una seed de 12 o 24
+    palabras entra como texto
+
+  - Webcam: si abris la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red,
+    con su certificado instalado), el lector puede usar en cambio la webcam de la computadora o
+    el celular desde el que navegas: mostrale el QR de tu billetera o un SeedQR impreso. Se
+    apaga sola cuando el dispositivo deja de escanear
+
+  - MicroSD: esa misma carpeta es la que el dispositivo abre con "Open SD card file"
+
+  - PSBT firmado: cuando el dispositivo lo muestra como QR, queda guardado tambien en /files
+    como nombre-signed.psbt
+
+
+  No incluye la conexion USB a una computadora ni las smartcards.
+releaseNotes: >-
+  First release, with Specter DIY 1.10.5.
+
+
+  --- En espanol ---
+
+
+  Primera version, con Specter DIY 1.10.5.
+developer: Specter Solutions (firmware) / NubeApps (paquete)
+website: https://github.com/cryptoadvance/specter-diy
+dependencies: []
+repo: https://github.com/cryptoadvance/specter-diy
+support: https://github.com/johnysats/nubeapps/issues
+
+port: 8621
+icon: https://raw.githubusercontent.com/johnysats/nubeapps/main/assets/specter.svg
+gallery: []
+path: ""
+
+defaultUsername: ""
+defaultPassword: ""
+
+submitter: NubeApps
+submission: ""

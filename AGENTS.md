@@ -10,7 +10,7 @@ una app instalable. `id` del store: `nubeapps` (prefija obligatoriamente cada ap
 | `umbrel-app-store.yml` | id + name del store |
 | `nubeapps-seedsigner/` | app: simulador SeedSigner + cámara virtual alimentada desde `/files` |
 | `nubeapps-krux/` | app: simulador Krux (Maix Amigo táctil) + MicroSD y cámara virtual desde `/files` |
-| `images/sim-web/` | nginx que rutea `/` → sim:6080 y `/files` → filebrowser (lo usan los seis simuladores) |
+| `images/sim-web/` | nginx que rutea `/` → sim:6080 y `/files` → filebrowser (lo usan los siete simuladores) |
 | `images/seedsigner-sim/` | firmware de SeedSigner upstream + el shim `ssemu` que reemplaza el hardware |
 | `images/krux-sim/` | firmware de Krux upstream + el shim `kxemu` que lo corre headless |
 | `nubeapps-jadeplus/` | app: simulador Blockstream Jade Plus (firmware real en QEMU) + cámara virtual desde `/files` |
@@ -23,6 +23,8 @@ una app instalable. `id` del store: `nubeapps` (prefija obligatoriamente cada ap
 | `images/passport-sim/` | firmware de Passport 2 compilado nativo + el shim `pxemu` que le pone carcasa web |
 | `nubeapps-goldfish/` | app: simulador Goldfish (firmador sin memoria de Alby) + cámara virtual desde `/files` |
 | `images/goldfish-sim/` | simulador de escritorio de Goldfish (upstream) + el shim `gfemu` que lo sirve por web |
+| `nubeapps-specter/` | app: simulador Specter DIY (STM32F469 táctil) + MicroSD y lector de QR desde `/files` |
+| `images/specter-sim/` | simulador de Specter DIY (upstream) + el shim `spemu` que lo sirve por web |
 | `nubeapps-donate/` | app: página para donar al mantenedor del store (widget de Blink) |
 | `images/donate/` | nginx + el widget de Blink vendorizado y despojado de sus llamadas externas |
 | `images/*/help/` | `LEEME.txt` + `ejemplo-seed-publica.txt`, sembrados en la carpeta compartida |
@@ -645,6 +647,65 @@ Pantalla de inicio: Scan (0.5, 0.80); con la seed cargada, Scan QR (0.5, 0.87); 
 de revisión y direcciones también caen en (0.5, 0.87); slide to sign: arrastre en y=0.78 de
 x=0.18 a x=0.96.
 
+## nubeapps-specter
+
+```
+app_proxy → web (imagen compartida sim-web) ─┬─ /      → sim:6080  (carcasa web, long-poll + táctil)
+                                          └─ /files → files:80  (filebrowser sobre la MicroSD)
+```
+
+Upstream (`cryptoadvance/specter-diy`) trae el simulador: `make unix` compila MicroPython con el
+firmware congelado adentro, en una ventana SDL de 480x800. Compila sin parches en las dos
+arquitecturas en ~1 min y en reposo gasta ~1% de CPU. `spemu` lo sirve por web:
+
+| Upstream | Qué le pone spemu |
+|---|---|
+| ventana SDL | `screen.py` + `remote.py`: Xvfb capturado y `xdotool`, como en kern y goldfish |
+| lector de QR por puerto serie (socket TCP 22849) | `scanner.py`: el **contenido** del QR, sin dibujar nada |
+| lo que imprime por stdout | `device.py` + `signed.py`: gatillo del lector y PSBT firmado |
+
+Decisiones que no son obvias:
+
+- **Los sockets del simulador se cierran a localhost en `boot.py`**, reemplazando
+  `tcphost.socket` antes de importar `main`. Upstream escucha en `0.0.0.0`, y acá todas las apps
+  comparten red: el 22849 es el lector, el **8787 maneja la interfaz entera** (es para sus tests)
+  y el 8789 es el USB, que solo se abre al habilitarlo en el dispositivo. El smoke lo verifica.
+- **`boot.py` pone `sys.path[:] = [""]`**: los módulos congelados se buscan en `""`, que
+  MicroPython saca del path al correr un script, y la carpeta de `spemu` taparía a los del
+  firmware con sus `.py` de CPython.
+- **El gatillo marca el ritmo del QR animado**: `Pin None set to OFF` es "escaneando" (está
+  invertido), y el firmware lo suelta 30 ms y lo vuelve a apretar tras cada parte. Hay que
+  esperar esa señal para mandar la siguiente: lee todo lo que haya en el puerto de una vez, y
+  dos partes juntas son una parte rota. Es también lo que apaga la webcam.
+- **La webcam se lee con `zxing-cpp`, no con zbar**: al dispositivo le llega lo leído, no la
+  imagen, y zbar transcodifica los QR binarios (un Compact SeedQR llegaría roto). Las partes de
+  un QR animado pasan tal cual y las junta el firmware.
+- **La salida del firmware no va a `docker logs`**: imprime el contenido de cada QR que muestra
+  o lee, que puede ser una seed. `SPEMU_VERBOSE=1` la muestra.
+- **El PSBT firmado se guarda solo**, de la línea `QR on screen:`. Sale en el formato en que
+  entró: base64, o `UR:CRYPTO-PSBT` si lo leyó la webcam. El BCUR viejo (`UR:BYTES`) no se guarda.
+- **`/data/ramdisk` es un tmpfs** en el compose: por ahí pasa todo lo que se escanea, seeds
+  incluidas, y en el hardware es RAM.
+- El firmware llama `reboot()` con un `sys.exit()`: el supervisor de `device.py` lo relanza.
+- Quedaron afuera el USB (Specter Desktop solo busca el simulador en su propio `127.0.0.1:8789`)
+  y las smartcards.
+
+**El bump upstream no pide prueba manual**: `images/specter-sim/smoke.py` pone un PIN, carga la
+seed pública y un PSBT de mainnet en dos partes por el lector, firma y verifica con embit. Corre en
+CI como `specter-smoke` (~20 s). El PIN es vacío porque el teclado se mezcla en cada pantalla.
+
+```sh
+docker build -t specter-sim:test images/specter-sim
+python3 images/specter-sim/smoke.py specter-sim:test --shots /tmp/shots   # pillow + embit
+docker run -d --name sptest --user 1000:1000 -p 127.0.0.1:16095:6080 -e SPEMU_VERBOSE=1 specter-sim:test
+
+curl -XPOST localhost:16095/api/touch -d "x=0.5&y=0.92&action=down"   # y &action=up para soltar
+curl -XPOST localhost:16095/api/camera -d file=ejemplo-seed-publica.txt   # qué lee el lector
+curl -XPOST localhost:16095/api/camera -d source=webcam                   # fuente webcam (o file)
+curl -XPOST localhost:16095/api/restart                                   # y /api/factory-reset
+curl -s localhost:16095/frame.png -o /tmp/shot.png                        # la pantalla
+```
+
 ## Actualizar el firmware
 
 `versions.yml` en la raíz es la única fuente de verdad: una entrada por firmware upstream, con
@@ -671,13 +732,13 @@ app, el `ARG` del Dockerfile y las imágenes de GHCR que se tagean con esa versi
 
 Bump a mano: editar `versions.yml` y pushear a `main` (o `workflow_dispatch`).
 
-**Cambio de una imagen compartida** (hoy `sim-web`, que usan seis apps): tiene su propia
+**Cambio de una imagen compartida** (hoy `sim-web`, que usan siete apps): tiene su propia
 entrada `web` en `versions.yml` (sin `app` ni upstream, `auto_bump: false`). Se sube su
 `version` —es el tag de `sim-web` en GHCR— y el `-N` de cada app afectada va en su
 `app_version`, no en su `version`: el `version` de una app es el tag de la imagen de ESE
-firmware, y bumpearlo reconstruiría y republicaría seis simuladores que nadie probó en ese
+firmware, y bumpearlo reconstruiría y republicaría siete simuladores que nadie probó en ese
 ciclo — justo lo que el paso `changed` evita (compara solo `tag` y `version`). El `pin` reparte
-el digest nuevo a los seis compose junto con los `app_version`. El próximo bump upstream borra
+el digest nuevo a los siete compose junto con los `app_version`. El próximo bump upstream borra
 el `app_version` y vuelve a alinear todo.
 
 **La carrera entre el `version:` y el pin** (por qué el manifest lo escribe el CI): umbrelOS

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <rect width="256" height="256" rx="56" fill="#16181d"/>
+  <!-- cuerpo: placa STM32F469 en vertical, con el lector de QR abajo -->
+  <rect x="58" y="24" width="140" height="208" rx="18" fill="#23262e" stroke="#3a3f4b" stroke-width="3"/>
+  <!-- pantalla tactil -->
+  <rect x="72" y="38" width="112" height="150" rx="6" fill="#192432" stroke="#4b5566" stroke-width="2"/>
+  <!-- titulo y botones del menu -->
+  <rect x="96" y="50" width="64" height="7" rx="3.5" fill="#e6e8ec"/>
+  <rect x="82" y="68" width="92" height="20" rx="5" fill="#506072"/>
+  <rect x="82" y="95" width="92" height="20" rx="5" fill="#506072"/>
+  <rect x="82" y="122" width="92" height="20" rx="5" fill="#f7931a"/>
+  <rect x="82" y="149" width="92" height="20" rx="5" fill="#506072"/>
+  <!-- lector de QR -->
+  <rect x="98" y="199" width="60" height="20" rx="6" fill="#0f1216" stroke="#4b5566" stroke-width="2"/>
+  <circle cx="128" cy="209" r="5" fill="#5aa9e6"/>
+</svg>

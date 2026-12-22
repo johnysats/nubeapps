@@ -39,6 +39,8 @@ jobs:
       donate_version: ${{ steps.v.outputs.donate_version }}
       goldfish_tag: ${{ steps.v.outputs.goldfish_tag }}
       goldfish_version: ${{ steps.v.outputs.goldfish_version }}
+      specter_tag: ${{ steps.v.outputs.specter_tag }}
+      specter_version: ${{ steps.v.outputs.specter_version }}
       # Que reconstruir en este push: ver el paso "changed".
       build_web: ${{ steps.changed.outputs.web }}
       build_seedsigner: ${{ steps.changed.outputs.seedsigner }}
@@ -49,6 +51,7 @@ jobs:
       build_passport: ${{ steps.changed.outputs.passport }}
       build_donate: ${{ steps.changed.outputs.donate }}
       build_goldfish: ${{ steps.changed.outputs.goldfish }}
+      build_specter: ${{ steps.changed.outputs.specter }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,6 +77,8 @@ jobs:
             echo "donate_version=$(yq '.firmwares.donate.version' versions.yml)"
             echo "goldfish_tag=$(yq '.firmwares.goldfish.tag' versions.yml)"
             echo "goldfish_version=$(yq '.firmwares.goldfish.version' versions.yml)"
+            echo "specter_tag=$(yq '.firmwares.specter.tag' versions.yml)"
+            echo "specter_version=$(yq '.firmwares.specter.version' versions.yml)"
           } >> "$GITHUB_OUTPUT"
 
       # Cada imagen se reconstruye solo si cambio algo suyo: su contexto en images/, el
@@ -136,6 +141,7 @@ jobs:
             echo "passport=$(changed images/passport-sim passport passport passport-manifest)"
             echo "donate=$(changed images/donate donate donate)"
             echo "goldfish=$(changed images/goldfish-sim goldfish goldfish goldfish-manifest goldfish-smoke)"
+            echo "specter=$(changed images/specter-sim specter specter specter-manifest specter-smoke)"
           } | tee -a "$GITHUB_OUTPUT"  # -a: el paso anterior ya escribio ahi
 
   # Solo COPY sobre nginx:alpine: no necesita runner nativo ni QEMU.
@@ -683,13 +689,127 @@ jobs:
           path: /tmp/goldfish-shots
           retention-days: 7
 
+  # Specter DIY: el simulador es MicroPython con el firmware congelado adentro y compila en ~1
+  # min, asi que runners por arquitectura en vez de QEMU, como kern.
+  specter:
+    needs: versions
+    if: needs.versions.outputs.build_specter == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux/amd64
+          - runner: ubuntu-24.04-arm
+            platform: linux/arm64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: images/specter-sim
+          platforms: ${{ matrix.platform }}
+          build-args: SPECTER_TAG=${{ needs.versions.outputs.specter_tag }}
+          cache-from: type=gha,scope=specter-${{ matrix.platform }}
+          cache-to: type=gha,mode=max,scope=specter-${{ matrix.platform }}
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/specter-sim,push-by-digest=true,name-canonical=true,push=true
+
+      - run: |
+          mkdir -p /tmp/digests
+          touch "/tmp/digests/${DIGEST#sha256:}"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: specter-digests-${{ strategy.job-index }}
+          path: /tmp/digests/*
+          retention-days: 1
+
+  specter-manifest:
+    needs: [versions, specter]
+    if: needs.versions.outputs.build_specter == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/digests
+          pattern: specter-digests-*
+          merge-multiple: true
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create multi-arch manifest
+        working-directory: /tmp/digests
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/specter-sim
+          SPECTER_VERSION: ${{ needs.versions.outputs.specter_version }}
+        run: |
+          docker buildx imagetools create -t "${IMAGE}:${SPECTER_VERSION}" \
+            $(printf "${IMAGE}@sha256:%s " *)
+          docker buildx imagetools inspect "${IMAGE}:${SPECTER_VERSION}"
+
+  # Como kern-smoke: el recorrido completo sin ojos humanos -- PIN, seed publica y PSBT por el
+  # lector de QR, y la firma verificada con embit. Si falla, el PR de bump no se mergea.
+  specter-smoke:
+    needs: [versions, specter-manifest]
+    if: needs.versions.outputs.build_specter == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pillow embit
+
+      - env:
+          IMAGE: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/specter-sim:${{ needs.versions.outputs.specter_version }}
+        run: |
+          mkdir -p /tmp/specter-shots
+          python3 images/specter-sim/smoke.py "$IMAGE" --shots /tmp/specter-shots
+
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: specter-smoke-capturas
+          path: /tmp/specter-shots
+          retention-days: 7
+
   pin:
     # Cada eslabon de cada cadena va explicito: si un build falla, los jobs que dependen de
     # el quedan "skipped", no "failure", y el chequeo de abajo solo mira los needs directos.
     # Con solo el smoke en la lista, un build roto dejaba correr el pin.
     needs: [versions, web, seedsigner, krux, krux-smoke, jade, seedtool, kern, kern-manifest,
             kern-smoke, passport, passport-manifest, donate, goldfish, goldfish-manifest,
-            goldfish-smoke]
+            goldfish-smoke, specter, specter-manifest, specter-smoke]
     # Corre aunque se hayan salteado builds (los jobs que no cambiaron quedan "skipped"),
     # pero no si alguno fallo. El sed es idempotente: para una imagen que no se reconstruyo,
     # su tag en GHCR sigue apuntando al digest que ya esta en el compose.
