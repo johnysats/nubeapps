@@ -21,12 +21,13 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Las otra
 ## Pendientes (en orden)
 
 ### 1. [P1] El teclado de la página maneja el dispositivo
-- [ ] Hecho: `<hash>`.
+- [x] Hecho: `7b4d503`.
 - **Problema:** el `keydown` global se queda con Enter, espacio, flechas y números tenga el foco quien lo tenga (`:241`, krux `:246`, jade `:221`, passport `:313`). Enter sobre la ayuda o sobre EN no hace nada en la página y aprieta "seleccionar" en el firmador; las flechas no cambian el archivo elegido.
 - **Solución:** ignorar el evento con ctrl/meta/alt, o si el foco está en `a, button, select, summary, input`. Un botón del dispositivo enfocado manda su propia tecla con Enter o espacio. Ojo: después de un click el foco queda en el botón, y las flechas tienen que seguir manejando el dispositivo.
 - **Archivos:** las cuatro páginas nombradas.
 - **Listo cuando:** `shell-check.mjs` da `enter-opens-help=true leaked=[]` en las siete; las flechas cambian `#file` enfocado; Enter sobre KEY1 enfocado manda KEY1; y con el foco en el `body`, o tras clickear un botón del dispositivo, las flechas lo siguen moviendo.
 - **Antes de empezar, arreglar el arnés** (avisos de la review del 2026-12-22): `shell-check.mjs` copia lo enviado apenas aprieta Enter y puede dar un `leaked=[]` falso, no falla con código de error y un simulador caído corta la salida de los otros; `sims.sh up` devuelve 0 aunque un contenedor no arranque; en `mobile-shots.mjs` sobran la carga de mocks y el puerto 4173 por defecto.
+- **Decisiones:** con un botón de la página enfocado (Actualizar, EN, tamaño) las flechas tampoco van al dispositivo: hay que clickear el fondo o un botón del dispositivo. En krux y jade, Enter y espacio sobre un botón del dispositivo son su click nativo; en seedsigner y passport se sigue la tecla física (`event.code`) para soltar siempre lo que se apretó. Kern, goldfish y specter no manejan teclado: no se tocaron.
 
 ### 2. [P1] Un backend caído parece un dispositivo andando
 - [ ] Hecho: `<hash>`.
@@ -34,6 +35,7 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Las otra
 - **Solución:** tras ~3 s de fallas, atenuar la pantalla y mostrar encima "Sin conexión con el simulador. Reintentando…" con `role="status"`; se quita solo con el primer cuadro bueno. En Krux no tapar el botón de encendido después de un Shutdown.
 - **Archivos:** las siete páginas.
 - **Listo cuando:** con `api/**` y `frame*` cortados el aviso aparece en menos de 5 s en las siete, y desaparece al restablecerlos sin recargar.
+- **De paso** (avisos de la review del ítem 1): en seedsigner y passport, vaciar `pressed` en el `blur` de la ventana (si no, una tecla soltada fuera de la pestaña puede comerse el próximo espacio sobre un botón de la página); en `shell-check.mjs`, afirmar que la página arranca en `es` antes de probar el cambio a EN.
 
 ### 3. [P1] En el celular, la tarea está partida en dos lugares
 - [ ] Hecho: `<hash>`.
