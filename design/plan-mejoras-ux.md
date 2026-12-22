@@ -47,11 +47,12 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Las otra
 - **Decisiones:** quedaron 130 px en las siete, en ES y EN. En Kern, "Apuntar a ruido" va después del estado: maneja la cámara, pero antes empujaría el selector. Las secciones propias (el QR de Goldfish, "Dispositivo") van después de la ayuda. Solo se midió por HTTP; el modo webcam no se probó.
 
 ### 4. [P1] El PSBT firmado no tiene una salida clara
-- [ ] Hecho: `<hash>`.
+- [x] Hecho: `24ff06e`.
 - **Problema:** SeedSigner lo guarda solo, pero lo dice al final de una línea gris (`:334`) y ni la ayuda ni el LEEME lo explican. Kern y Jade no dicen nada del firmado en ningún lado.
 - **Solución:** el aviso de Specter (`:317`) como patrón: "PSBT firmado guardado en Archivos: nombre-signed.psbt", con link a Archivos. En la ayuda y el LEEME de las tres, cómo sale el firmado. Confirmar en el código o en vivo qué hace cada uno antes de escribirlo (Kern: `signed-N.txt` en la MicroSD; Jade: QR en pantalla).
 - **Archivos:** páginas y `help/LEEME.txt` de seedsigner, kern y jade.
 - **Listo cuando:** las siete ayudas y los siete LEEME dicen dónde queda el firmado, y en SeedSigner un `last_signed` simulado muestra el aviso con link en ES y EN.
+- **Decisiones:** el aviso de SeedSigner reemplaza al "Último firmado" de la línea de estado y va debajo de ella. Lo que hacen Kern y Jade se confirmó leyendo el firmware del tag empaquetado, sin firmar en vivo. De paso se corrigieron la ayuda de Goldfish (no lo decía) y la de Krux (el firmado solo vuelve a la carpeta con "Sign to SD card"), y ahí ya salió el `<nombre>` del ítem 8.
 
 ### 5. [P2] "Automático (el más reciente)" elige lo que no es
 - [ ] Hecho: `<hash>`.
