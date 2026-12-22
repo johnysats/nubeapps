@@ -61,6 +61,14 @@
   }
   button:hover { background: #353b45; }
   button[aria-pressed="true"] { background: var(--accent); color: #14171c; border-color: var(--accent); }
+  /* Aviso de backend caido, encima de la pantalla: vacio no se ve ni tapa los toques. */
+  .frame { position: relative; border-radius: 8px; }
+  #offline {
+    position: absolute; inset: 0; display: grid; place-items: center; padding: 16px;
+    text-align: center; font-size: 15px; color: var(--text); border-radius: inherit;
+    background: rgba(11,13,16,.92);
+  }
+  #offline:empty { visibility: hidden; }
   .panel {
     width: min(760px, calc(100% - 32px)); background: var(--panel); border: 1px solid var(--edge);
     border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
@@ -124,7 +132,7 @@
 </header>
 
 <div class="device">
-  <img id="device" data-i18n-alt="device-alt" alt="Goldfish: tocá la pantalla para operarlo">
+  <div class="frame"><img id="device" data-i18n-alt="device-alt" alt="Goldfish: tocá la pantalla para operarlo"><p id="offline" role="status"></p></div>
   <!-- El dispositivo no tiene botones: todo el firmware se maneja tocando la pantalla. -->
   <p class="hint" id="hint" data-i18n="hint">👆 La pantalla es táctil: hacé click directo sobre ella y arrastrá para deslizar</p>
 </div>
@@ -242,16 +250,29 @@ deviceImg.addEventListener("pointercancel", event => touch(event, "up"));
 // La pantalla se pide de a un frame por vez: el servidor retiene la respuesta hasta que
 // algo cambia (o 1,5 s). Un MJPEG infinito se atasca en los reverse proxies y deja los
 // clicks encolados detrás.
+// Sin un cuadro bueno por 3,5 s (el servidor contesta cada 1,5 s aunque nada cambie) se avisa
+// encima de la pantalla: si no, un backend caido parece un dispositivo andando.
+const offline = document.getElementById("offline");
+let lastFrame = performance.now();
+setInterval(() => {
+  const text = performance.now() - lastFrame > 3500
+    ? t("offline", "Sin conexión con el simulador. Reintentando…") : "";
+  if (offline.textContent !== text) offline.textContent = text;
+}, 500);
+// Un celular congela la pagina en segundo plano: ese rato no cuenta como caida.
+document.addEventListener("visibilitychange", () => { lastFrame = performance.now(); });
+
 async function pump() {
   let seq = -1;
   let previousUrl = null;
   while (true) {
     try {
-      const response = await fetch(`frame.png?seq=${seq}`, {cache: "no-store"});
+      const response = await fetch(`frame.png?seq=${seq}`, {cache: "no-store", signal: AbortSignal.timeout?.(8000)});
       if (!response.ok) throw new Error(response.status);
       seq = Number(response.headers.get("X-Frame-Seq") ?? -1);
       const url = URL.createObjectURL(await response.blob());
       deviceImg.src = url;
+      lastFrame = performance.now();
       if (previousUrl) URL.revokeObjectURL(previousUrl);
       previousUrl = url;
     } catch {
@@ -345,7 +366,7 @@ function translateReadout(text) {
   return text;
 }
 
-function refresh() { fetch("api/state").then(r => r.json()).then(render); }
+function refresh() { fetch("api/state").then(r => r.json()).then(render).catch(() => {}); }
 
 select.addEventListener("change", () => {
   webcamWanted = false;
@@ -526,6 +547,7 @@ document.querySelectorAll(".langsel button").forEach(b => {
 });
 
 const EN = {
+  "offline": "No connection to the simulator. Retrying…",
   "lang-group": "Language",
   "subtitle": "· simulator",
   "files-link": "Files ↗",

@@ -26,5 +26,5 @@ for app in seedsigner kern passport krux jadeplus goldfish specter; do
 done
 failed=0
 for pid in $pids; do wait "$pid" || failed=1; done
-# down stays quiet about containers that were already gone.
+# down always exits 0: a container or image that was already gone is not a failure.
 [ "$1" = down ] || exit $failed

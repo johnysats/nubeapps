@@ -100,6 +100,14 @@
   .led.on i { background: var(--green); box-shadow: 0 0 8px rgba(78,195,122,.8); }
   .led.cam.on i { background: var(--accent); box-shadow: 0 0 8px rgba(216,169,74,.8); }
 
+  /* Aviso de backend caido, encima de la pantalla: vacio no se ve ni tapa los toques. */
+  .screen { position: relative; }
+  #offline {
+    position: absolute; inset: 0; display: grid; place-items: center; padding: 16px;
+    text-align: center; font-size: 15px; color: var(--text); border-radius: inherit;
+    background: rgba(11,13,16,.92);
+  }
+  #offline:empty { visibility: hidden; }
   .panel {
     width: min(760px, calc(100% - 32px)); background: var(--panel); border: 1px solid var(--edge);
     border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
@@ -161,7 +169,7 @@
 </header>
 
 <div class="device">
-  <div class="screen"><img id="screen" data-i18n-alt="screen-alt" alt="Pantalla del Passport"></div>
+  <div class="screen"><img id="screen" data-i18n-alt="screen-alt" alt="Pantalla del Passport"><p id="offline" role="status"></p></div>
 
   <div class="pad">
     <!-- x e y son los botones del borde: hacen lo que diga el icono ‹ › del pie de la pantalla. -->
@@ -344,11 +352,11 @@ addEventListener("keyup", event => {
   up(key);
 });
 
-// Si la pestana pierde el foco con una tecla apretada, quedaria abajo para siempre.
-addEventListener("blur", () => [...held.keys()].forEach(up));
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) [...held.keys()].forEach(up);
-});
+// Si la pestana pierde el foco con una tecla apretada, quedaria abajo para siempre. Y su
+// keyup no llega nunca: olvidarla, o se comeria el proximo espacio sobre un boton de la pagina.
+function releaseAll() { pressed.clear(); [...held.keys()].forEach(up); }
+addEventListener("blur", releaseAll);
+document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
 
 // La pantalla se pide de a un frame por vez: el servidor retiene la respuesta hasta que
 // algo cambia (o 1,5 s) y la conexion se cierra. Un MJPEG infinito se atasca en los
@@ -356,16 +364,29 @@ document.addEventListener("visibilitychange", () => {
 const screenImg = document.getElementById("screen");
 let scale = 2;
 
+// Sin un cuadro bueno por 3,5 s (el servidor contesta cada 1,5 s aunque nada cambie) se avisa
+// encima de la pantalla: si no, un backend caido parece un dispositivo andando.
+const offline = document.getElementById("offline");
+let lastFrame = performance.now();
+setInterval(() => {
+  const text = performance.now() - lastFrame > 3500
+    ? t("offline", "Sin conexión con el simulador. Reintentando…") : "";
+  if (offline.textContent !== text) offline.textContent = text;
+}, 500);
+// Un celular congela la pagina en segundo plano: ese rato no cuenta como caida.
+document.addEventListener("visibilitychange", () => { lastFrame = performance.now(); });
+
 async function pump() {
   let seq = -1;
   let previousUrl = null;
   while (true) {
     try {
-      const response = await fetch(`frame.png?scale=${scale}&seq=${seq}`, {cache: "no-store"});
+      const response = await fetch(`frame.png?scale=${scale}&seq=${seq}`, {cache: "no-store", signal: AbortSignal.timeout?.(8000)});
       if (!response.ok) throw new Error(response.status);
       seq = Number(response.headers.get("X-Frame-Seq") ?? -1);
       const url = URL.createObjectURL(await response.blob());
       screenImg.src = url;
+      lastFrame = performance.now();
       if (previousUrl) URL.revokeObjectURL(previousUrl);
       previousUrl = url;
     } catch {
@@ -630,6 +651,7 @@ document.querySelectorAll(".langsel button").forEach(b => {
 });
 
 const EN = {
+  "offline": "No connection to the simulator. Retrying…",
   "lang-group": "Language",
   "subtitle": "· simulator",
   "files-link": "Files (MicroSD) ↗",

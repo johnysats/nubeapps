@@ -66,6 +66,14 @@
   button:active, button.hit { background: var(--accent); color: #14171c; border-color: var(--accent); }
   .dpad .center { border-radius: 50%; }
   .keys button { width: 78px; }
+  /* Aviso de backend caido, encima de la pantalla: vacio no se ve ni tapa los toques. */
+  .screen { position: relative; }
+  #offline {
+    position: absolute; inset: 0; display: grid; place-items: center; padding: 16px;
+    text-align: center; font-size: 15px; color: var(--text); border-radius: inherit;
+    background: rgba(11,13,16,.92);
+  }
+  #offline:empty { visibility: hidden; }
   .panel {
     width: min(760px, calc(100% - 32px)); background: var(--panel); border: 1px solid var(--edge);
     border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
@@ -123,7 +131,7 @@
 </header>
 
 <div class="device">
-  <div class="screen"><img id="screen" data-i18n-alt="screen-alt" alt="Pantalla del SeedSigner"></div>
+  <div class="screen"><img id="screen" data-i18n-alt="screen-alt" alt="Pantalla del SeedSigner"><p id="offline" role="status"></p></div>
   <div class="controls">
     <div class="dpad">
       <span></span><button data-key="KEY_UP" data-i18n-title="key-up" title="Arriba">▲</button><span></span>
@@ -272,25 +280,40 @@ addEventListener("keyup", event => {
   up(key);
 });
 
-// Si la pestana pierde el foco con una tecla apretada, el pin quedaria bajo.
-addEventListener("blur", () => held.forEach(up));
-document.addEventListener("visibilitychange", () => { if (document.hidden) held.forEach(up); });
+// Si la pestana pierde el foco con una tecla apretada, el pin quedaria bajo. Y su keyup no
+// llega nunca: olvidarla, o se comeria el proximo espacio sobre un boton de la pagina.
+function releaseAll() { pressed.clear(); held.forEach(up); }
+addEventListener("blur", releaseAll);
+document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
 
 // La pantalla se pide de a un frame por vez: el servidor retiene la respuesta hasta que
 // algo cambia (o 1,5 s) y la conexión se cierra. Un MJPEG infinito se atasca en los
 // reverse proxies y deja los clicks encolados detrás.
 const screenImg = document.getElementById("screen");
 
+// Sin un cuadro bueno por 3,5 s (el servidor contesta cada 1,5 s aunque nada cambie) se avisa
+// encima de la pantalla: si no, un backend caido parece un dispositivo andando.
+const offline = document.getElementById("offline");
+let lastFrame = performance.now();
+setInterval(() => {
+  const text = performance.now() - lastFrame > 3500
+    ? t("offline", "Sin conexión con el simulador. Reintentando…") : "";
+  if (offline.textContent !== text) offline.textContent = text;
+}, 500);
+// Un celular congela la pagina en segundo plano: ese rato no cuenta como caida.
+document.addEventListener("visibilitychange", () => { lastFrame = performance.now(); });
+
 async function pump() {
   let seq = -1;
   let previousUrl = null;
   while (true) {
     try {
-      const response = await fetch(`frame.jpg?seq=${seq}`, {cache: "no-store"});
+      const response = await fetch(`frame.jpg?seq=${seq}`, {cache: "no-store", signal: AbortSignal.timeout?.(8000)});
       if (!response.ok) throw new Error(response.status);
       seq = Number(response.headers.get("X-Frame-Seq") ?? -1);
       const url = URL.createObjectURL(await response.blob());
       screenImg.src = url;
+      lastFrame = performance.now();
       if (previousUrl) URL.revokeObjectURL(previousUrl);
       previousUrl = url;
     } catch {
@@ -357,7 +380,7 @@ function render(state) {
   status.textContent = text;
 }
 
-function refresh() { fetch("api/state").then(r => r.json()).then(render); }
+function refresh() { fetch("api/state").then(r => r.json()).then(render).catch(() => {}); }
 
 function post(url, body) {
   return fetch(url, {method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded"}, body});
@@ -535,6 +558,7 @@ document.querySelectorAll(".langsel button").forEach(b => {
 });
 
 const EN = {
+  "offline": "No connection to the simulator. Retrying…",
   "lang-group": "Language",
   "subtitle": "· simulator",
   "files-link": "Files (MicroSD) ↗",

@@ -1,16 +1,18 @@
 // Behaviour checks of the simulator web shell, on the simulators started by design/sims.sh.
-//   node design/shell-check.mjs        (exit 1 if a keyboard check fails or a page is down)
+//   node design/shell-check.mjs        (exit 1 if any check fails or a page is down)
 // Per app, at 390x844 over (simulated) HTTP: who gets each key (page control or device);
-// top/height of the file picker, status and Files link; and what the status says 7 s after the
-// backend stops answering (informative). Device and camera requests are intercepted.
+// top/height of the file picker, status and Files link (informative); and that the offline
+// notice shows within 5 s of losing the backend and goes away without a reload.
+// Device and camera requests are intercepted.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
 const browser = await chromium.launch();
 const apps = ['seedsigner', 'kern', 'passport', 'krux', 'jadeplus', 'goldfish', 'specter'];
 // The device keys of the apps with a keyboard: a button whose key is not the one Enter maps to,
-// and what ArrowDown sends. The other three are touch only.
+// what ArrowDown sends, and whether a key is held down until released (krux and jade send one
+// tap per press). The other three are touch only.
 const keyboards = {
-  seedsigner: { button: 'KEY1', arrow: 'KEY_DOWN' }, passport: { button: 'x', arrow: 'd' },
+  seedsigner: { button: 'KEY1', arrow: 'KEY_DOWN', holds: true }, passport: { button: 'x', arrow: 'd', holds: true },
   krux: { button: 'PAGE', arrow: 'PAGE' }, jadeplus: { button: 'prev', arrow: 'next' },
 };
 
@@ -48,19 +50,20 @@ async function check(app, i) {
   expect('Enter opens the help', opened, true);
   expect('Enter on the help leaks', leaked, []);
 
+  expect('starts in', await page.getAttribute('html', 'lang'), 'es');
   await page.focus('[data-lang="en"]');
   expect('Space on EN leaks', await presses(() => page.keyboard.press('Space')), []);
   expect('Space on EN switches', await page.getAttribute('html', 'lang'), 'en');
 
   // Two known options, so the check does not depend on what the shared folder holds.
-  const picked = await page.evaluate(() => {
+  await page.evaluate(() => {
     const file = document.querySelector('#file');
     // Read on change: choosing makes the page reload the real list.
     file.addEventListener('change', () => { window.picked = file.value; });
     file.replaceChildren(new Option('a', 'a'), new Option('b', 'b'));
     file.focus();
-  }).then(() => presses(() => page.keyboard.press('ArrowDown')));
-  expect('ArrowDown on the file picker leaks', picked, []);
+  });
+  expect('ArrowDown on the file picker leaks', await presses(() => page.keyboard.press('ArrowDown')), []);
   expect('ArrowDown on the file picker picks', await page.evaluate(() => window.picked), 'b');
 
   const keys = keyboards[app];
@@ -77,22 +80,39 @@ async function check(app, i) {
     await page.click(button);
     await page.waitForTimeout(700);
     expect('ArrowDown after clicking a device button', await presses(() => page.keyboard.press('ArrowDown')), [keys.arrow]);
-    // A key pressed on the body and released with the focus elsewhere must still be released.
-    await blur();
-    sent = [];
-    await page.keyboard.down('ArrowDown');
-    await page.focus('#file');
-    await page.keyboard.up('ArrowDown');
-    await page.waitForTimeout(700);
-    const holds = sent.some(b => b.includes('action=down'));
-    if (holds) expect('key released after moving the focus', sent.filter(b => b.includes('action=up')).length, 1);
+    if (keys.holds) {
+      const arrow = action => sent.filter(b => b.includes(`action=${action}`)).map(b => new URLSearchParams(b).get('key'));
+      // A key pressed on the body and released with the focus elsewhere must still be released.
+      await blur();
+      sent = [];
+      await page.keyboard.down('ArrowDown');
+      await page.focus('#file');
+      await page.keyboard.up('ArrowDown');
+      await page.waitForTimeout(700);
+      expect('key pressed before moving the focus', arrow('down'), [keys.arrow]);
+      expect('key released after moving the focus', arrow('up'), [keys.arrow]);
+      // Released outside the tab: its keyup never arrives, and the next Space is the page's.
+      await blur();
+      await page.keyboard.down('Space');
+      await page.evaluate(() => dispatchEvent(new Event('blur')));
+      await page.focus('[data-lang="es"]');
+      await page.keyboard.press('Space');
+      expect('Space on ES after losing the window', await page.getAttribute('html', 'lang'), 'es');
+    }
   }
 
-  await page.route('**/api/**', r => r.abort());
-  await page.route('**/frame*', r => r.abort());
-  await page.waitForTimeout(7000);
+  const offline = () => page.locator('#offline').innerText({ timeout: 2000 });
+  expect('offline notice while online', await offline(), '');
+  const cut = ['**/api/**', '**/frame*'];
+  for (const url of cut) await page.route(url, r => r.abort());
+  await page.waitForTimeout(5000);
+  const notice = await offline();
+  expect('offline notice 5 s after losing the backend', notice !== '', true);
+  for (const url of cut) await page.unroute(url);
+  await page.waitForTimeout(3000);
+  expect('offline notice once it is back', await offline(), '');
   console.log(`${app}: ${boxes.join(' | ')} | enter-opens-help=${opened} leaked=${JSON.stringify(leaked)}`
-    + ` | offline="${(await page.textContent('#status')).trim()}"` + failed.map(f => `\n  FAIL ${f}`).join(''));
+    + ` | offline="${notice}"` + failed.map(f => `\n  FAIL ${f}`).join(''));
   if (failed.length) process.exitCode = 1;
 }
 
