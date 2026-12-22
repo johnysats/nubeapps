@@ -77,6 +77,9 @@ description: >-
   - Un archivo: no hace falta cámara. Elegís uno de /files en la página y el dispositivo lo ve
   como un QR (animado por partes si es un PSBT o un descriptor largo)
 releaseNotes: >-
+  Fix: deleting a file while the camera list was loading could make that request fail.
+
+
   Fix: replacing a file with another of the same name now updates what the camera sees. Base64
   PSBTs split into lines are accepted, and quick taps are no longer lost.
 
@@ -97,6 +100,9 @@ releaseNotes: >-
 
 
   --- En español ---
+
+
+  Arreglo: borrar un archivo mientras se cargaba la lista de la cámara podía hacer fallar el pedido.
 
 
   Arreglo: al reemplazar un archivo por otro con el mismo nombre, la cámara ahora ve el nuevo. Se

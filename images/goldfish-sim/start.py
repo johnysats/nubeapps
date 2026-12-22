@@ -66,13 +66,13 @@ def start_xvfb():
 def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     seed_help()
-    start_xvfb()
+    xvfb = start_xvfb()
     device.start(camera.start(FILES_DIR, RUN_DIR))
     readout.init(FILES_DIR)
     screen.wait_for_window()
     screen.start()
     webui.start(PORT)
-    screen.run()
+    screen.run(lambda: xvfb.poll() is None)
 
 
 if __name__ == "__main__":

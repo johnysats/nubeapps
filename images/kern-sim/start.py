@@ -68,12 +68,12 @@ def start_xvfb():
 
 def main():
     seed_help()
-    start_xvfb()
+    xvfb = start_xvfb()
     device.start(camera.start(RUN_DIR))
     screen.wait_for_window()
     screen.start()
     webui.start(PORT)
-    screen.run()
+    screen.run(lambda: xvfb.poll() is None)
 
 
 if __name__ == "__main__":

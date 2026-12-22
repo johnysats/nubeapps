@@ -27,7 +27,7 @@
 
 #define KXSIM_MAGIC "KRNF"
 #define KXSIM_HEADER_SIZE 16
-/* Techo de sanidad: el shim escribe 640x480 (614 KB). */
+/* Techo de sanidad: el shim escribe 600x600 en RGB888 (1,1 MB). */
 #define KXSIM_MAX_FRAME_BYTES (8u * 1024u * 1024u)
 /* Sin frame nuevo el hilo de streaming quedaria en busy loop: solo duerme cuando no hay
  * webcam. Reentregar el frame anterior mantiene el ritmo en ~30 fps. */

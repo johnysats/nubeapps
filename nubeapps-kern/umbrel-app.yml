@@ -100,6 +100,10 @@ description: >-
   viviría en el eFuse del chip acá es una constante fija (así que las palabras anti-phishing
   tampoco son las que te mostraría un dispositivo de verdad).
 releaseNotes: >-
+  Fix: if the internal display server stopped, the screen stayed frozen. The app now restarts by
+  itself.
+
+
   Fix: replacing a file with another of the same name now updates what the camera sees, a huge
   image no longer disables the camera, and quick taps are no longer lost.
 
@@ -125,6 +129,10 @@ releaseNotes: >-
 
 
   --- En español ---
+
+
+  Arreglo: si se caía el servidor gráfico interno, la pantalla quedaba congelada. Ahora la app se
+  reinicia sola.
 
 
   Arreglo: al reemplazar un archivo por otro con el mismo nombre, la cámara ahora ve el nuevo; una

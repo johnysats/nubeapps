@@ -74,6 +74,9 @@ description: >-
 
   No incluye la conexión USB a una computadora ni las smartcards.
 releaseNotes: >-
+  Fix: a stalled connection no longer blocks the taps that come after it.
+
+
   The page now explains that installing the umbrelOS certificate is optional to use the webcam.
 
 
@@ -81,6 +84,9 @@ releaseNotes: >-
 
 
   --- En español ---
+
+
+  Arreglo: una conexión trabada ya no frena los toques siguientes.
 
 
   La página ahora aclara que instalar el certificado de umbrelOS es opcional para usar la webcam.

@@ -60,7 +60,14 @@ class SourceSelector:
         if not self.directory.is_dir():
             return []
         files = [p for p in self.directory.iterdir() if p.is_file() and not p.name.startswith(".")]
-        return sorted(files, key=lambda p: p.stat().st_mtime, reverse=True)
+
+        def mtime(path):  # el archivo puede desaparecer desde /files entre el listado y el orden
+            try:
+                return path.stat().st_mtime
+            except OSError:
+                return 0.0
+
+        return sorted(files, key=mtime, reverse=True)
 
     def select(self, name):
         # Solo el nombre: el `file=` viene del navegador y un "../" o una ruta absoluta

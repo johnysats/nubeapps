@@ -84,6 +84,13 @@ description: >-
   recepción, crea seeds nuevas con dados, monedas o palabras sorteadas y deriva seeds hijas
   BIP-85.
 releaseNotes: >-
+  Fix: if the internal display server stopped, the screen stayed frozen. The app now restarts by
+  itself.
+
+
+  Fix: a stalled connection no longer blocks the taps that come after it.
+
+
   Fix: replacing a file with another of the same name now updates what the camera sees, and a PSBT
   read by the webcam is no longer saved with the name of another file.
 
@@ -93,6 +100,13 @@ releaseNotes: >-
 
 
   --- En español ---
+
+
+  Arreglo: si se caía el servidor gráfico interno, la pantalla quedaba congelada. Ahora la app se
+  reinicia sola.
+
+
+  Arreglo: una conexión trabada ya no frena los toques siguientes.
 
 
   Arreglo: al reemplazar un archivo por otro con el mismo nombre, la cámara ahora ve el nuevo, y un

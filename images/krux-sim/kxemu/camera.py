@@ -77,11 +77,14 @@ class SourceSelector:
             for name in os.listdir(self.directory)
             if not name.startswith(".") and os.path.isfile(os.path.join(self.directory, name))
         ]
-        return sorted(
-            names,
-            key=lambda name: os.path.getmtime(os.path.join(self.directory, name)),
-            reverse=True,
-        )
+
+        def mtime(name):  # el archivo puede desaparecer desde /files entre el listado y el orden
+            try:
+                return os.path.getmtime(os.path.join(self.directory, name))
+            except OSError:
+                return 0.0
+
+        return sorted(names, key=mtime, reverse=True)
 
     def select(self, name):
         # Solo el nombre: el `file=` viene del navegador y un "../" o una ruta absoluta
