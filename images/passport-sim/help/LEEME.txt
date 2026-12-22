@@ -12,8 +12,8 @@ PSBT (la transacción a firmar)
   Electrum o Blue Wallet). Sirve tanto el .psbt binario como el mismo
   contenido en base64, en un archivo de texto.
 
-  Por MicroSD: el firmado sale como <nombre>-signed-001.psbt (más el
-  <nombre>-final-001.txn) en la raíz de esta carpeta, y el PSBT original se borra.
+  Por MicroSD: el firmado sale como nombre-signed-001.psbt (más el
+  nombre-final-001.txn) en la raíz de esta carpeta, y el PSBT original se borra.
 
   Por QR: entra como UR animado y el firmado se muestra en pantalla; con el botón
   izquierdo (x) del dispositivo se guarda acá en transactions/QR-signed-001.psbt,

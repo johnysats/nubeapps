@@ -89,6 +89,7 @@
   }
   h2 { margin: 0; font-size: 15px; }
   p { margin: 0; color: var(--muted); font-size: 13px; }
+  .warn { color: var(--text); }
   a { color: var(--accent); }
   kbd {
     background: #14171c; border: 1px solid var(--edge); border-bottom-width: 2px;
@@ -190,12 +191,13 @@
     <select id="webcam-device" data-i18n-aria-label="webcam-device-label" aria-label="Webcam a usar"></select>
   </div>
   <p id="status" role="status">…</p>
+  <p class="warn" id="sim-warning" data-i18n="sim-warning">⚠️ Es un simulador para aprender y probar: nunca uses una seed que tenga fondos.</p>
   <video id="webcam-video" playsinline muted hidden></video>
   <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
   <details class="nocam" id="webcam-note" hidden>
   <summary data-i18n="nocam-summary">¿Por qué no puedo usar la webcam?</summary>
-  <p class="note"><span data-i18n="webcam-https">Para usar la webcam de este
-     equipo, abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración
+  <p class="note"><span data-i18n="webcam-https">Para usar la cámara de tu
+     computadora o celular, abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración
      avanzada → Red → Acceso HTTPS</em>. Si el navegador muestra una advertencia, continuá: es
      tu propio Umbrel. Instalar el certificado es opcional y solo saca esa advertencia.</span>
      <a id="https-link" href="#"></a></p>
@@ -203,7 +205,8 @@
 
 <details class="howto">
   <summary data-i18n="howto-summary">¿De dónde saco estos archivos?</summary>
-  <p data-i18n="howto-seed"><b>Seed (12 o 24 palabras).</b> Un archivo <code>.txt</code> con las palabras BIP39 en
+  <p data-i18n="howto-seed"><b>Seed (12 o 24 palabras).</b> Para probar, en la carpeta viene
+     <code>ejemplo-seed-publica.txt</code>: es una seed pública, no le mandes fondos. Un archivo <code>.txt</code> con las palabras BIP39 en
      minúsculas, separadas por espacios y en una sola línea. Podés generar una con
      <b>Bitcoin Seed Tool</b> —otra app de esta tienda— o copiar la que te dicte el propio
      dispositivo cuando creás una billetera nueva.
@@ -221,10 +224,9 @@
   <p data-i18n="howto-signed"><b>El PSBT firmado.</b> El Jade lo muestra como QR animado en la pantalla:
      escanealo con tu billetera. No se guarda ningún archivo en la carpeta.</p>
   <p data-i18n="howto-webcam"><b>Sin archivos: la webcam.</b> Con la página abierta por HTTPS también podés usar la
-     <b>webcam</b> de tu equipo: lo que le muestres (el QR de
+     <b>webcam</b> de tu computadora o la cámara del celular: lo que le muestres (el QR de
      tu billetera, un SeedQR impreso) es lo que ve el dispositivo.</p>
-  <p data-i18n="howto-privacy">Es un simulador y estos archivos quedan guardados en tu Umbrel sin cifrar: usalo para
-     aprender y probar, nunca con una seed que tenga fondos.</p>
+  <p data-i18n="howto-privacy">Estos archivos quedan guardados en tu Umbrel sin cifrar.</p>
 </details>
 
   <div class="row sizes">
@@ -599,7 +601,7 @@ const EN = {
   "src-file": "File",
   "src-webcam": "Webcam",
   "nocam-summary": "Why can't I use the webcam?",
-  "webcam-https": `To use this computer's webcam, open the page over HTTPS. In umbrelOS it's
+  "webcam-https": `To use your computer's or phone's camera, open the page over HTTPS. In umbrelOS it's
      turned on in <em>Settings → Advanced settings → Network → HTTPS access</em>. If the
      browser shows a warning, continue: it's your own Umbrel. Installing the certificate is
      optional and only removes that warning.`,
@@ -621,8 +623,10 @@ const EN = {
   "smooth-title": "Smooths the diagonals of letters and numbers (EPX)",
   "keys-help": `The keyboard also works: <kbd>↑</kbd> and <kbd>↓</kbd> turn the wheel,
      <kbd>Enter</kbd> is the front button.`,
+  "sim-warning": "⚠️ This is a simulator for learning and testing: never use a seed that holds funds.",
   "howto-summary": "Where do I get these files?",
-  "howto-seed": `<b>Seed (12 or 24 words).</b> A <code>.txt</code> file with the BIP39 words in
+  "howto-seed": `<b>Seed (12 or 24 words).</b> To try it out, the folder comes with
+     <code>ejemplo-seed-publica.txt</code>: it's a public seed, don't send it funds. A <code>.txt</code> file with the BIP39 words in
      lowercase, separated by spaces, on a single line. You can generate one with
      <b>Bitcoin Seed Tool</b> —another app in this store— or copy the one the device itself
      dictates when you create a new wallet.
@@ -640,10 +644,9 @@ const EN = {
   "howto-signed": `<b>The signed PSBT.</b> Jade shows it as an animated QR on screen: scan it with
      your wallet. No file is saved to the folder.`,
   "howto-webcam": `<b>Without files: the webcam.</b> With the page open over HTTPS you can also use
-     your computer's <b>webcam</b>: whatever you show it (your
+     your computer's <b>webcam</b> or your phone's camera: whatever you show it (your
      wallet's QR, a printed SeedQR) is what the device sees.`,
-  "howto-privacy": `It's a simulator and these files are stored unencrypted on your Umbrel:
-     use it to learn and test, never with a seed that holds real funds.`,
+  "howto-privacy": `These files are stored unencrypted on your Umbrel.`,
   "status-booting": "Starting the device…",
   "status-showing": "The camera is showing",
   "status-empty": "No file is chosen for the camera.",

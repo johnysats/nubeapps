@@ -23,8 +23,8 @@ PSBT (la transacción a firmar)
 El PSBT firmado
 ---------------
   Si lo escaneaste, el dispositivo lo muestra como QR y además queda en esta
-  carpeta como <nombre>-signed.psbt. Si lo abriste desde la MicroSD, el propio
-  dispositivo lo guarda como <nombre>.signed.<huella>.psbt.
+  carpeta como nombre-signed.psbt. Si lo abriste desde la MicroSD, el propio
+  dispositivo lo guarda como nombre.signed.huella.psbt.
 
 Con la webcam
 -------------

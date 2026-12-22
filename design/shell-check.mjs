@@ -3,7 +3,8 @@
 // Per app, at 390x844 over (simulated) HTTP: who gets each key (page control or device);
 // distance from the device to the file picker and
 // from the picker to the status, in ES and EN; the Files link no taller than the header at 390 and
-// 360 px, in ES and EN; top/height of picker, status and Files link (informative); and the offline
+// 360 px, in ES and EN; the seed warning visible outside the help and no <placeholder> in the
+// text, in ES and EN; top/height of picker, status and Files link (informative); and the offline
 // notice shows after losing the backend and goes away without a reload. On seedsigner, a mocked
 // `last_signed` shows the signed PSBT notice.
 // On a second page at 1280 px, in ES and EN and with everything hidden shown: every control in
@@ -108,6 +109,20 @@ async function check(app, i) {
     expect(`${lang} picker to status ${status}px is under 40`, status < 40, true);
     return `${lang} gap=${gap} status=+${status}`;
   };
+  // The warning shows without opening anything, and no text has a <placeholder> in it.
+  const warnings = {
+    es: '⚠️ Es un simulador para aprender y probar: nunca uses una seed que tenga fondos.',
+    en: '⚠️ This is a simulator for learning and testing: never use a seed that holds funds.',
+  };
+  const notes = async lang => {
+    const got = await page.evaluate(() => {
+      const el = document.querySelector('#sim-warning');
+      return { warning: el && !el.closest('details') && el.checkVisibility() ? el.innerText : null,
+        placeholders: document.querySelector('main').textContent.match(/<(nombre|name|huella|fingerprint)>/g) };
+    });
+    expect(`${lang} warning and placeholders`, got, { warning: warnings[lang], placeholders: null });
+  };
+  await notes('es');
   const gaps = [await near('es')];
   const boxes = await page.evaluate(() => ['#file', '#status', 'header a'].map(s => {
     const r = document.querySelector(s).getBoundingClientRect();
@@ -134,6 +149,7 @@ async function check(app, i) {
   await page.focus('[data-lang="en"]');
   expect('Space on EN leaks', await presses(() => page.keyboard.press('Space')), []);
   expect('Space on EN switches', await page.getAttribute('html', 'lang'), 'en');
+  await notes('en');
   gaps.push(await near('en'));
 
   // Two known options, so the check does not depend on what the shared folder holds.

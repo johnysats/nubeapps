@@ -84,6 +84,7 @@
   select:disabled { opacity: .5; }
   h2 { margin: 0; font-size: 15px; }
   p { margin: 0; color: var(--muted); font-size: 13px; }
+  .warn { color: var(--text); }
   a { color: var(--accent); }
   .danger { border-color: #5a2b2b; color: #e88; }
   .danger:hover { background: #2b1c1c; }
@@ -165,7 +166,7 @@
 <div class="device">
   <div class="frame"><img id="device" data-i18n-alt="device-alt" alt="Goldfish: tocá la pantalla para operarlo"><p id="offline" role="status"></p></div>
   <!-- El dispositivo no tiene botones: todo el firmware se maneja tocando la pantalla. -->
-  <p class="hint" id="hint" data-i18n="hint">👆 La pantalla es táctil: hacé click directo sobre ella y arrastrá para deslizar</p>
+  <p class="hint" id="hint" data-i18n="hint">👆 La pantalla es táctil: tocá directo sobre ella y arrastrá para deslizar</p>
 </div>
 
 <div class="panel">
@@ -184,12 +185,13 @@
     <select id="webcam-device" data-i18n-aria-label="webcam-device-label" aria-label="Webcam a usar"></select>
   </div>
   <p id="status" role="status">…</p>
+  <p class="warn" id="sim-warning" data-i18n="sim-warning">⚠️ Es un simulador para aprender y probar: nunca uses una seed que tenga fondos.</p>
   <video id="webcam-video" playsinline muted hidden></video>
   <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
   <details class="nocam" id="webcam-note" hidden>
   <summary data-i18n="nocam-summary">¿Por qué no puedo usar la webcam?</summary>
-  <p class="note"><span data-i18n="webcam-https">Para usar la webcam de este
-     equipo, abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración
+  <p class="note"><span data-i18n="webcam-https">Para usar la cámara de tu
+     computadora o celular, abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración
      avanzada → Red → Acceso HTTPS</em>. Si el navegador muestra una advertencia, continuá: es
      tu propio Umbrel. Instalar el certificado es opcional y solo saca esa advertencia.</span>
      <a id="https-link" href="#"></a></p>
@@ -197,7 +199,8 @@
 
 <details class="howto">
   <summary data-i18n="howto-summary">¿De dónde saco estos archivos?</summary>
-  <p data-i18n="howto-seed"><b>Seed (12 o 24 palabras).</b> Un archivo <code>.txt</code> con las palabras BIP39 en
+  <p data-i18n="howto-seed"><b>Seed (12 o 24 palabras).</b> Para probar, en la carpeta viene
+     <code>ejemplo-seed-publica.txt</code>: es una seed pública, no le mandes fondos. Un archivo <code>.txt</code> con las palabras BIP39 en
      minúsculas, separadas por espacios y en una sola línea. Podés generar una con
      <b>Bitcoin Seed Tool</b> —otra app de esta tienda— o con <em>New seed</em> del propio
      dispositivo (dados, monedas o palabras sorteadas).
@@ -216,16 +219,16 @@
      sin salir del navegador.
      Desde <b>Archivos</b> también se bajan. Goldfish no tiene MicroSD ni USB: todo entra por la cámara.</p>
   <p data-i18n="howto-webcam"><b>Sin archivos: la webcam.</b> Con la página abierta por HTTPS también podés usar la
-     <b>webcam</b> de tu equipo: lo que le muestres (el QR de
+     <b>webcam</b> de tu computadora o la cámara del celular: lo que le muestres (el QR de
      tu billetera, tus palabras escritas) es lo que ve el dispositivo.</p>
-  <p data-i18n="howto-privacy"><b>Es un simulador.</b> El dispositivo real no guarda nada y no tiene radio ni USB; acá
+  <p data-i18n="howto-privacy">El dispositivo real no guarda nada y no tiene radio ni USB; acá
      los archivos quedan guardados en tu Umbrel sin cifrar, y la seed pasa por el servidor y
-     el navegador. Usalo para aprender y probar, nunca con una seed que tenga fondos.</p>
+     el navegador.</p>
 </details>
 
   <h2 style="margin-top:10px" data-i18n="h2-out">Lo que muestra la pantalla</h2>
   <p data-i18n="out-help">El PSBT firmado (y la clave pública de <em>Connect wallet</em>) sale como QR en la
-     pantalla. Podés escanearlo con la webcam de tu billetera desde el monitor, o guardarlo
+     pantalla. Podés escanearlo de la pantalla con la cámara de tu billetera, o guardarlo
      en <b>Archivos</b>: con el QR a la vista, apretá el botón.</p>
   <div class="row">
     <button id="readout" data-i18n="btn-readout">Guardar el QR de la pantalla</button>
@@ -399,9 +402,9 @@ function translateReadout(text) {
     ["Buscando un QR en la pantalla...", "Looking for a QR on the screen..."],
     ["Leyendo el QR animado: ", "Reading the animated QR: "],
     ["Guardado en /files como ", "Saved to Files as "],
-    ["No encontre un QR en la pantalla. Abri la pantalla que lo muestra y volve a probar.",
+    ["No encontré un QR en la pantalla. Abrí la pantalla que lo muestra y volvé a probar.",
      "No QR found on the screen. Open the screen that shows it and try again."],
-    ["El QR animado llego danado: ", "The animated QR arrived damaged: "],
+    ["El QR animado llegó dañado: ", "The animated QR arrived damaged: "],
     ["No pude leer el QR: ", "Couldn't read the QR: "],
   ];
   for (const [es, en] of pairs) if (text.startsWith(es)) return en + text.slice(es.length);
@@ -596,7 +599,7 @@ const EN = {
   "subtitle": "· simulator",
   "files-link": "Files ↗",
   "device-alt": "Goldfish: touch the screen to operate it",
-  "hint": "👆 The screen is touch: click directly on it and drag to slide",
+  "hint": "👆 The screen is touch: tap directly on it and drag to slide",
   "h2-camera": "Camera",
   "camera-help": `Pick the file the camera sees, then go to <em>Scan</em> (seed) or <em>Scan QR</em> (transaction).`,
   "none-option": "Nothing (camera covered)",
@@ -605,7 +608,7 @@ const EN = {
   "src-file": "File",
   "src-webcam": "Webcam",
   "nocam-summary": "Why can't I use the webcam?",
-  "webcam-https": `To use this computer's webcam, open the page over HTTPS. In umbrelOS it's
+  "webcam-https": `To use your computer's or phone's camera, open the page over HTTPS. In umbrelOS it's
      turned on in <em>Settings → Advanced settings → Network → HTTPS access</em>. If the
      browser shows a warning, continue: it's your own Umbrel. Installing the certificate is
      optional and only removes that warning.`,
@@ -619,7 +622,7 @@ const EN = {
   "btn-refresh": "Refresh",
   "h2-out": "What the screen shows",
   "out-help": `The signed PSBT (and the public key from <em>Connect wallet</em>) comes out as a QR
-     on the screen. You can scan it with your wallet's webcam from the monitor, or save it to
+     on the screen. You can scan it off the screen with your wallet's camera, or save it to
      <b>Files</b>: with the QR showing, press the button.`,
   "btn-readout": "Save the QR on the screen",
   "size-label": "Size:",
@@ -630,8 +633,10 @@ const EN = {
   "btn-unplug": "Unplug",
   "unplug-help": `Goldfish stores nothing: unplugging it erases the seed and everything loaded,
      and it starts again on the home screen. Files in <b>Files</b> aren't touched.`,
+  "sim-warning": "⚠️ This is a simulator for learning and testing: never use a seed that holds funds.",
   "howto-summary": "Where do I get these files?",
-  "howto-seed": `<b>Seed (12 or 24 words).</b> A <code>.txt</code> file with the BIP39 words in
+  "howto-seed": `<b>Seed (12 or 24 words).</b> To try it out, the folder comes with
+     <code>ejemplo-seed-publica.txt</code>: it's a public seed, don't send it funds. A <code>.txt</code> file with the BIP39 words in
      lowercase, separated by spaces, on a single line. You can generate one with
      <b>Bitcoin Seed Tool</b> —another app in this store— or with the device's own
      <em>New seed</em> (dice, coins or drawn words).
@@ -649,11 +654,11 @@ const EN = {
      words without leaving the browser.
      <b>Files</b> is also where you download them. Goldfish has no MicroSD and no USB: everything comes in through the camera.`,
   "howto-webcam": `<b>Without files: the webcam.</b> With the page open over HTTPS you can also use
-     your computer's <b>webcam</b>: whatever you show it (your
+     your computer's <b>webcam</b> or your phone's camera: whatever you show it (your
      wallet's QR, your written words) is what the device sees.`,
-  "howto-privacy": `<b>This is a simulator.</b> The real device stores nothing and has no radio
+  "howto-privacy": `The real device stores nothing and has no radio
      or USB; here files are stored unencrypted on your Umbrel, and the seed goes through the
-     server and the browser. Use it to learn and test, never with a seed that holds real funds.`,
+     server and the browser.`,
   "status-showing": "The camera is looking at",
   "status-none": "The camera is covered: pick a file.",
   "status-empty": "There are no files in the folder yet.",

@@ -96,7 +96,7 @@ class Readout:
                     self._save_ur(decoder, source_name)
                     return
                 self._set(f"Leyendo el QR animado: {int(decoder.estimated_percent_complete() * 100)}%")
-        self._set("No encontre un QR en la pantalla. Abri la pantalla que lo muestra y volve a probar.")
+        self._set("No encontré un QR en la pantalla. Abrí la pantalla que lo muestra y volvé a probar.")
 
     def _write(self, name, data):
         name = _free_name(self.directory, name)
@@ -108,7 +108,7 @@ class Readout:
 
     def _save_ur(self, decoder, source_name):
         if not decoder.is_success():
-            self._set(f"El QR animado llego danado: {decoder.result_error()}")
+            self._set(f"El QR animado llegó dañado: {decoder.result_error()}")
             return
         result = decoder.result_message()
         stamp = time.strftime("%Y%m%d-%H%M%S")

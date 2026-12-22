@@ -37,7 +37,7 @@ Lo que sale
 -----------
   El PSBT firmado sale como QR animado en la pantalla. El botón "Guardar el
   QR de la pantalla" de la página lo lee y lo deja en esta carpeta como
-  <nombre>-signed.psbt, listo para cargar en tu billetera.
+  nombre-signed.psbt, listo para cargar en tu billetera.
 
 Aviso
 -----
