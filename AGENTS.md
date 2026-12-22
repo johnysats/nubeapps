@@ -756,6 +756,9 @@ Decisiones que no son obvias:
 - **Redes de prueba: signet y Mutinynet si, testnet3/4 no.** Dove trata toda clave de prueba como
   signet: acepta guardar un servidor de testnet y despues falla al sincronizar (`cannot find agreement
   block`). Es de upstream, probado contra servidores reales; esta dicho en el manifest.
+- **El modo privado (por defecto) en signet casi no anda**: necesita 3 pares con filtros de bloques y por
+  Tor no los encuentra; para probar en signet, Public server. En mainnet avanza a ~10.000 bloques cada
+  35 s (medido en este server), o sea cerca de media hora la primera vez.
 - **"Update Goldfish" esta oculto** (`web/bridge.css`): escribe en el disco USB de la placa.
 - **Una sola billetera y una sola sesion** para todas las pestanas, como la app de escritorio.
 - **La carpeta de datos se pasa a 700 al arrancar**: umbrelOS la crea escribible por el grupo, y

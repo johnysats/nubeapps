@@ -21,12 +21,13 @@ description: >-
 
 
   - Your node or not: by default Dove finds your payments on Bitcoin's own network over its
-    built-in Tor, with no server at all. In Settings > Find payments you can pick your Umbrel's
+    built-in Tor, with no server at all; the first sync can take half an hour or more. In Settings > Find payments you can pick your Umbrel's
     Electrs or Bitcoin node (there's a shortcut for each), a public server, or any other
     Electrum, Esplora or Bitcoin Core. The Bitcoin app is not required
 
   - Test networks: the key you link decides. With a test key it works on signet, or on
-    Mutinynet if you enter its server. Testnet3 and testnet4 don't sync
+    Mutinynet if you enter its server. On signet pick Public server: the default private mode
+    rarely finds enough peers there. Testnet3 and testnet4 don't sync
 
   - Webcam: open the app over umbrelOS HTTPS (Settings > Advanced settings > Network, with its
     certificate installed) to scan with the webcam of the computer or phone you browse from.
@@ -60,12 +61,14 @@ description: >-
 
 
   - Con tu nodo o sin el: por defecto Dove busca tus pagos en la propia red de Bitcoin por su Tor
-    incorporado, sin ningun servidor. En Settings > Find payments podes elegir el Electrs o el
+    incorporado, sin ningun servidor; la primera sincronizacion puede tardar media hora o mas. En Settings > Find payments podes elegir el Electrs o el
     nodo Bitcoin de tu Umbrel (hay un acceso directo para cada uno), un servidor publico, o
     cualquier otro Electrum, Esplora o Bitcoin Core. No hace falta tener la app Bitcoin
 
   - Redes de prueba: las define la clave que vinculas. Con una clave de prueba funciona en
-    signet, o en Mutinynet si cargas su servidor. Testnet3 y testnet4 no sincronizan
+    signet, o en Mutinynet si cargas su servidor. En signet elegi Public server: el modo privado,
+    que viene por defecto, rara vez encuentra suficientes nodos ahi. Testnet3 y testnet4 no
+    sincronizan
 
   - Webcam: abri la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red, con su
     certificado instalado) para escanear con la webcam de la computadora o el celular desde el
