@@ -37,7 +37,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # zxing-cpp y no zbar, como en las otras apps: aca el dispositivo no recibe la imagen sino lo
 # leido, y zbar transcodifica los QR binarios (un Compact SeedQR llegaria roto).
-RUN pip install --no-cache-dir Pillow numpy zxing-cpp urtypes
+RUN pip install --no-cache-dir Pillow==13.0.0 numpy==2.5.5 zxing-cpp==3.2.2 urtypes==1.0.1
 
 # El decoder de UR no esta en PyPI: el paquete que se llama `ur` ahi es una libreria de
 # notebooks, sin relacion. Se copia el de Foundation Devices (BSD-2-Clause-Patent) pinneado

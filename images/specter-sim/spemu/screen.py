@@ -89,7 +89,7 @@ def start():
     return framebuffer
 
 
-def run():
+def run(display_alive):
     """Bucle principal: framebuffer X -> frame publicado."""
     previous = None
     while True:
@@ -102,7 +102,9 @@ def run():
             if raw != previous:
                 previous = raw
                 framebuffer.put(image)
-        except OSError as error:  # el servidor X se cae o el simulador se esta reiniciando
+        except OSError as error:  # el servidor X se cayo o el simulador se esta reiniciando
+            if not display_alive():
+                raise SystemExit("spemu: Xvfb se cayo")  # el restart del compose lo levanta
             print("spemu: no pude capturar la pantalla:", error)
             time.sleep(1)
         sleep = 1 / MAX_FPS - (time.monotonic() - started)

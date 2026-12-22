@@ -81,7 +81,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
-        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length < 0:  # read(-1) leeria sin limite
+            self.close_connection = True
+            self._json({"error": "Content-Length invalido"}, status=400)
+            return
         if length > scanner.WEBCAM_MAX_BYTES:
             self.close_connection = True  # el cuerpo no se lee: no se puede reusar la conexion
             self._json({"error": "pedido demasiado grande"}, status=413)

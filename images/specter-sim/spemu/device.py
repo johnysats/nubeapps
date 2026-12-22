@@ -36,6 +36,8 @@ class Device:
         self._on_line = on_line
         self._process = None
         self._lock = threading.Lock()
+        # Parar y arrancar van juntos: con dos pedidos a la vez quedaban dos firmwares vivos.
+        self._transition = threading.Lock()
 
     def start(self):
         with self._lock:
@@ -78,15 +80,23 @@ class Device:
             process.wait()
 
     def restart(self):
-        self.stop()
-        self.start()
+        with self._transition:
+            self.stop()
+            self.start()
 
     def factory_reset(self):
         """Borra la memoria interna y rearranca: el dispositivo vuelve a estrenar."""
-        self.stop()
-        for name in STATE_DIRS:
-            shutil.rmtree(os.path.join(DATA_DIR, name), ignore_errors=True)
-        self.start()
+        with self._transition:
+            self.stop()
+            for name in STATE_DIRS:
+                shutil.rmtree(os.path.join(DATA_DIR, name), onexc=self._reset_error)
+            self.start()
+
+    @staticmethod
+    def _reset_error(_function, path, error):
+        # En Umbrel ramdisk es un tmpfs: se vacia, pero el punto de montaje no se puede borrar.
+        if not isinstance(error, FileNotFoundError) and not os.path.ismount(path):
+            logger.error("spemu: el reset no pudo borrar %s: %s", path, error)
 
     def watch(self):
         """Relanza el firmware si termina solo: su reboot() en el simulador es un sys.exit()."""
@@ -98,12 +108,12 @@ class Device:
                 continue
             code = process.wait()
             time.sleep(1)  # si muere al arrancar, no relanzarlo en un bucle apretado
-            with self._lock:
+            with self._transition:
                 # Si lo paramos nosotros (reinicio, reset), start() ya puso el nuevo.
                 if self._process is not process:
                     continue
-            logger.info("spemu: el firmware termino con codigo %s, rearrancando", code)
-            self.start()
+                logger.info("spemu: el firmware termino con codigo %s, rearrancando", code)
+                self.start()
 
 
 device = None

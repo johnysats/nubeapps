@@ -164,7 +164,7 @@ class Scanner:
         try:
             with open(os.path.join(self.directory, self.selected), "rb") as handle:
                 parts = payloads_for(handle.read())
-        except OSError:
+        except (OSError, ValueError):  # ValueError: un nombre con un byte nulo
             return None
         return parts[index % len(parts)] if parts else None
 
@@ -174,7 +174,11 @@ class Scanner:
         while True:
             with self._cond:
                 self._cond.wait_for(self._scanning)
-            self._session()
+            try:
+                self._session()
+            except Exception:  # noqa: BLE001 -- sin este hilo no se escanea mas nada
+                logger.exception("spemu: fallo el lector de QR")
+                time.sleep(1)
 
     def _session(self):
         """Una pantalla de escaneo, desde que se abre hasta que el firmware suelta el gatillo."""

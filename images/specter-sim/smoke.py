@@ -3,7 +3,8 @@
 
 Levanta la imagen, pone un PIN, carga la seed publica por el lector de QR, le escanea un PSBT
 en dos partes, lo firma, y verifica con embit que el PSBT que quedo en /files tenga una firma
-valida y de la clave derivada de esa seed. Eso ejercita lo que puede romper un cambio de
+valida y de la clave derivada de esa seed. Despues reinicia y repite todo por la webcam, con un
+SeedQR binario y un UR animado. Eso ejercita lo que puede romper un cambio de
 upstream: el arranque, la pantalla, el tactil, el lector serie y lo que el firmware imprime.
 
     python3 images/specter-sim/smoke.py ghcr.io/johnysats/specter-sim:1.10.5
@@ -132,6 +133,58 @@ def container_logs():
     return result.stdout + result.stderr
 
 
+# Corre adentro del contenedor, que tiene lo que hace falta para generar los QR. Hace de pagina
+# con la webcam abierta: manda cuadros JPEG mientras el dispositivo escanea.
+WEBCAM = """
+import base64, io, json, sys, time, urllib.request
+import numpy, zxingcpp
+from PIL import Image
+from ur.ur import UR
+from ur.ur_encoder import UREncoder
+from urtypes.crypto import PSBT
+
+BASE = "http://127.0.0.1:6080"
+
+
+def jpeg(content):
+    code = zxingcpp.create_barcode(content, zxingcpp.BarcodeFormat.QRCode)
+    qr = Image.fromarray(numpy.array(zxingcpp.write_barcode_to_image(code, scale=6))).convert("L")
+    qr.thumbnail((420, 420))
+    frame = Image.new("L", (800, 600), 120)
+    frame.paste(qr.rotate(8, expand=True, fillcolor=200), (190, 60))
+    buffer = io.BytesIO()
+    frame.save(buffer, "JPEG", quality=85)
+    return buffer.getvalue()
+
+
+def scanning():
+    return json.loads(urllib.request.urlopen(BASE + "/api/state").read())["camera_in_use"]
+
+
+if sys.argv[1] == "seedqr":
+    frames = [jpeg(bytes(16))]  # Compact SeedQR de la seed publica: 128 bits en cero
+else:
+    encoder = UREncoder(UR("crypto-psbt", PSBT(base64.b64decode(sys.argv[2])).to_cbor()), 60)
+    frames = [jpeg(encoder.next_part().upper()) for _ in range(12)]
+deadline, n = time.monotonic() + 30, 0
+while scanning() and time.monotonic() < deadline:
+    urllib.request.urlopen(BASE + "/api/camera/frame", data=frames[n % len(frames)]).read()
+    n += 1
+    time.sleep(0.16)
+sys.exit("el dispositivo no termino de escanear" if scanning() else 0)
+"""
+
+
+def webcam_scan(x, y, *what):
+    touch(x / 480, y / 800, "down")
+    touch(x / 480, y / 800, "up")
+    wait_for(lambda: state()["camera_in_use"], f"el dispositivo se puso a escanear ({what[0]})")
+    result = subprocess.run(["docker", "exec", "-i", CONTAINER, "python3", "-", *what],
+                            input=WEBCAM, capture_output=True, text=True)
+    check(result.returncode == 0, f"leyo la webcam ({what[0]}) {result.stderr[-300:]}")
+    wait_stable()
+
+
 # --- el recorrido -----------------------------------------------------------------------
 
 
@@ -214,6 +267,22 @@ def main():
             subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True)
 
 
+def check_signature(name, original):
+    """Lo unico que vale como prueba: que la firma sea de verdad."""
+    from embit import ec
+    from embit.psbt import PSBT
+    from embit.script import p2pkh
+
+    raw = run("docker", "exec", CONTAINER, "base64", "-w0", f"/data/sd/{name}").stdout
+    signed = PSBT.parse(base64.b64decode(raw))
+    check(signed.tx.txid() == original.tx.txid(), "el firmado es la misma transaccion")
+    check(len(signed.inputs[0].partial_sigs) == 1, "trae la firma del input")
+    key, signature = next(iter(signed.inputs[0].partial_sigs.items()))
+    check(key in original.inputs[0].bip32_derivations, "la firma es de la clave derivada de la seed")
+    sighash = original.sighash_segwit(0, p2pkh(key), original.inputs[0].witness_utxo.value)
+    check(key.verify(ec.Signature.parse(signature[:-1]), sighash), "la firma es valida")
+
+
 def smoke():
     wait_for_start()
     wait_stable(timeout=40)
@@ -233,6 +302,7 @@ def smoke():
     tap(240, 735)
     tap(240, 735)
     shot("menu-inicial")
+    initial_menu = frame().tobytes()
 
     # 3. La seed por el lector: Import recovery phrase, Scan QR code, Confirm.
     original = make_psbt()
@@ -253,27 +323,29 @@ def smoke():
     saved = state()["saved"]
     check(saved == "smoke.psbt-signed.psbt", f"con el nombre del original ({saved})")
 
-    # 5. Lo unico que vale como prueba: que la firma sea de verdad.
-    from embit import ec
-    from embit.psbt import PSBT
-    from embit.script import p2pkh
+    check_signature(saved, original)
 
-    raw = run("docker", "exec", CONTAINER, "base64", "-w0", f"/data/sd/{saved}").stdout
-    signed = PSBT.parse(base64.b64decode(raw))
-    check(signed.tx.txid() == original.tx.txid(), "el firmado es la misma transaccion")
-    check(len(signed.inputs[0].partial_sigs) == 1, "trae la firma del input")
-    key, signature = next(iter(signed.inputs[0].partial_sigs.items()))
-    check(key in original.inputs[0].bip32_derivations, "la firma es de la clave derivada de la seed")
-    sighash = original.sighash_segwit(0, p2pkh(key), original.inputs[0].witness_utxo.value)
-    check(key.verify(ec.Signature.parse(signature[:-1]), sighash), "la firma es valida")
-
-    # 6. Reiniciar: la seed vivia en RAM y el PIN no, asi que vuelve a pedirlo.
+    # 5. Reiniciar: la seed vivia en RAM y el PIN no. Vuelve a pedirlo (una vez, no dos) y
+    # despues esta el menu de un dispositivo sin clave.
     post("/api/restart")
     time.sleep(4)
     wait_stable()
     shot("reiniciado")
+    check(frame().tobytes() != initial_menu, "despues de reiniciar pide el PIN")
     tap(240, 735)
-    shot("despues-del-pin")
+    check(frame().tobytes() == initial_menu, "despues del PIN no hay ninguna seed cargada")
+
+    # 6. Lo mismo por la webcam: un QR binario, y un UR animado que ademas vuelve como UR.
+    post("/api/camera", source="webcam")
+    tap(240, 310)
+    webcam_scan(240, 132, "seedqr")
+    shot("webcam-seed")
+    tap(355, 735)
+    webcam_scan(240, 440, "psbt", original.to_string())
+    shot("webcam-revision")
+    tap(355, 735)
+    wait_for(lambda: state()["saved"] == "webcam-signed.psbt", "el PSBT de la webcam quedo en /files")
+    check_signature("webcam-signed.psbt", original)
     print("\nEl recorrido completo funciono.")
 
 

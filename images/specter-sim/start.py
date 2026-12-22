@@ -66,7 +66,7 @@ def start_xvfb():
 def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     seed_help()
-    start_xvfb()
+    xvfb = start_xvfb()
     reader = scanner.init(FILES_DIR)
     output = signed.init(
         FILES_DIR, lambda: "webcam" if reader.source == "webcam" else reader.selected
@@ -75,7 +75,7 @@ def main():
     screen.wait_for_window()
     screen.start()
     webui.start(PORT)
-    screen.run()
+    screen.run(lambda: xvfb.poll() is None)
 
 
 if __name__ == "__main__":

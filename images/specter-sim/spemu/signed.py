@@ -49,19 +49,21 @@ class Signed:
         stem = os.path.splitext(self._source_name())[0] or "specter"
         with self._lock:
             name, n = f"{stem}-signed.psbt", 1
-            while True:
-                path = os.path.join(self.directory, name)
-                try:
-                    with open(path, "xb") as handle:
-                        handle.write(data)
-                    break
-                except FileExistsError:
-                    # El firmware redibuja el mismo QR varias veces: ese ya esta guardado.
-                    with open(path, "rb") as handle:
-                        if handle.read() == data:
-                            break
+            path = os.path.join(self.directory, name)
+            while os.path.exists(path):
+                # El firmware redibuja el mismo QR varias veces: ese ya esta guardado.
+                with open(path, "rb") as handle:
+                    if handle.read() == data:
+                        self.saved = name
+                        return
                 n += 1
                 name = f"{stem}-signed-{n}.psbt"
+                path = os.path.join(self.directory, name)
+            # Entero o nada: con el disco lleno quedaria un PSBT cortado con cara de firmado.
+            temporary = os.path.join(self.directory, ".signed.tmp")
+            with open(temporary, "wb") as handle:
+                handle.write(data)
+            os.replace(temporary, path)
             self.saved = name
         logger.info("spemu: PSBT firmado en /files: %s", name)
 

@@ -691,8 +691,8 @@ Decisiones que no son obvias:
   y las smartcards.
 
 **El bump upstream no pide prueba manual**: `images/specter-sim/smoke.py` pone un PIN, carga la
-seed pública y un PSBT de mainnet en dos partes por el lector, firma y verifica con embit. Corre en
-CI como `specter-smoke` (~20 s). El PIN es vacío porque el teclado se mezcla en cada pantalla.
+seed pública y un PSBT de mainnet en dos partes por el lector, firma y verifica con embit; después reinicia y repite por la webcam (QR binario y UR). Corre en
+CI como `specter-smoke` (~40 s). El PIN es vacío porque el teclado se mezcla en cada pantalla.
 
 ```sh
 docker build -t specter-sim:test images/specter-sim
