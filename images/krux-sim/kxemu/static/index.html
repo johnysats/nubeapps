@@ -253,14 +253,15 @@ addEventListener("keydown", event => {
 const deviceImg = document.getElementById("device");
 
 // En cola y de a uno: si el down y el up de un click viajan en paralelo, el up puede llegar
-// primero y el toque se pierde. Con limite, para que un pedido colgado no frene los siguientes.
+// primero y el toque se pierde. Con limite, para que un pedido colgado no frene los siguientes
+// (Safari anterior a 16 no tiene AbortSignal.timeout: va sin limite).
 let touchQueue = Promise.resolve();
 function touch(event, action) {
   const rect = deviceImg.getBoundingClientRect();
   const x = (event.clientX - rect.left) / rect.width;
   const y = (event.clientY - rect.top) / rect.height;
   const body = `x=${x.toFixed(4)}&y=${y.toFixed(4)}&action=${action}`;
-  touchQueue = touchQueue.then(() => post("api/touch", body, AbortSignal.timeout(3000))).catch(() => {});
+  touchQueue = touchQueue.then(() => post("api/touch", body, AbortSignal.timeout?.(3000))).catch(() => {});
 }
 
 deviceImg.addEventListener("pointerdown", event => {

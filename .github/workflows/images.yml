@@ -141,7 +141,9 @@ jobs:
           }
 
           changed() {  # $1 = contexto de build, $2 = clave en versions.yml, $3... = sus jobs
-            if [ "$all" = true ] || ! git diff --quiet "${BEFORE}" HEAD -- "$1"; then
+            # Por commits y no por diff: revertir un cambio con el smoke roto deja el contexto igual
+            # al de la corrida verde, pero el tag de GHCR ya apunta a la imagen rota.
+            if [ "$all" = true ] || [ -n "$(git rev-list --full-history "${BEFORE}..HEAD" -- "$1")" ]; then
               echo true; return
             fi
             old=$(git show "${BEFORE}:versions.yml" 2>/dev/null | yq ".firmwares.$2 | [.tag, .version] | join(\" \")" - || echo "")

@@ -854,10 +854,12 @@ el `pin` deja su digest como está (el tag en GHCR sigue apuntando al mismo índ
 comparan uno por uno con `yq` contra la versión anterior del workflow, no el archivo entero.
 "Anterior" es la última corrida **verde** de la rama, no el push previo: la imagen llega a GHCR
 antes que su smoke, y comparando con el push previo una imagen con el smoke roto se salteaba en
-el siguiente y el `pin` la publicaba. Por eso una app rota frena el `pin` de todas hasta
-arreglarla. De ahí también que agregar una app sume jobs nuevos sin tocar los viejos y no
-reconstruya lo que ya estaba (antes sí lo hacía, y el `pin` dejaba a las otras apps con imágenes
-que nadie había probado en ese ciclo). Se reconstruye **todo** cuando cambia lo global —`on:`, `env:`, que lleva el `REGISTRY`
+el siguiente y el `pin` la publicaba. Cuenta cualquier commit que haya tocado el contexto desde
+entonces, aunque después se haya revertido: el tag de GHCR quedó apuntando a la imagen rota. Por eso
+una app rota frena el `pin` de todas hasta arreglarla. De ahí también que agregar una app sume
+jobs nuevos sin tocar los viejos y no reconstruya lo que ya estaba (antes sí lo hacía, y el `pin`
+dejaba a las otras apps con imágenes que nadie había probado en ese ciclo). Se reconstruye
+**todo** cuando cambia lo global —`on:`, `env:`, que lleva el `REGISTRY`
 destino de todas— o cuando no hay contra qué comparar: `workflow_dispatch`, rama nueva, workflow
 recién creado. Ojo con dispararlo a mano sobre una rama: reconstruye todas las imágenes y mueve los
 tags flotantes de GHCR, así que el `pin` de esa rama va a repinnear apps que no tocaste.
