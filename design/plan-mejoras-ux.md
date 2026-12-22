@@ -71,11 +71,12 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Las otra
 - **Decisiones:** los 44 px van con `pointer: coarse`, y la barra pasa a 52 px ahí. En el celular el dispositivo ignora el tamaño guardado y usa el ancho disponible; "Suavizado" de Jade está en esa fila, así que también se oculta. El doble toque y el zoom de iOS se revisaron por CSS, no en un teléfono real.
 
 ### 7. [P2] Los controles no tienen nombre para un lector de pantalla
-- [ ] Hecho: `<hash>`.
+- [x] Hecho: `fd9e9d3`.
 - **Problema:** `#file` y `#webcam-device` no tienen nombre accesible, los botones del dispositivo se leen "▲ ◀ ●" y `#status` no se anuncia. No hay `h1` ni `main`.
 - **Solución:** `aria-label` traducibles (`data-i18n-aria-label` ya existe), `role="status"` en `#status` sin que el refresco de cada 5 s lo repita, `h1` en el título y `main` alrededor del contenido.
 - **Archivos:** las siete páginas.
 - **Listo cuando:** en el árbol de accesibilidad de las siete no queda ningún control sin nombre ni con nombre de un solo símbolo, en ES y EN.
+- **Decisiones:** `#offline` vacío queda en el árbol de accesibilidad (sin fondo, no `visibility: hidden`) para que se anuncie al llenarse. Los nombres se miden con el árbol de Chromium; no se probó con un lector de pantalla real. En Jade, el progreso de un QR animado por webcam se anuncia en cada porcentaje.
 
 ### 8. [P2] La advertencia y el primer paso están escondidos
 - [ ] Hecho: `<hash>`.
