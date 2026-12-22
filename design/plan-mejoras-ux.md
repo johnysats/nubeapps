@@ -63,11 +63,12 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Las otra
 - **Decisiones:** sin archivo la cámara ve blanco, como en Passport y Jade; los errores al leer uno elegido se siguen mostrando. Si el elegido se borra no salta a otro. `dump.py` no cambió: sin archivo ya usa `psbt-signed.psbt`.
 
 ### 6. [P2] La barra se desborda y los controles son chicos en el celular
-- [ ] Hecho: `<hash>`.
+- [x] Hecho: `934546a`.
 - **Problema:** "Archivos (MicroSD) ↗" se parte en dos líneas y mide 52 px en una barra de 44 (`:20-31`, `:121`) en seedsigner, kern, passport, krux y specter. ES/EN mide 31×24; fuente y tamaño, 32 px de alto; el selector, 38. A 390 px, "360 px" y "480 px" dan la misma pantalla de 351. `maximum-scale=1` (`:5`) frena el zoom.
 - **Solución:** "Archivos ↗" en todas, sin corte de línea; ocultar "· simulador" y el tamaño de pantalla en celulares; 44 px de alto mínimo con pantalla táctil; sacar `maximum-scale`, revisando que un doble toque no haga zoom sobre el dispositivo.
 - **Archivos:** las siete páginas, y los textos que nombran "Archivos (MicroSD)".
 - **Listo cuando:** `mobile-shots.mjs` no lista small targets en ninguna y el link a Archivos mide menos que la barra a 390 y 360 px.
+- **Decisiones:** los 44 px van con `pointer: coarse`, y la barra pasa a 52 px ahí. En el celular el dispositivo ignora el tamaño guardado y usa el ancho disponible; "Suavizado" de Jade está en esa fila, así que también se oculta. El doble toque y el zoom de iOS se revisaron por CSS, no en un teléfono real.
 
 ### 7. [P2] Los controles no tienen nombre para un lector de pantalla
 - [ ] Hecho: `<hash>`.
