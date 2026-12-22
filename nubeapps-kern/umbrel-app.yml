@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-kern
 category: Bitcoin
 name: Kern
-version: "0.0.23-2"
+version: "0.0.23-3"
 tagline: Experimental Kern signer in your browser, no ESP32-P4 / El firmador experimental Kern en tu navegador, sin ESP32-P4
 description: >-
   WARNING: Kern is a research and development project, not a product. Its own author publishes

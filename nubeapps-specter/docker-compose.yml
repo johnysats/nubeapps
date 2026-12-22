@@ -23,7 +23,7 @@ services:
       - files
 
   sim:
-    image: ghcr.io/johnysats/specter-sim:1.10.5@sha256:04140a03611fc608295b1b3dbee68d13014465a8c68a94f1ba91eb1d13f4b1ad
+    image: ghcr.io/johnysats/specter-sim:1.10.5-1@sha256:d9be30ea4c7bfad6d6e916090c24b1ba6294000d2ef54f72f88cfad692e95901
     user: "1000:1000"
     init: true
     restart: on-failure
