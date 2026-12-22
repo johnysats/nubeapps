@@ -25,8 +25,10 @@
     padding: 0 14px; height: 44px; flex: none;
     background: var(--panel); border-bottom: 1px solid var(--edge);
   }
-  header b { font-weight: 600; }
-  header b span { color: var(--muted); font-weight: 400; }
+  header h1 { margin: 0; font-size: inherit; font-weight: 600; }
+  /* El landmark no cambia el layout: misma columna y mismos huecos que el body. */
+  main { width: 100%; display: flex; flex-direction: column; align-items: center; gap: inherit; }
+  header h1 span { color: var(--muted); font-weight: 400; }
   header a {
     display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
     border: 1px solid var(--edge); border-radius: 6px; padding: 6px 10px; font-size: 13px;
@@ -69,7 +71,7 @@
     text-align: center; font-size: 15px; color: var(--text); border-radius: inherit;
     background: rgba(11,13,16,.92);
   }
-  #offline:empty { visibility: hidden; }
+  #offline:empty { background: none; pointer-events: none; }  /* oculto, un lector de pantalla no lo anunciaria al llenarse */
   .panel {
     width: min(760px, calc(100% - 32px)); background: var(--panel); border: 1px solid var(--edge);
     border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
@@ -125,11 +127,11 @@
   }
   /* Sin maximum-scale se puede hacer zoom; un doble toque sobre el dispositivo no debe hacerlo. */
   .device { touch-action: manipulation; }
-  header b, header a { white-space: nowrap; }
+  header h1, header a { white-space: nowrap; }
   @media (max-width: 720px) {
     /* En el celular no hay tamaño para elegir: el dispositivo usa el ancho disponible,
        sea cual sea el guardado. */
-    header b span, .row.sizes { display: none; }
+    header h1 span, .row.sizes { display: none; }
     #device { width: min(84vw, 640px); }
   }
   @media (pointer: coarse) {
@@ -151,7 +153,7 @@
 <body>
 
 <header>
-  <b>Jade Plus <span data-i18n="subtitle">· simulador</span></b>
+  <h1>Jade Plus <span data-i18n="subtitle">· simulador</span></h1>
   <div class="header-right">
     <div class="langsel" role="group" data-i18n-aria-label="lang-group" aria-label="Idioma">
       <button type="button" data-lang="es" aria-pressed="true">ES</button>
@@ -161,13 +163,14 @@
   </div>
 </header>
 
+<main>
 <div class="device">
   <div class="shell"><img id="device" data-i18n-alt="device-alt" alt="Pantalla del Jade Plus"><p id="offline" role="status"></p></div>
   <div class="keys">
     <!-- Los tres controles del dispositivo: la rueda hacia cada lado y el boton frontal. -->
-    <button data-key="prev" data-i18n-title="key-prev" title="Rueda hacia la izquierda">▲</button>
-    <button data-key="select" data-i18n-title="key-select" title="Botón frontal (seleccionar)">●</button>
-    <button data-key="next" data-i18n-title="key-next" title="Rueda hacia la derecha">▼</button>
+    <button data-key="prev" data-i18n-title="key-prev" title="Rueda hacia la izquierda" data-i18n-aria-label="key-prev" aria-label="Rueda hacia la izquierda">▲</button>
+    <button data-key="select" data-i18n-title="key-select" title="Botón frontal (seleccionar)" data-i18n-aria-label="key-select" aria-label="Botón frontal (seleccionar)">●</button>
+    <button data-key="next" data-i18n-title="key-next" title="Rueda hacia la derecha" data-i18n-aria-label="key-next" aria-label="Rueda hacia la derecha">▼</button>
   </div>
 </div>
 
@@ -180,13 +183,13 @@
     <button id="src-webcam" aria-pressed="false" data-i18n="src-webcam">Webcam</button>
   </div>
   <div class="row" id="file-row">
-    <select id="file"><option value="" data-i18n="none-option">Ninguno</option></select>
+    <select id="file" data-i18n-aria-label="file-label" aria-label="Archivo que ve la cámara"><option value="" data-i18n="none-option">Ninguno</option></select>
     <button id="refresh" style="height:38px" data-i18n="btn-refresh">Actualizar</button>
   </div>
   <div class="row" id="webcam-row" hidden>
-    <select id="webcam-device"></select>
+    <select id="webcam-device" data-i18n-aria-label="webcam-device-label" aria-label="Webcam a usar"></select>
   </div>
-  <p id="status">…</p>
+  <p id="status" role="status">…</p>
   <video id="webcam-video" playsinline muted hidden></video>
   <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
   <details class="nocam" id="webcam-note" hidden>
@@ -237,6 +240,7 @@
   <p data-i18n="keys-help">El teclado también sirve: <kbd>↑</kbd> y <kbd>↓</kbd> mueven la rueda,
      <kbd>Enter</kbd> es el botón frontal.</p>
 </div>
+</main>
 
 <script>
 const KEYMAP = {ArrowUp: "prev", ArrowLeft: "prev", ArrowDown: "next", ArrowRight: "next",
@@ -353,6 +357,8 @@ setSmooth(smooth);
 
 const select = document.getElementById("file");
 const status = document.getElementById("status");
+// Se escribe solo si cambia: el lector de pantalla volveria a anunciar el mismo texto.
+function say(el, text) { if (el.textContent !== text) el.textContent = text; }
 let lastState = null;
 
 function render(state) {
@@ -379,7 +385,7 @@ function render(state) {
     if (stream && !state.camera_in_use && performance.now() - streamStarted > 4000) stopWebcam();
     else if (!stream && state.camera_in_use) startWebcam();
   }
-  status.textContent = !state.connected
+  say(status, !state.connected
     ? t("status-booting", "Arrancando el dispositivo…")
     : webcamError
       ? `${t("webcam-error", "No pude abrir la webcam")}: ${webcamError}`
@@ -397,7 +403,7 @@ function render(state) {
           : t("status-webcam-wait", "Esperando cuadros de la webcam…"))
     : state.resolved
       ? `${t("status-showing", "La cámara está mostrando")}: ${state.resolved}`
-      : t("status-empty", "No hay ningún archivo elegido para la cámara.");
+      : t("status-empty", "No hay ningún archivo elegido para la cámara."));
 }
 
 function refresh() { fetch("api/state").then(r => r.json()).then(render).catch(() => {}); }
@@ -577,6 +583,8 @@ document.querySelectorAll(".langsel button").forEach(b => {
 const EN = {
   "offline": "No connection to the simulator. Retrying…",
   "lang-group": "Language",
+  "file-label": "File the camera sees",
+  "webcam-device-label": "Webcam to use",
   "subtitle": "· simulator",
   "files-link-plain": "Files ↗",
   "device-alt": "Jade Plus screen",

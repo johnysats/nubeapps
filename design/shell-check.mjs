@@ -6,6 +6,10 @@
 // 360 px, in ES and EN; top/height of picker, status and Files link (informative); and the offline
 // notice shows after losing the backend and goes away without a reload. On seedsigner, a mocked
 // `last_signed` shows the signed PSBT notice.
+// On a second page at 1280 px, in ES and EN and with everything hidden shown: every control in
+// Chromium's accessibility tree has a name that is more than symbols, there is one h1 and one main,
+// headings skip no level, and the live regions are not rewritten while nothing changes.
+// NAMES=1 also prints the names.
 // Device and camera requests are intercepted.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
@@ -19,11 +23,66 @@ const keyboards = {
   krux: { button: 'PAGE', arrow: 'PAGE' }, jadeplus: { button: 'prev', arrow: 'next' },
 };
 
+// What a screen reader gets, and what it would hear again on every refresh.
+async function a11y(app, i, expect) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { value: false }));
+  const page = await ctx.newPage();
+  // Fill the notices that are empty until something is signed, so their rewrites show too.
+  const notices = { seedsigner: { last_signed: 'a.psbt' }, specter: { saved: 'a.psbt' },
+    goldfish: { readout: { status: 'a', saved: 'a.psbt', busy: false } } };
+  await page.route('**/api/state', async r => {
+    const response = await r.fetch();
+    await r.fulfill({ response, json: { ...await response.json(), ...notices[app] } });
+  });
+  await page.goto(`http://localhost:1870${i + 1}/`, { waitUntil: 'load' });
+  await page.waitForTimeout(1500);
+  // The page refreshes every 5 s: a write of the same text is announced again.
+  const rewritten = await page.evaluate(() => new Promise(resolve => {
+    const same = new Set();
+    for (const id of ['status', 'saved', 'readout-status', 'signed-name']) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      let last = el.textContent;
+      new MutationObserver(() => {
+        if (el.textContent === last) same.add(id);
+        last = el.textContent;
+      }).observe(el, { childList: true, characterData: true, subtree: true });
+    }
+    setTimeout(() => resolve([...same]), 6000);
+  }));
+  expect('live regions rewritten with the same text', rewritten, []);
+  const cdp = await ctx.newCDPSession(page);
+  for (const lang of ['es', 'en']) {
+    await page.click(`[data-lang="${lang}"]`);
+    await page.evaluate(() => {
+      document.querySelectorAll('[hidden]').forEach(el => el.removeAttribute('hidden'));
+      document.querySelectorAll('details').forEach(el => { el.open = true; });
+    });
+    const nodes = (await cdp.send('Accessibility.getFullAXTree')).nodes.filter(n => !n.ignored);
+    const role = n => n.role?.value;
+    const controls = nodes.filter(n => ['button', 'link', 'combobox', 'DisclosureTriangle'].includes(role(n)))
+      .map(n => `${role(n)} "${(n.name?.value ?? '').trim()}"`);
+    expect(`${lang} controls without a name`, controls.filter(c => !/"[^]*[\p{L}\p{N}][^]*"/u.test(c)), []);
+    const levels = nodes.filter(n => role(n) === 'heading').map(n => n.properties.find(p => p.name === 'level').value.value);
+    expect(`${lang} h1 count`, levels.filter(l => l === 1).length, 1);
+    expect(`${lang} heading levels in order`, levels.every((l, n) => l <= (levels[n - 1] ?? 0) + 1), true);
+    expect(`${lang} main count`, nodes.filter(n => role(n) === 'main').length, 1);
+    const statuses = nodes.filter(n => role(n) === 'status').length;
+    const want = { seedsigner: 3, specter: 3, goldfish: 3 }[app] ?? 2;  // #status, #offline and the app's notice
+    expect(`${lang} live regions`, statuses, want);
+    if (process.env.NAMES) console.log(`${app} ${lang}: ${controls.join(', ')}`);
+  }
+  await ctx.close();
+}
+
 async function check(app, i) {
   const failed = [];
   const expect = (name, got, want) => {
     if (JSON.stringify(got) !== JSON.stringify(want)) failed.push(`${name}: ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
   };
+  // Runs alongside: it spends 6 s watching the page.
+  const screenReader = a11y(app, i, expect).catch(e => failed.push(`a11y: ${e.message.split('\n')[0]}`));
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await ctx.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { value: false }));
   const page = await ctx.newPage();
@@ -156,6 +215,7 @@ async function check(app, i) {
     }
     await page.unroute('**/api/state');
   }
+  await screenReader;
   console.log(`${app}: ${boxes.join(' | ')} | enter-opens-help=${opened} leaked=${JSON.stringify(leaked)}`
     + ` | ${gaps.join(' ')}`
     + ` | offline="${notice}"` + failed.map(f => `\n  FAIL ${f}`).join(''));

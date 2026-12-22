@@ -23,8 +23,10 @@
     padding: 0 14px; height: 44px; flex: none;
     background: var(--panel); border-bottom: 1px solid var(--edge);
   }
-  header b { font-weight: 600; }
-  header b span { color: var(--muted); font-weight: 400; }
+  header h1 { margin: 0; font-size: inherit; font-weight: 600; }
+  /* El landmark no cambia el layout: misma columna y mismos huecos que el body. */
+  main { width: 100%; display: flex; flex-direction: column; align-items: center; gap: inherit; }
+  header h1 span { color: var(--muted); font-weight: 400; }
   header a {
     display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
     border: 1px solid var(--edge); border-radius: 6px; padding: 6px 10px; font-size: 13px;
@@ -66,7 +68,7 @@
     text-align: center; font-size: 15px; color: var(--text); border-radius: inherit;
     background: rgba(11,13,16,.92);
   }
-  #offline:empty { visibility: hidden; }
+  #offline:empty { background: none; pointer-events: none; }  /* oculto, un lector de pantalla no lo anunciaria al llenarse */
   .panel {
     width: min(760px, calc(100% - 32px)); background: var(--panel); border: 1px solid var(--edge);
     border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
@@ -118,11 +120,11 @@
   .langsel button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: transparent; }
   /* Sin maximum-scale se puede hacer zoom; un doble toque sobre el dispositivo no debe hacerlo. */
   .device { touch-action: manipulation; }
-  header b, header a { white-space: nowrap; }
+  header h1, header a { white-space: nowrap; }
   @media (max-width: 720px) {
     /* En el celular no hay tamaño para elegir: el dispositivo usa el ancho disponible,
        sea cual sea el guardado. */
-    header b span, .row.sizes { display: none; }
+    header h1 span, .row.sizes { display: none; }
     #device { width: min(88vw, 420px); }
   }
   @media (pointer: coarse) {
@@ -144,7 +146,7 @@
 <body>
 
 <header>
-  <b>Kern <span data-i18n="subtitle">· simulador</span></b>
+  <h1>Kern <span data-i18n="subtitle">· simulador</span></h1>
   <div class="header-right">
     <div class="langsel" role="group" data-i18n-aria-label="lang-group" aria-label="Idioma">
       <button type="button" data-lang="es" aria-pressed="true">ES</button>
@@ -154,6 +156,7 @@
   </div>
 </header>
 
+<main>
 <div class="device">
   <div class="frame"><img id="device" data-i18n-alt="device-alt" alt="Kern: tocá la pantalla para operarlo"><p id="offline" role="status"></p></div>
   <!-- El dispositivo no tiene botones: todo el firmware se maneja tocando la pantalla. -->
@@ -169,13 +172,13 @@
     <button id="src-webcam" aria-pressed="false" data-i18n="src-webcam">Webcam</button>
   </div>
   <div class="row" id="file-row">
-    <select id="file"><option value="" data-i18n="none-option">Ningún archivo</option></select>
+    <select id="file" data-i18n-aria-label="file-label" aria-label="Archivo que ve la cámara"><option value="" data-i18n="none-option">Ningún archivo</option></select>
     <button id="refresh" data-i18n="btn-refresh">Actualizar</button>
   </div>
   <div class="row" id="webcam-row" hidden>
-    <select id="webcam-device"></select>
+    <select id="webcam-device" data-i18n-aria-label="webcam-device-label" aria-label="Webcam a usar"></select>
   </div>
-  <p id="status">…</p>
+  <p id="status" role="status">…</p>
   <video id="webcam-video" playsinline muted hidden></video>
   <div class="row">
     <!-- La pantalla de entropía por cámara mide variación de píxeles y un QR no le sirve.
@@ -238,6 +241,7 @@
     <button data-size="520" data-i18n="size-large">Grande</button>
   </div>
 </div>
+</main>
 
 <script>
 function post(path, body, signal) {
@@ -324,6 +328,8 @@ setSize(localStorage.getItem("kxsim-size") || "420");
 
 const select = document.getElementById("file");
 const status = document.getElementById("status");
+// Se escribe solo si cambia: el lector de pantalla volveria a anunciar el mismo texto.
+function say(el, text) { if (el.textContent !== text) el.textContent = text; }
 const noise = document.getElementById("noise");
 let lastState = null;
 
@@ -356,7 +362,7 @@ function render(state) {
     else if (!stream && state.camera_in_use) startWebcam();
   }
 
-  status.textContent = state.noise
+  say(status, state.noise
     ? t("status-noise", "La cámara está mostrando ruido, para generar entropía.")
     : webcamError
       ? `${t("webcam-error", "No pude abrir la webcam")}: ${webcamError}`
@@ -372,7 +378,7 @@ function render(state) {
       ? `${t("status-showing", "La cámara está mostrando")}: ${state.resolved}`
       : state.files.length
         ? t("status-pick", "Elegí un archivo para mostrarle a la cámara.")
-        : t("status-empty", "No hay archivos en la carpeta todavía.");
+        : t("status-empty", "No hay archivos en la carpeta todavía."));
 }
 
 function send(prefix = "") {
@@ -396,13 +402,13 @@ noise.addEventListener("click", () => {
 document.getElementById("refresh").addEventListener("click", refresh);
 
 document.getElementById("restart").addEventListener("click", () => {
-  status.textContent = t("status-restarting", "Reiniciando…");
+  say(status, t("status-restarting", "Reiniciando…"));
   post("api/restart", "");
 });
 document.getElementById("reset").addEventListener("click", () => {
   if (!confirm(t("confirm-reset", "Se borran el PIN, los ajustes y lo guardado en la memoria interna del " +
                "dispositivo. Los archivos de la MicroSD no se tocan. ¿Seguir?"))) return;
-  status.textContent = t("status-resetting", "Borrando y reiniciando…");
+  say(status, t("status-resetting", "Borrando y reiniciando…"));
   post("api/factory-reset", "");
 });
 
@@ -571,6 +577,8 @@ document.querySelectorAll(".langsel button").forEach(b => {
 const EN = {
   "offline": "No connection to the simulator. Retrying…",
   "lang-group": "Language",
+  "file-label": "File the camera sees",
+  "webcam-device-label": "Webcam to use",
   "subtitle": "· simulator",
   "files-link": "Files ↗",
   "device-alt": "Kern: touch the screen to operate it",

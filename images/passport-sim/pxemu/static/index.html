@@ -27,8 +27,10 @@
     padding: 0 14px; height: 44px; flex: none;
     background: var(--panel); border-bottom: 1px solid var(--edge);
   }
-  header b { font-weight: 600; }
-  header b span { color: var(--muted); font-weight: 400; }
+  header h1 { margin: 0; font-size: inherit; font-weight: 600; }
+  /* El landmark no cambia el layout: misma columna y mismos huecos que el body. */
+  main { width: 100%; display: flex; flex-direction: column; align-items: center; gap: inherit; }
+  header h1 span { color: var(--muted); font-weight: 400; }
   header a {
     display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
     border: 1px solid var(--edge); border-radius: 6px; padding: 6px 10px; font-size: 13px;
@@ -91,6 +93,8 @@
   button:active, button.hit { background: var(--accent); color: #14171c; border-color: var(--accent); }
 
   /* Luces del dispositivo: la de la camara y el LED verde de Genuine. */
+  /* Solo para el lector de pantalla: fuera del flujo, no mueve nada. */
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .leds { display: flex; gap: 16px; align-items: center; font-size: 13px; color: var(--muted); }
   .led { display: inline-flex; align-items: center; gap: 6px; }
   .led i {
@@ -107,7 +111,7 @@
     text-align: center; font-size: 15px; color: var(--text); border-radius: inherit;
     background: rgba(11,13,16,.92);
   }
-  #offline:empty { visibility: hidden; }
+  #offline:empty { background: none; pointer-events: none; }  /* oculto, un lector de pantalla no lo anunciaria al llenarse */
   .panel {
     width: min(760px, calc(100% - 32px)); background: var(--panel); border: 1px solid var(--edge);
     border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
@@ -160,11 +164,11 @@
   }
   /* Sin maximum-scale se puede hacer zoom; un doble toque sobre el dispositivo no debe hacerlo. */
   .device { touch-action: manipulation; }
-  header b, header a { white-space: nowrap; }
+  header h1, header a { white-space: nowrap; }
   @media (max-width: 760px) {
     /* En el celular no hay tamaño para elegir: el dispositivo usa el ancho disponible,
        sea cual sea el guardado. */
-    header b span, .row.sizes { display: none; }
+    header h1 span, .row.sizes { display: none; }
     :root { --w: min(360px, calc(100vw - 64px)); }
     body[data-zoom="1"] .screen img { image-rendering: auto; }
   }
@@ -187,7 +191,7 @@
 <body>
 
 <header>
-  <b>Passport <span data-i18n="subtitle">· simulador</span></b>
+  <h1>Passport <span data-i18n="subtitle">· simulador</span></h1>
   <div class="header-right">
     <div class="langsel" role="group" data-i18n-aria-label="lang-group" aria-label="Idioma">
       <button type="button" data-lang="es" aria-pressed="true">ES</button>
@@ -197,35 +201,36 @@
   </div>
 </header>
 
+<main>
 <div class="device">
   <div class="screen"><img id="screen" data-i18n-alt="screen-alt" alt="Pantalla del Passport"><p id="offline" role="status"></p></div>
 
   <div class="pad">
     <!-- x e y son los botones del borde: hacen lo que diga el icono ‹ › del pie de la pantalla. -->
     <button class="side" data-key="x" data-i18n-title="key-x" title="Botón izquierdo: lo que indique el ícono ‹ de la pantalla">
-      <span class="glyph">‹</span><span data-i18n="key-x-label">Atrás</span>
+      <span class="glyph" aria-hidden="true">‹</span><span data-i18n="key-x-label">Atrás</span>
     </button>
     <button class="side" data-key="y" data-i18n-title="key-y" title="Botón derecho: lo que indique el ícono › de la pantalla">
-      <span data-i18n="key-y-label">Aceptar</span><span class="glyph">›</span>
+      <span data-i18n="key-y-label">Aceptar</span><span class="glyph" aria-hidden="true">›</span>
     </button>
 
-    <button class="nav" data-key="l" data-i18n-title="key-left" title="Izquierda">◀</button>
-    <button class="nav" data-key="u" data-i18n-title="key-up" title="Arriba">▲</button>
-    <button class="nav" data-key="d" data-i18n-title="key-down" title="Abajo">▼</button>
-    <button class="nav" data-key="r" data-i18n-title="key-right" title="Derecha">▶</button>
+    <button class="nav" data-key="l" data-i18n-title="key-left" title="Izquierda" data-i18n-aria-label="key-left" aria-label="Izquierda">◀</button>
+    <button class="nav" data-key="u" data-i18n-title="key-up" title="Arriba" data-i18n-aria-label="key-up" aria-label="Arriba">▲</button>
+    <button class="nav" data-key="d" data-i18n-title="key-down" title="Abajo" data-i18n-aria-label="key-down" aria-label="Abajo">▼</button>
+    <button class="nav" data-key="r" data-i18n-title="key-right" title="Derecha" data-i18n-aria-label="key-right" aria-label="Derecha">▶</button>
 
-    <button class="num" data-key="1" data-i18n-title="key-1" title="En modo texto abre la grilla de símbolos; 1 en modo numérico">1<small>!@#$</small></button><button class="num" data-key="2">2<small>abc</small></button><button class="num" data-key="3">3<small>def</small></button>
+    <button class="num" data-key="1" data-i18n-aria-label="key-1-name" aria-label="1 !@#$ símbolos" data-i18n-title="key-1" title="En modo texto abre la grilla de símbolos; 1 en modo numérico">1<small>!@#$</small></button><button class="num" data-key="2">2<small>abc</small></button><button class="num" data-key="3">3<small>def</small></button>
     <button class="num" data-key="4">4<small>ghi</small></button><button class="num" data-key="5">5<small>jkl</small></button><button class="num" data-key="6">6<small>mno</small></button>
     <button class="num" data-key="7">7<small>pqrs</small></button><button class="num" data-key="8">8<small>tuv</small></button><button class="num" data-key="9">9<small>wxyz</small></button>
-    <button class="num" data-key="*" data-i18n-title="key-star" title="Borrar el carácter anterior">*<small class="sym">⌫</small></button><button class="num" data-key="0" data-i18n-title="key-0" title="Espacio en modo texto; 0 en modo numérico">0<small data-i18n="key-0-sub">espacio</small></button><button class="num" data-key="#" data-i18n-title="key-hash" title="Cambia de modo: ABC → abc → 123">#<small>aA1</small></button>
+    <button class="num" data-key="*" data-i18n-aria-label="key-star-name" aria-label="* borrar" data-i18n-title="key-star" title="Borrar el carácter anterior">*<small class="sym">⌫</small></button><button class="num" data-key="0" data-i18n-title="key-0" title="Espacio en modo texto; 0 en modo numérico">0<small data-i18n="key-0-sub">espacio</small></button><button class="num" data-key="#" data-i18n-aria-label="key-hash-name" aria-label="# aA1 cambiar modo" data-i18n-title="key-hash" title="Cambia de modo: ABC → abc → 123">#<small>aA1</small></button>
   </div>
 
   <p class="padhint" data-i18n="pad-hint">Para escribir texto, multi-tap: <b>2</b> = a, <b>22</b> = b, <b>222</b> = c.
      <b>#</b> cambia entre ABC / abc / 123.</p>
 
   <div class="leds">
-    <span class="led cam" id="led-camera"><i></i><span data-i18n="led-camera">Cámara</span></span>
-    <span class="led" id="led-genuine"><i></i><span data-i18n="led-genuine">Genuine</span></span>
+    <span class="led cam" id="led-camera"><i></i><span data-i18n="led-camera">Cámara</span><span class="sr-only"></span></span>
+    <span class="led" id="led-genuine"><i></i><span data-i18n="led-genuine">Genuine</span><span class="sr-only"></span></span>
   </div>
 </div>
 
@@ -238,13 +243,13 @@
     <button id="src-webcam" aria-pressed="false" data-i18n="src-webcam">Webcam</button>
   </div>
   <div class="row" id="file-row">
-    <select id="file"><option value="" data-i18n="none-option">Ningún archivo</option></select>
+    <select id="file" data-i18n-aria-label="file-label" aria-label="Archivo que ve la cámara"><option value="" data-i18n="none-option">Ningún archivo</option></select>
     <button id="refresh" style="width:auto;padding:0 14px" data-i18n="btn-refresh">Actualizar</button>
   </div>
   <div class="row" id="webcam-row" hidden>
-    <select id="webcam-device"></select>
+    <select id="webcam-device" data-i18n-aria-label="webcam-device-label" aria-label="Webcam a usar"></select>
   </div>
-  <p id="status">…</p>
+  <p id="status" role="status">…</p>
   <video id="webcam-video" playsinline muted hidden></video>
   <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
   <details class="nocam" id="webcam-note" hidden>
@@ -295,6 +300,7 @@
      <kbd>Enter</kbd> es el botón <b>›</b>, <kbd>Esc</kbd> el <b>‹</b>, y los números del
      teclado son los del PIN.</p>
 </div>
+</main>
 
 <script>
 const KEYMAP = {
@@ -448,6 +454,8 @@ setZoom(savedZoom || "1.5");
 
 const select = document.getElementById("file");
 const status = document.getElementById("status");
+// Se escribe solo si cambia: el lector de pantalla volveria a anunciar el mismo texto.
+function say(el, text) { if (el.textContent !== text) el.textContent = text; }
 const ledCamera = document.getElementById("led-camera");
 const ledGenuine = document.getElementById("led-genuine");
 let lastState = null;
@@ -465,6 +473,9 @@ function render(state) {
 
   ledCamera.classList.toggle("on", !!state.camera_on);
   ledGenuine.classList.toggle("on", !!state.genuine);
+  for (const led of [ledCamera, ledGenuine]) {
+    say(led.querySelector(".sr-only"), led.classList.contains("on") ? t("led-on", "(LED encendido)") : t("led-off", "(LED apagado)"));
+  }
 
   const webcam = state.source === "webcam";
   srcFile.setAttribute("aria-pressed", String(!webcam));
@@ -500,7 +511,7 @@ function render(state) {
   } else {
     text = t("status-empty", "No hay archivos en la carpeta todavía.");
   }
-  status.textContent = text;
+  say(status, text);
 }
 
 function refresh() { fetch("api/state").then(r => r.json()).then(render).catch(() => {}); }
@@ -686,6 +697,13 @@ document.querySelectorAll(".langsel button").forEach(b => {
 const EN = {
   "offline": "No connection to the simulator. Retrying…",
   "lang-group": "Language",
+  "file-label": "File the camera sees",
+  "webcam-device-label": "Webcam to use",
+  "key-1-name": "1 !@#$ symbols",
+  "key-star-name": "* delete",
+  "key-hash-name": "# aA1 change mode",
+  "led-on": "(LED on)",
+  "led-off": "(LED off)",
   "subtitle": "· simulator",
   "files-link": "Files ↗",
   "screen-alt": "Passport screen",
