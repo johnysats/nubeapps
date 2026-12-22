@@ -74,10 +74,16 @@ description: >-
 
   No incluye la conexión USB a una computadora ni las smartcards.
 releaseNotes: >-
+  The page now explains that installing the umbrelOS certificate is optional to use the webcam.
+
+
   First release, with Specter DIY 1.10.5.
 
 
   --- En español ---
+
+
+  La página ahora aclara que instalar el certificado de umbrelOS es opcional para usar la webcam.
 
 
   Primera versión, con Specter DIY 1.10.5.

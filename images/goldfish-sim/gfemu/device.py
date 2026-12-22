@@ -23,6 +23,8 @@ class Device:
         self.camera_path = camera_path
         self._process = None
         self._lock = threading.Lock()
+        # Parar y arrancar van juntos: con dos pedidos a la vez quedaban dos firmwares vivos.
+        self._transition = threading.Lock()
 
     def start(self):
         with self._lock:
@@ -47,8 +49,9 @@ class Device:
 
     def unplug(self):
         """Lo mismo que sacar el cable: la seed y todo lo cargado se pierden."""
-        self.stop()
-        self.start()
+        with self._transition:
+            self.stop()
+            self.start()
 
     def watch(self):
         while True:
@@ -58,13 +61,13 @@ class Device:
                 time.sleep(0.5)
                 continue
             code = process.wait()
-            with self._lock:
+            time.sleep(0.5)
+            with self._transition:
                 # Si lo paramos nosotros (desenchufar), start() ya puso el nuevo.
                 if self._process is not process:
                     continue
-            logger.warning("gfemu: el firmware termino con codigo %s, rearrancando", code)
-            time.sleep(0.5)
-            self.start()
+                logger.warning("gfemu: el firmware termino con codigo %s, rearrancando", code)
+                self.start()
 
 
 device = None

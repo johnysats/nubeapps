@@ -121,7 +121,8 @@ class Handler(BaseHTTPRequestHandler):
                 camera.camera.select((form.get("file") or [""])[0])
             self._json(self._state())
         elif path == "/api/readout":
-            readout.readout.start(camera.camera.selected)
+            # Con la webcam el PSBT no salio del archivo elegido: que no lleve su nombre.
+            readout.readout.start("" if camera.camera.source == "webcam" else camera.camera.selected)
             self._json(self._state())
         elif path == "/api/unplug":
             device.device.unplug()

@@ -82,6 +82,14 @@ def _seedqr_digits(text: str):
         return None
 
 
+def _version(path):
+    """Cambia si el archivo es otro, o el mismo con contenido nuevo (resubido desde /files)."""
+    try:
+        return path and (path, os.path.getmtime(path), os.path.getsize(path))
+    except OSError:  # borrado justo ahora
+        return None
+
+
 class Scene:
     """Las partes ya codificadas de un archivo, y por cual va la animacion."""
 
@@ -101,6 +109,7 @@ class Source:
         self.directory = directory
         self.selected = ""
         self._scene = None
+        self._shown = None  # el _version() del archivo de _scene
         self.source = "file"
         self._webcam = None  # el ultimo cuadro de la webcam, ya en RGB565
         self._webcam_at = 0.0
@@ -203,7 +212,10 @@ class Source:
                 if self.source == "webcam":
                     fresh = time.monotonic() - self._webcam_at < WEBCAM_STALE
                     return self._webcam if fresh and self._webcam else _blank()
-                if self._scene is None:
+                version = _version(self.resolve())
+                if self._scene is None or version != self._shown:
+                    self._scene = None  # si el nuevo no se puede leer, no seguir con el viejo
+                    self._shown = version
                     self._scene = self._build_scene()
                 scene = self._scene
             if scene is None:

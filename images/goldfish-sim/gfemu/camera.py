@@ -181,6 +181,14 @@ def _message(text):
     return frame
 
 
+def _version(path):
+    """Cambia si el archivo es otro, o el mismo con contenido nuevo (resubido desde /files)."""
+    try:
+        return path and (path, os.path.getmtime(path), os.path.getsize(path))
+    except OSError:  # borrado justo ahora
+        return None
+
+
 class Camera:
     """A que archivo apunta la camara, y el cuadro que se le publica al sim."""
 
@@ -190,6 +198,7 @@ class Camera:
         self.selected = ""
         self.description = ""
         self._frames = []
+        self._shown = None  # el _version() del archivo de _frames
         self._index = 0
         self._stamp = 1_000_000  # mtime ficticio: solo tiene que cambiar en cada cuadro
         self._lock = threading.Lock()
@@ -220,8 +229,11 @@ class Camera:
     def select(self, name):
         # Solo el nombre: el `file=` viene del navegador y un "../" o una ruta absoluta
         # sacaria la camara de la carpeta compartida.
-        name = os.path.basename(name or "")
+        self._load(os.path.basename(name or ""))
+
+    def _load(self, name, reload=False):
         path = os.path.join(self.directory, name) if name else ""
+        version = _version(path)
         # Nada de lo que pase aca puede tumbar el servidor: un archivo borrado a mitad, una
         # imagen corrupta o un texto que no entra en un QR son un cartel en la camara.
         try:
@@ -235,11 +247,14 @@ class Camera:
             logger.exception("gfemu: no pude armar la escena de %s", name)
             frames, description = [_message(f"{name}: {error}")], "error"
         with self._lock:
+            if reload and (self.source != "file" or self.selected != name):
+                return  # mientras se releia eligieron otra cosa
             # Elegir un archivo es apuntar la camara a el: vuelve a la fuente archivo.
             self.source = "file"
             self.selected = name
             self.description = description
             self._frames = frames
+            self._shown = version
             self._index = 0
         self._publish()
 
@@ -345,6 +360,8 @@ class Camera:
             now = time.monotonic()
             with self._lock:
                 animated = len(self._frames) > 1
+                selected = self.selected if self.source == "file" else ""
+                shown = self._shown
                 # Sin cuadros de la webcam (pausada, pestana cerrada): la imagen de espera, que
                 # ademas tapa el ultimo cuadro para que el sim no lo siga viendo congelado.
                 probe = (self.source == "webcam" and now - self._webcam_at > WEBCAM_STALE
@@ -352,6 +369,8 @@ class Camera:
             try:
                 if probe:
                     self._probe()
+                elif selected and _version(os.path.join(self.directory, selected)) != shown:
+                    self._load(selected, reload=True)  # lo resubieron con el mismo nombre
                 elif animated:
                     self._publish()
             except OSError as error:

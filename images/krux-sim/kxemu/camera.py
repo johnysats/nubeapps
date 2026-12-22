@@ -173,6 +173,14 @@ def _in_entropy_capture():
     return False
 
 
+def _version(path):
+    """Cambia si el archivo es otro, o el mismo con contenido nuevo (resubido desde /files)."""
+    try:
+        return path and (path, os.path.getmtime(path), os.path.getsize(path))
+    except OSError:  # borrado justo ahora
+        return None
+
+
 def _parts(path):
     """(partes de texto a mostrar como QR, mensaje de error)."""
     with open(path, "rb") as source_file:
@@ -188,11 +196,12 @@ def _parts(path):
         except UnicodeDecodeError:
             return [], f"{name}: binario no reconocido"
         if text.startswith("cHNidP"):
+            # Los exportadores cortan el base64 en lineas de 64: sin los blancos.
+            payload = "".join(text.split())
             try:
-                base64.b64decode(text, validate=True)
+                base64.b64decode(payload, validate=True)
             except binascii.Error:
                 return [], f"{name}: base64 invalido"
-            payload = text
         else:
             # Descriptor, xpub, direccion, mensaje, mnemonic...: un QR estatico.
             return [text] if len(text) <= PART_SIZE else _split(text), None
@@ -253,7 +262,7 @@ def _to_bgr(image: Image.Image):
 
 class VirtualCamera:
     def __init__(self):
-        self._path = None
+        self._shown = None  # el _version() del archivo cargado, o "webcam"
         self._parts = []
         self._image = None
         self._error = None
@@ -263,7 +272,6 @@ class VirtualCamera:
         self._webcam_seq = -1
 
     def _load(self, path):
-        self._path = path
         self._parts, self._image, self._error, self._index, self._cached = [], None, None, 0, None
         if path is None:
             self._error = "Sin archivos.\nSubi un PSBT o un descriptor en /files"
@@ -294,8 +302,8 @@ class VirtualCamera:
         source.mark_read()
         if source.source == "webcam":
             seq, image = source.webcam()
-            if self._path != "webcam" or seq != self._webcam_seq or (image is None) != (self._image is None):
-                self._path, self._image, self._parts, self._webcam_seq = "webcam", image, [], seq
+            if self._shown != "webcam" or seq != self._webcam_seq or (image is None) != (self._image is None):
+                self._shown, self._image, self._parts, self._webcam_seq = "webcam", image, [], seq
                 self._cached = _to_bgr(
                     ImageOps.fit(image, (FRAME_SIDE, FRAME_SIDE), Image.BILINEAR)
                     if image is not None
@@ -304,8 +312,10 @@ class VirtualCamera:
             return self._cached
 
         path = source.resolve()
-        if path != self._path:
+        version = _version(path)
+        if version != self._shown:
             # Cambiaron el archivo desde la pagina con la pantalla de Scan abierta.
+            self._shown = version
             self._load(path)
 
         now = time.monotonic()

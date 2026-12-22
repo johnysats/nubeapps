@@ -5,6 +5,7 @@ escribimos como archivo para poder bajarlo desde /files y cerrar el ciclo dentro
 Umbrel. El QR animado se sigue mostrando igual.
 """
 import logging
+import re
 from pathlib import Path
 
 from ssemu import camera
@@ -33,13 +34,20 @@ def install():
 def _write_signed(psbt):
     global last_signed
 
-    source_path = camera.source.resolve()
-    stem = source_path.stem if source_path else "psbt"
-    if stem.endswith("-signed"):
-        stem = stem[: -len("-signed")]
+    if camera.source.source == "webcam":
+        stem = "webcam"  # el PSBT no salio de ningun archivo de la carpeta
+    else:
+        source_path = camera.source.resolve()
+        stem = re.sub(r"-signed(-\d+)?$", "", source_path.stem) if source_path else "psbt"
 
+    data = psbt.serialize()
     target = Path(camera.source.directory) / f"{stem}-signed.psbt"
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(psbt.serialize())
+    n = 1
+    # Nunca encima de otra firma; la misma (volver a mostrar el QR) no se duplica.
+    while target.exists() and target.read_bytes() != data:
+        n += 1
+        target = target.with_name(f"{stem}-signed-{n}.psbt")
+    target.write_bytes(data)
     last_signed = target.name
     logger.info(f"ssemu: PSBT firmado escrito en {target}")

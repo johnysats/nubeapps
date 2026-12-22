@@ -83,6 +83,9 @@ description: >-
   - Un archivo: no hace falta cámara. Elegís uno de /files en la página y el dispositivo lo ve
   como un QR (un SeedQR para un mnemonic, un UR animado para un PSBT)
 releaseNotes: >-
+  Fix: replacing a file with another of the same name now updates what the camera sees.
+
+
   Fix: a fast double click on a button could leave it stuck pressed, and the cursor kept moving
   on its own for a few seconds.
 
@@ -109,6 +112,9 @@ releaseNotes: >-
 
 
   --- En español ---
+
+
+  Arreglo: al reemplazar un archivo por otro con el mismo nombre, la cámara ahora ve el nuevo.
 
 
   Arreglo: un doble clic rápido en un botón podía dejarlo apretado y el cursor seguía moviéndose

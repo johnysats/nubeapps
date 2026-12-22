@@ -84,11 +84,19 @@ description: >-
   recepción, crea seeds nuevas con dados, monedas o palabras sorteadas y deriva seeds hijas
   BIP-85.
 releaseNotes: >-
+  Fix: replacing a file with another of the same name now updates what the camera sees, and a PSBT
+  read by the webcam is no longer saved with the name of another file.
+
+
   The browser webcam now turns off by itself when the device stops scanning (the camera light no
   longer stays on), and turns back on when you open a scan screen again.
 
 
   --- En español ---
+
+
+  Arreglo: al reemplazar un archivo por otro con el mismo nombre, la cámara ahora ve el nuevo, y un
+  PSBT leído por la webcam ya no se guarda con el nombre de otro archivo.
 
 
   La webcam del navegador ahora se apaga sola cuando el dispositivo deja de escanear (ya no

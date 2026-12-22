@@ -141,7 +141,8 @@
   <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
   <p class="note" id="webcam-note" hidden><span data-i18n="webcam-https">Para usar la webcam de este
      equipo, abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración
-     avanzada → Red → Acceso HTTPS</em>, instalando el certificado que se descarga ahí.</span>
+     avanzada → Red → Acceso HTTPS</em>. Si el navegador muestra una advertencia, continuá: es
+     tu propio Umbrel. Instalar el certificado es opcional y solo saca esa advertencia.</span>
      <a id="https-link" href="#"></a></p>
   <div class="row" id="file-row">
     <select id="file"><option value="" data-i18n="none-option">Nada (lector tapado)</option></select>
@@ -553,8 +554,9 @@ const EN = {
   "src-file": "File",
   "src-webcam": "Webcam",
   "webcam-https": `To use this computer's webcam, open the page over HTTPS. In umbrelOS it's
-     turned on in <em>Settings → Advanced settings → Network → HTTPS access</em>, by installing
-     the certificate you download there.`,
+     turned on in <em>Settings → Advanced settings → Network → HTTPS access</em>. If the
+     browser shows a warning, continue: it's your own Umbrel. Installing the certificate is
+     optional and only removes that warning.`,
   "status-webcam": "The camera is looking at your webcam",
   "status-webcam-wait": "Waiting for frames from the webcam…",
   "status-webcam-paused": "Webcam paused: it turns on by itself when the device scans.",

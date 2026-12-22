@@ -100,6 +100,10 @@ description: >-
   viviría en el eFuse del chip acá es una constante fija (así que las palabras anti-phishing
   tampoco son las que te mostraría un dispositivo de verdad).
 releaseNotes: >-
+  Fix: replacing a file with another of the same name now updates what the camera sees, a huge
+  image no longer disables the camera, and quick taps are no longer lost.
+
+
   New: with the app open over umbrelOS HTTPS, the camera can use your own webcam (it turns off
   by itself when the device stops scanning). Over HTTP nothing changes.
 
@@ -121,6 +125,10 @@ releaseNotes: >-
 
 
   --- En español ---
+
+
+  Arreglo: al reemplazar un archivo por otro con el mismo nombre, la cámara ahora ve el nuevo; una
+  imagen gigante ya no la deja sin funcionar, y no se pierden los toques rápidos.
 
 
   Nuevo: con la app abierta por el HTTPS de umbrelOS, la cámara puede usar tu propia webcam (se

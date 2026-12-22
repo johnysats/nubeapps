@@ -16,7 +16,7 @@ una app instalable. `id` del store: `nubeapps` (prefija obligatoriamente cada ap
 | `nubeapps-jadeplus/` | app: simulador Blockstream Jade Plus (firmware real en QEMU) + cámara virtual desde `/files` |
 | `images/jade-sim/` | firmware de Jade compilado para QEMU + el shim `jxemu` que le pone carcasa web |
 | `nubeapps-seedtool/` | app: Bitcoin Seed Tool servido como estatico + capa de traduccion ES |
-| `images/seedtool/` | nginx + el `index.html` firmado del release, con `i18n/` inyectado por `sub_filter` |
+| `images/seedtool/` | nginx + el `index.html` firmado del release, con `extra/` inyectado por `sub_filter` |
 | `nubeapps-kern/` | app: simulador Kern (ESP32-P4 táctil) + MicroSD y cámara virtual desde `/files` |
 | `images/kern-sim/` | simulador de escritorio de Kern + el shim `kxsim` que lo corre headless |
 | `nubeapps-passport/` | app: simulador Passport 2 (Gen 1.2) + MicroSD y cámara virtual desde `/files` |
@@ -343,12 +343,12 @@ Decisiones que no son obvias:
   checkbox) y el resolver BIP-353 por DoH. No se bloquean con CSP a proposito -romperlas seria
   mutilar la herramienta-, se documentan en el manifest.
 
-Probar sin navegador (montar `i18n/` como volumen evita rebuildear):
+Probar sin navegador (montar `extra/` como volumen evita rebuildear):
 
 ```sh
 docker build -t seedtool:test images/seedtool
 docker run -d --name sttest --read-only --tmpfs /var/cache/nginx --tmpfs /var/run \
-  -p 127.0.0.1:18615:80 -v "$PWD/images/seedtool/i18n:/usr/share/nginx/i18n:ro" seedtool:test
+  -p 127.0.0.1:18615:80 -v "$PWD/images/seedtool/extra:/usr/share/nginx/extra:ro" seedtool:test
 
 curl -s localhost:18615/download | sha256sum      # tiene que dar el hash del signature.txt
 curl -s localhost:18615/ | grep -o "/extra/compat.js"   # la inyeccion
@@ -589,8 +589,7 @@ Goldfish (getAlby/goldfish) es un firmador **sin estado**: la seed vive en RAM, 
 ni USB, todo entra por la cámara y sale por la pantalla. Upstream trae un simulador de
 escritorio en `firmware/src/sim/` (la misma app, en una ventana X11 de 240x320, mouse = táctil,
 cámara = un archivo de imagen). `gfemu` solo lo sirve por web, como `kxsim` con kern. La app
-companion **Dove** (`companion/`, Tauri) quedó descartada: es una app de escritorio con 42
-comandos IPC y cámara V4L2, un port y no un empaquetado.
+companion **Dove** (`companion/`, Tauri) es otra app del store: ver `nubeapps-dove`.
 
 | Upstream | Qué le pone gfemu |
 |---|---|

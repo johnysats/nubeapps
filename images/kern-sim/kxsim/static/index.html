@@ -140,7 +140,8 @@
   <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
   <p class="note" id="webcam-note" hidden><span data-i18n="webcam-https">Para usar la webcam de este
      equipo, abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración
-     avanzada → Red → Acceso HTTPS</em>, instalando el certificado que se descarga ahí.</span>
+     avanzada → Red → Acceso HTTPS</em>. Si el navegador muestra una advertencia, continuá: es
+     tu propio Umbrel. Instalar el certificado es opcional y solo saca esa advertencia.</span>
      <a id="https-link" href="#"></a></p>
   <div class="row" id="file-row">
     <select id="file"><option value="" data-i18n="auto-option">Automático (el más reciente)</option></select>
@@ -194,11 +195,12 @@
 </div>
 
 <script>
-function post(path, body) {
+function post(path, body, signal) {
   return fetch(path, {
     method: "POST",
     headers: {"Content-Type": "application/x-www-form-urlencoded"},
     body,
+    signal,
   });
 }
 
@@ -206,11 +208,15 @@ function post(path, body) {
 // depende del zoom, y el servidor la traduce a coordenadas de la ventana del simulador.
 const deviceImg = document.getElementById("device");
 
+// En cola y de a uno: si el down y el up de un click viajan en paralelo, el up puede llegar
+// primero y el toque se pierde. Con limite, para que un pedido colgado no frene los siguientes.
+let touchQueue = Promise.resolve();
 function touch(event, action) {
   const rect = deviceImg.getBoundingClientRect();
   const x = (event.clientX - rect.left) / rect.width;
   const y = (event.clientY - rect.top) / rect.height;
-  post("api/touch", `x=${x.toFixed(4)}&y=${y.toFixed(4)}&action=${action}`);
+  const body = `x=${x.toFixed(4)}&y=${y.toFixed(4)}&action=${action}`;
+  touchQueue = touchQueue.then(() => post("api/touch", body, AbortSignal.timeout(3000))).catch(() => {});
 }
 
 deviceImg.addEventListener("pointerdown", event => {
@@ -555,8 +561,9 @@ const EN = {
   "src-file": "File",
   "src-webcam": "Webcam",
   "webcam-https": `To use this computer's webcam, open the page over HTTPS. In umbrelOS it's
-     turned on in <em>Settings → Advanced settings → Network → HTTPS access</em>, by installing
-     the certificate you download there.`,
+     turned on in <em>Settings → Advanced settings → Network → HTTPS access</em>. If the
+     browser shows a warning, continue: it's your own Umbrel. Installing the certificate is
+     optional and only removes that warning.`,
   "status-webcam": "The camera is looking at your webcam",
   "status-webcam-wait": "Waiting for frames from the webcam…",
   "status-webcam-paused": "Webcam paused: it turns on by itself when the device scans.",

@@ -29,7 +29,8 @@ El PSBT firmado
 Con la webcam
 -------------
   Si abrís la app por HTTPS (en umbrelOS: Ajustes > Configuración avanzada >
-  Red > Acceso HTTPS, instalando el certificado), en la página aparece la
+  Red > Acceso HTTPS; si el navegador advierte, continuá: es tu Umbrel, y
+  el certificado es opcional), en la página aparece la
   fuente "Webcam": le podés mostrar al dispositivo el QR de tu billetera o un
   SeedQR impreso. Se apaga sola cuando deja de escanear.
 

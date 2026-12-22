@@ -24,6 +24,8 @@ class Device:
         self.camera_path = camera_path
         self._process = None
         self._lock = threading.Lock()
+        # Parar y arrancar van juntos: con dos pedidos a la vez quedaban dos firmwares vivos.
+        self._transition = threading.Lock()
 
     def start(self):
         # KXSIM_VERBOSE=1 sube el firmware a DEBUG: sirve para ver por que rechazo un QR.
@@ -59,15 +61,17 @@ class Device:
             process.wait()
 
     def restart(self):
-        self.stop()
-        self.start()
+        with self._transition:
+            self.stop()
+            self.start()
 
     def factory_reset(self):
         """Borra el estado interno y rearranca: el dispositivo vuelve a estrenar."""
-        self.stop()
-        for name in STATE_DIRS:
-            shutil.rmtree(os.path.join(DATA_DIR, name), ignore_errors=True)
-        self.start()
+        with self._transition:
+            self.stop()
+            for name in STATE_DIRS:
+                shutil.rmtree(os.path.join(DATA_DIR, name), ignore_errors=True)
+            self.start()
 
     def watch(self):
         """Relanza el firmware si termina solo (esp_restart() del simulador es un exit)."""
@@ -78,12 +82,12 @@ class Device:
                 time.sleep(0.5)
                 continue
             code = process.wait()
-            with self._lock:
+            with self._transition:
                 # Si lo paramos nosotros (reset, reinicio), start() ya puso el nuevo.
                 if self._process is not process:
                     continue
-            print(f"kxsim: el firmware termino con codigo {code}, rearrancando")
-            self.start()
+                print(f"kxsim: el firmware termino con codigo {code}, rearrancando")
+                self.start()
 
 
 device = None

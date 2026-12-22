@@ -77,6 +77,10 @@ description: >-
   - Un archivo: no hace falta cámara. Elegís uno de /files en la página y el dispositivo lo ve
   como un QR (animado por partes si es un PSBT o un descriptor largo)
 releaseNotes: >-
+  Fix: replacing a file with another of the same name now updates what the camera sees. Base64
+  PSBTs split into lines are accepted, and quick taps are no longer lost.
+
+
   Fix: signing a PSBT failed with "module 'qrcode' has no attribute 'encode'" when the device
   went to show the signed QR. It works again.
 
@@ -93,6 +97,10 @@ releaseNotes: >-
 
 
   --- En español ---
+
+
+  Arreglo: al reemplazar un archivo por otro con el mismo nombre, la cámara ahora ve el nuevo. Se
+  aceptan los PSBT en base64 cortados en líneas y ya no se pierden los toques rápidos.
 
 
   Arreglo: firmar un PSBT fallaba con "module 'qrcode' has no attribute 'encode'" al mostrar el

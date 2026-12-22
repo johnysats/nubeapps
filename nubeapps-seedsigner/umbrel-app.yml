@@ -81,6 +81,10 @@ description: >-
   - Firmás: el PSBT firmado sale como QR animado en pantalla y además queda como
   nombre-signed.psbt para descargarlo desde /files
 releaseNotes: >-
+  Fix: signing a PSBT read by the webcam no longer overwrites the signed file of another
+  transaction.
+
+
   Fix: a fast double click on a button could leave it stuck pressed, and the cursor kept moving
   on its own for a few seconds.
 
@@ -103,6 +107,9 @@ releaseNotes: >-
 
 
   --- En español ---
+
+
+  Arreglo: firmar un PSBT leído por la webcam ya no pisa el archivo firmado de otra transacción.
 
 
   Arreglo: un doble clic rápido en un botón podía dejarlo apretado y el cursor seguía moviéndose

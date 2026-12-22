@@ -9,7 +9,8 @@ FROM --platform=$BUILDPLATFORM alpine:3.22 AS fetch
 ARG DONATE_JS_COMMIT
 RUN apk add --no-cache curl libqrencode-tools
 WORKDIR /out
-RUN base="https://raw.githubusercontent.com/blinkbitcoin/donation-button.blink.sv/${DONATE_JS_COMMIT}"; \
+RUN set -eu; \
+    base="https://raw.githubusercontent.com/blinkbitcoin/donation-button.blink.sv/${DONATE_JS_COMMIT}"; \
     curl -fsSL -o blink-pay-button.js "${base}/js/blink-pay-button.js"; \
     mkdir -p img; \
     for f in blink-dark.svg blink-light.svg successcheckmark.svg; do \

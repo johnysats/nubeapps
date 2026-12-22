@@ -46,7 +46,9 @@ RUN strip /src/ports/unix/passport-mpy \
 
 # El encoder/decoder de UR de Foundation: los QR animados de PSBT entran y salen por ahi.
 # No esta en PyPI (el paquete `ur` de PyPI es otra cosa, sin relacion).
-RUN git clone --depth 1 https://github.com/Foundation-Devices/foundation-ur-py.git /ur-py
+ARG UR_PY_COMMIT=a371f6355fb3433cc989ad5bf28f87a347b222fe
+RUN git clone --quiet https://github.com/Foundation-Devices/foundation-ur-py.git /ur-py \
+    && git -C /ur-py checkout --quiet "${UR_PY_COMMIT}"
 
 
 FROM python:3.11-slim-bookworm

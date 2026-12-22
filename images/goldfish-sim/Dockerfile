@@ -60,7 +60,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git \
     && cp /tmp/urpy/LICENSE /app/LICENSE.foundation-ur-py \
     && rm -rf /tmp/urpy \
     && apt-get purge -y git && apt-get autoremove -y && rm -rf /var/lib/apt/lists/* \
-    && pip uninstall -y pip setuptools 2>/dev/null || true
+    && { pip uninstall -y pip setuptools 2>/dev/null || true; }
 
 COPY --from=builder /src/firmware/.pio/build/sim/program /usr/local/bin/goldfish_simulator
 COPY --from=builder /src/LICENSE /app/LICENSE.goldfish

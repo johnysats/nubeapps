@@ -169,6 +169,14 @@ class SourceSelector:
 source = SourceSelector(os.environ.get("KXSIM_SD_DIR", "/data/sdcard"))
 
 
+def _version(path):
+    """Cambia si el archivo es otro, o el mismo con contenido nuevo (resubido desde /files)."""
+    try:
+        return path and (path, os.path.getmtime(path), os.path.getsize(path))
+    except OSError:  # borrado justo ahora
+        return None
+
+
 def _parts(path):
     """(partes de texto a mostrar como QR, mensaje de error)."""
     with open(path, "rb") as source_file:
@@ -254,7 +262,7 @@ class VirtualCamera:
     def __init__(self, path):
         self.path = path
         self._seq = 0
-        self._source_path = None
+        self._shown = None  # el _version() del archivo cargado
         self._parts = []
         self._image = None
         self._error = None
@@ -263,7 +271,6 @@ class VirtualCamera:
         self._payload = None
 
     def _load(self, path):
-        self._source_path = path
         self._parts, self._image, self._error, self._index, self._payload = [], None, None, 0, None
         if path is None:
             self._error = "Sin archivos.\nSubi un PSBT o una seed en /files"
@@ -275,7 +282,7 @@ class VirtualCamera:
             self._parts, self._error = _parts(path)
             if self._error:
                 self._parts = []
-        except OSError as error:  # archivo borrado a mitad, permisos, imagen corrupta...
+        except Exception as error:  # noqa: BLE001 -- borrado a mitad, imagen corrupta o gigante...
             self._error = f"{os.path.basename(path)}: {error}"
 
     def _render(self):
@@ -289,8 +296,10 @@ class VirtualCamera:
             return source.webcam_payload() or b"\xff" * (FRAME_WIDTH * FRAME_HEIGHT * 3)
 
         path = source.resolve()
-        if path != self._source_path:
+        version = _version(path)
+        if version != self._shown:
             # Cambiaron el archivo desde la pagina con la pantalla de Scan abierta.
+            self._shown = version
             self._load(path)
 
         now = time.monotonic()
@@ -334,7 +343,7 @@ class VirtualCamera:
         while True:
             try:
                 self.publish()
-            except OSError as error:
+            except Exception as error:  # noqa: BLE001 -- si este hilo muere, no hay mas camara
                 print("kxsim: no pude publicar el frame de la camara:", error)
             time.sleep(PUBLISH_INTERVAL)
 
