@@ -1,0 +1,4 @@
+/* Actualizar Goldfish escribe en su disco USB, que un contenedor no ve. */
+#set-update { display: none; }
+/* "No login needed on this computer": here that would be the container. umbrel.js has the node. */
+#set-examples [data-kind="bitcoind"] { display: none; }

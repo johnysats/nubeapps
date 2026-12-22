@@ -1,0 +1,7 @@
+[package]
+name = "tauri-plugin-dialog"
+version = "2.99.0"
+edition = "2021"
+
+[dependencies]
+tauri = { path = "../tauri" }

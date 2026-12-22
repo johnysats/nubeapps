@@ -1,0 +1,7 @@
+# Cambia, sin tocar el Cargo.toml de upstream, lo que ata a Dove a un escritorio.
+[patch.crates-io]
+tauri = { path = "/shim/tauri" }
+tauri-build = { path = "/shim/tauri-build" }
+tauri-plugin-dialog = { path = "/shim/tauri-plugin-dialog" }
+tauri-plugin-opener = { path = "/shim/tauri-plugin-opener" }
+v4l = { path = "/shim/v4l" }
