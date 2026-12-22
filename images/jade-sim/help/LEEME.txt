@@ -12,6 +12,11 @@ PSBT (la transacción a firmar)
   Electrum o Blue Wallet). Sirve tanto el .psbt binario como el mismo
   contenido en base64, en un archivo de texto.
 
+El PSBT firmado
+---------------
+  El Jade lo muestra como QR animado en la pantalla: escanealo con tu
+  billetera. No se guarda ningún archivo en esta carpeta.
+
 Seed (12 o 24 palabras)
 -----------------------
   Un archivo .txt con las palabras BIP39 en minúsculas, separadas por espacios

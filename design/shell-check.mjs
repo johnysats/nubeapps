@@ -3,7 +3,8 @@
 // Per app, at 390x844 over (simulated) HTTP: who gets each key (page control or device);
 // distance from the device to the file picker and
 // from the picker to the status, in ES and EN; top/height of picker, status and Files link (informative); and the offline
-// notice shows after losing the backend and goes away without a reload.
+// notice shows after losing the backend and goes away without a reload. On seedsigner, a mocked
+// `last_signed` shows the signed PSBT notice.
 // Device and camera requests are intercepted.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
@@ -126,6 +127,28 @@ async function check(app, i) {
   for (const url of cut) await page.unroute(url);
   await page.waitForTimeout(3000);
   expect('offline notice once it is back', await offline(), '');
+  // SeedSigner saves the signed PSBT by itself: the page has to say so, with a way to get it.
+  if (app === 'seedsigner') {
+    const name = `${'billetera-de-ahorros-'.repeat(4)}signed.psbt`;
+    await page.route('**/api/state', async r => {
+      const response = await r.fetch();
+      await r.fulfill({ response, json: { ...await response.json(), last_signed: name } });
+    });
+    await page.evaluate(() => localStorage.setItem('nubeapps-lang', 'es'));
+    await page.reload({ waitUntil: 'load' });
+    for (const [lang, notice] of [['es', 'PSBT firmado guardado en Archivos'], ['en', 'Signed PSBT saved to Files']]) {
+      await page.click(`[data-lang="${lang}"]`);
+      await page.waitForTimeout(500);
+      const got = await page.evaluate(() => {
+        const el = document.querySelector('#signed');
+        return el && { text: el.innerText, href: el.querySelector('a')?.getAttribute('href'),
+          fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth };
+      });
+      expect(`${lang} signed notice`, got, { text: `${notice}: ${name}`, href: 'files/', fits: true });
+      await near(lang);
+    }
+    await page.unroute('**/api/state');
+  }
   console.log(`${app}: ${boxes.join(' | ')} | enter-opens-help=${opened} leaked=${JSON.stringify(leaked)}`
     + ` | ${gaps.join(' ')}`
     + ` | offline="${notice}"` + failed.map(f => `\n  FAIL ${f}`).join(''));

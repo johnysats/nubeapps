@@ -19,6 +19,12 @@ Seed (12 o 24 palabras)
   probar: es la seed de test más conocida que existe, NO le mandes fondos.
   Para generar la tuya, usá Bitcoin Seed Tool, otra app de esta tienda.
 
+El PSBT firmado
+---------------
+  Cuando el dispositivo lo muestra como QR, queda guardado solo en esta
+  carpeta como nombre-signed.psbt (webcam-signed.psbt si lo escaneaste con la
+  webcam). La página del simulador muestra el nombre.
+
 Con la webcam
 -------------
   Si abrís la app por HTTPS (en umbrelOS: Ajustes > Configuración avanzada >

@@ -5,7 +5,8 @@ Es lo que el dispositivo ve como /sd y, a la vez, lo que le mostramos por la
 cámara. Subí el archivo acá (o creálo con el botón + del explorador) y después,
 en la página del simulador, elegilo en la lista "Cámara" para escanearlo, o usá
 Sign > PSBT > Load from SD card para leerlo de la MicroSD. El PSBT firmado
-vuelve a esta carpeta como <nombre>-signed.psbt.
+vuelve a esta carpeta como nombre-signed.psbt si elegís Sign to SD card; con
+Sign to QR code solo se muestra en pantalla.
 
 PSBT (la transacción a firmar)
 ------------------------------
