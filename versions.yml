@@ -8,7 +8,8 @@
 #   tag_filter   regex (grep -E) de los tags que nos interesan de ese repo
 #   tag          tag empaquetado hoy
 #   version_from "tag" si la version visible es el tag tal cual, o "strip-v" para sacarle la v
-#                de adelante (v26.08.0 -> 26.08.0)
+#                de adelante (v26.08.0 -> 26.08.0), o "after-v" para quedarse con lo que sigue a
+#                la ultima v (dove-v0.4.0 -> 0.4.0)
 #   version      version visible: tag de las imagenes en GHCR y "version:" del manifest.
 #                Un cambio que es solo del paquete (sin firmware nuevo) se publica con un
 #                sufijo -N aca, si no umbrelOS no ofrece la actualizacion; el proximo bump
@@ -127,6 +128,19 @@ firmwares:
     dockerfile: images/specter-sim/Dockerfile
     build_arg: SPECTER_TAG
     images: [specter-sim]
+  dove:
+    # La billetera companion de Goldfish: mismo repo, tags propios. El PR del chequeo diario no
+    # pide prueba manual: el job "dove-smoke" vincula una clave, firma con el simulador de
+    # Goldfish y transmite a un nodo de prueba.
+    repo: getAlby/goldfish
+    tag_filter: '^dove-v[0-9]+\.[0-9]+\.[0-9]+$'
+    tag: dove-v0.4.0
+    version_from: after-v
+    version: "0.4.0"
+    app: nubeapps-dove
+    dockerfile: images/dove/Dockerfile
+    build_arg: DOVE_TAG
+    images: [dove]
   donate:
     # No es un firmware: es la app de donacion (widget de Blink). El repo upstream no publica
     # tags ni releases, asi que "tag" es el commit que toco el .js por ultima vez, no un git

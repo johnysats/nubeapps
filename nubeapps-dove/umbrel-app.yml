@@ -1,0 +1,104 @@
+manifestVersion: 1
+id: nubeapps-dove
+category: Bitcoin
+name: Dove
+version: "0.4.0"
+tagline: The watch-only wallet for Goldfish and SeedSigner, on your Umbrel / La billetera watch-only para Goldfish y SeedSigner, en tu Umbrel
+description: >-
+  WARNING: unlike the simulators in this store, this is a real wallet, and a very new one (its
+  first release was in December 2026). It never sees your seed and can't spend on its own, but
+  always check the address and the amount on your signer's screen before you sign, and check
+  each receive address on it too. Start with a test network or small amounts.
+
+
+  Dove, by Alby, is the wallet for the Goldfish signer: it shows your balance, builds
+  transactions, shows them to your signer as QR codes, reads the signature back and broadcasts
+  it. Single-sig and multisig, native segwit. It also reads SeedSigner's keys.
+
+
+  Upstream it's a desktop app; this package runs the same code, unpatched, and serves its
+  window as a web page.
+
+
+  - Your node or not: by default Dove finds your payments on Bitcoin's own network over its
+    built-in Tor, with no server at all. In Settings > Find payments you can pick your Umbrel's
+    Electrs or Bitcoin node (there's a shortcut for each), a public server, or any other
+    Electrum, Esplora or Bitcoin Core. The Bitcoin app is not required
+
+  - Test networks: the key you link decides. With a test key it works on signet, or on
+    Mutinynet if you enter its server. Testnet3 and testnet4 don't sync
+
+  - Webcam: open the app over umbrelOS HTTPS (Settings > Advanced settings > Network, with its
+    certificate installed) to scan with the webcam of the computer or phone you browse from.
+    Without HTTPS, paste the key and pass the transactions as files or text
+
+  - One wallet at a time, shared by everyone who opens the app
+
+  - Not included: updating Goldfish's firmware, which needs its USB drive. Use
+    goldfish.getalby.com for that
+
+
+  The app is in English only.
+
+
+  --- En espanol ---
+
+
+  ATENCION: a diferencia de los simuladores de este store, esta es una billetera real, y muy
+  nueva (su primera version es de diciembre de 2026). Nunca ve tu seed ni puede gastar por su
+  cuenta, pero verifica siempre la direccion y el monto en la pantalla de tu firmador antes de
+  firmar, y tambien cada direccion de recepcion. Empeza con una red de prueba o montos chicos.
+
+
+  Dove, de Alby, es la billetera del firmador Goldfish: muestra tu saldo, arma transacciones, se
+  las muestra al firmador como QR, lee la firma y la transmite. Single-sig y multisig, native
+  segwit. Tambien lee las claves de SeedSigner.
+
+
+  Upstream es una app de escritorio; este paquete corre el mismo codigo, sin parches, y sirve su
+  ventana como pagina web.
+
+
+  - Con tu nodo o sin el: por defecto Dove busca tus pagos en la propia red de Bitcoin por su Tor
+    incorporado, sin ningun servidor. En Settings > Find payments podes elegir el Electrs o el
+    nodo Bitcoin de tu Umbrel (hay un acceso directo para cada uno), un servidor publico, o
+    cualquier otro Electrum, Esplora o Bitcoin Core. No hace falta tener la app Bitcoin
+
+  - Redes de prueba: las define la clave que vinculas. Con una clave de prueba funciona en
+    signet, o en Mutinynet si cargas su servidor. Testnet3 y testnet4 no sincronizan
+
+  - Webcam: abri la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red, con su
+    certificado instalado) para escanear con la webcam de la computadora o el celular desde el
+    que navegas. Sin HTTPS, pega la clave y pasa las transacciones como archivo o texto
+
+  - Una sola billetera por vez, compartida por todos los que abran la app
+
+  - No incluye la actualizacion del firmware de Goldfish, que necesita su disco USB. Para eso
+    esta goldfish.getalby.com
+
+
+  La app esta solo en ingles.
+releaseNotes: >-
+  First release: Dove 0.4.0.
+
+
+  --- En espanol ---
+
+
+  Primera version: Dove 0.4.0.
+developer: Alby (app) / NubeApps (paquete)
+website: https://goldfish.getalby.com/wallet
+dependencies: []
+repo: https://github.com/getAlby/goldfish
+support: https://github.com/johnysats/nubeapps/issues
+
+port: 8622
+icon: https://raw.githubusercontent.com/johnysats/nubeapps/main/assets/dove.svg
+gallery: []
+path: ""
+
+defaultUsername: ""
+defaultPassword: ""
+
+submitter: NubeApps
+submission: ""

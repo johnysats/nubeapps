@@ -31,6 +31,7 @@ En umbrelOS: **App Store → Community App Store → Add** y pegar la URL de est
 | <img height="30" src="assets/passport.svg" /> | [Passport 2 Simulator](nubeapps-passport/) | Simulador Passport 2 (Gen 1.2, Foundation Devices) en el navegador: navpad, teclado y MicroSD en `/files`; escanea con tu webcam (por HTTPS) o desde esos archivos | 8617 |
 | <img height="30" src="assets/goldfish.svg" /> | [Goldfish Simulator](nubeapps-goldfish/) | Simulador Goldfish (Alby): el firmador sin memoria, todo táctil, con el PSBT firmado guardado desde la pantalla; escanea con tu webcam (por HTTPS) o desde los archivos de `/files` | 8620 |
 | <img height="30" src="assets/specter.svg" /> | [Specter DIY Simulator](nubeapps-specter/) | Simulador Specter DIY en el navegador: pantalla táctil, MicroSD en `/files` y lector de QR que lee tu webcam (por HTTPS) o esos archivos | 8621 |
+| <img height="30" src="assets/dove.svg" /> | [Dove](nubeapps-dove/) | Billetera watch-only de Alby para Goldfish y SeedSigner: tu nodo, un servidor o la red Bitcoin por Tor, y firma por QR con la webcam. No es un simulador | 8622 |
 
 **Webcam:** el navegador solo la habilita por HTTPS. Abrí la app en `https://umbrel.local:PUERTO`
 y, si aparece una advertencia de privacidad, continuá: es tu propio Umbrel. Instalar el certificado
@@ -58,7 +59,7 @@ images/<imagen>/            fuentes de las imágenes propias (Umbrel no permite 
 
 Umbrel exige imágenes públicas ya construidas, con `linux/amd64` **y** `linux/arm64`, pinneadas
 por digest. El workflow [`images.yml`](.github/workflows/images.yml) publica en GHCR: los
-simuladores que compilan firmware nativo (Kern, Passport, Goldfish, Specter DIY) van en runners por
+simuladores que compilan firmware nativo (Kern, Passport, Goldfish, Specter DIY) y Dove (Rust) van en runners por
 arquitectura (`ubuntu-24.04` y `ubuntu-24.04-arm`); el de SeedSigner es Python puro y sale de
 un buildx multi-arch normal.
 El de Jade compila el firmware de ESP32 en un stage fijado a `linux/amd64` (la toolchain de

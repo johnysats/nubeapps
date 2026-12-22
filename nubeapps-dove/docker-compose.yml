@@ -1,0 +1,26 @@
+version: "3.7"
+
+services:
+
+  app_proxy:
+    environment:
+      APP_HOST: nubeapps-dove_web_1
+      APP_PORT: 8080
+
+  # Un solo contenedor: la app sirve su propia pagina, y los archivos entran y salen por el
+  # navegador (no hay carpeta /files).
+  web:
+    image: ghcr.io/johnysats/dove:0.4.0
+    user: "1000:1000"
+    init: true
+    restart: on-failure
+    read_only: true
+    environment:
+      DOVE_DATA_DIR: /data
+      DOVE_PORT: "8080"
+    volumes:
+      # La clave publica, las etiquetas y lo ya sincronizado. Nunca hay una seed.
+      - ${APP_DATA_DIR}/data/dove:/data
+    # Los cuadros de la webcam (8 por segundo) y los archivos de paso, fuera del disco.
+    tmpfs:
+      - /run/dove:uid=1000,gid=1000

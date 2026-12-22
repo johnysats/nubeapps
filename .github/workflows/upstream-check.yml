@@ -58,6 +58,7 @@ jobs:
 
             case "$version_from" in
               strip-v)      new_ver="${new_tag#v}" ;;
+              after-v)      new_ver="${new_tag##*v}" ;;
               *)            new_ver="$new_tag" ;;
             esac
 

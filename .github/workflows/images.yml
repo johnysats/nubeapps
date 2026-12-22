@@ -41,6 +41,8 @@ jobs:
       goldfish_version: ${{ steps.v.outputs.goldfish_version }}
       specter_tag: ${{ steps.v.outputs.specter_tag }}
       specter_version: ${{ steps.v.outputs.specter_version }}
+      dove_tag: ${{ steps.v.outputs.dove_tag }}
+      dove_version: ${{ steps.v.outputs.dove_version }}
       # Que reconstruir en este push: ver el paso "changed".
       build_web: ${{ steps.changed.outputs.web }}
       build_seedsigner: ${{ steps.changed.outputs.seedsigner }}
@@ -52,6 +54,7 @@ jobs:
       build_donate: ${{ steps.changed.outputs.donate }}
       build_goldfish: ${{ steps.changed.outputs.goldfish }}
       build_specter: ${{ steps.changed.outputs.specter }}
+      build_dove: ${{ steps.changed.outputs.dove }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,6 +82,8 @@ jobs:
             echo "goldfish_version=$(yq '.firmwares.goldfish.version' versions.yml)"
             echo "specter_tag=$(yq '.firmwares.specter.tag' versions.yml)"
             echo "specter_version=$(yq '.firmwares.specter.version' versions.yml)"
+            echo "dove_tag=$(yq '.firmwares.dove.tag' versions.yml)"
+            echo "dove_version=$(yq '.firmwares.dove.version' versions.yml)"
           } >> "$GITHUB_OUTPUT"
 
       # Cada imagen se reconstruye solo si cambio algo suyo: su contexto en images/, el
@@ -142,6 +147,7 @@ jobs:
             echo "donate=$(changed images/donate donate donate)"
             echo "goldfish=$(changed images/goldfish-sim goldfish goldfish goldfish-manifest goldfish-smoke)"
             echo "specter=$(changed images/specter-sim specter specter specter-manifest specter-smoke)"
+            echo "dove=$(changed images/dove dove dove dove-manifest dove-smoke)"
           } | tee -a "$GITHUB_OUTPUT"  # -a: el paso anterior ya escribio ahi
 
   # Solo COPY sobre nginx:alpine: no necesita runner nativo ni QEMU.
@@ -803,13 +809,130 @@ jobs:
           path: /tmp/specter-shots
           retention-days: 7
 
+  # Dove: Rust, unos 10 min de dependencias. Nativo por arquitectura, sin QEMU.
+  dove:
+    needs: versions
+    if: needs.versions.outputs.build_dove == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux/amd64
+          - runner: ubuntu-24.04-arm
+            platform: linux/arm64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: images/dove
+          platforms: ${{ matrix.platform }}
+          build-args: DOVE_TAG=${{ needs.versions.outputs.dove_tag }}
+          cache-from: type=gha,scope=dove-${{ matrix.platform }}
+          cache-to: type=gha,mode=max,scope=dove-${{ matrix.platform }}
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/dove,push-by-digest=true,name-canonical=true,push=true
+
+      - run: |
+          mkdir -p /tmp/digests
+          touch "/tmp/digests/${DIGEST#sha256:}"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dove-digests-${{ strategy.job-index }}
+          path: /tmp/digests/*
+          retention-days: 1
+
+  dove-manifest:
+    needs: [versions, dove]
+    if: needs.versions.outputs.build_dove == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/digests
+          pattern: dove-digests-*
+          merge-multiple: true
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create multi-arch manifest
+        working-directory: /tmp/digests
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/dove
+          DOVE_VERSION: ${{ needs.versions.outputs.dove_version }}
+        run: |
+          docker buildx imagetools create -t "${IMAGE}:${DOVE_VERSION}" \
+            $(printf "${IMAGE}@sha256:%s " *)
+          docker buildx imagetools inspect "${IMAGE}:${DOVE_VERSION}"
+
+  # Como kern-smoke: el recorrido completo sin ojos humanos -- la clave por la webcam, un nodo de
+  # prueba, la firma con el simulador de Goldfish y la transaccion en el mempool. Si falla, el
+  # PR de bump no se mergea.
+  dove-smoke:
+    needs: [versions, dove-manifest]
+    if: needs.versions.outputs.build_dove == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pillow embit numpy zxing-cpp playwright && playwright install --with-deps chromium-headless-shell
+
+      - env:
+          IMAGE: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/dove:${{ needs.versions.outputs.dove_version }}
+        run: |
+          mkdir -p /tmp/dove-shots
+          # el Goldfish que ya esta publicado: asi este job no depende de los de Goldfish
+          goldfish=$(yq '.services.sim.image' nubeapps-goldfish/docker-compose.yml)
+          python3 images/dove/smoke.py "$IMAGE" "$goldfish" --shots /tmp/dove-shots
+
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dove-smoke-capturas
+          path: /tmp/dove-shots
+          retention-days: 7
+
   pin:
     # Cada eslabon de cada cadena va explicito: si un build falla, los jobs que dependen de
     # el quedan "skipped", no "failure", y el chequeo de abajo solo mira los needs directos.
     # Con solo el smoke en la lista, un build roto dejaba correr el pin.
     needs: [versions, web, seedsigner, krux, krux-smoke, jade, seedtool, kern, kern-manifest,
             kern-smoke, passport, passport-manifest, donate, goldfish, goldfish-manifest,
-            goldfish-smoke, specter, specter-manifest, specter-smoke]
+            goldfish-smoke, specter, specter-manifest, specter-smoke, dove, dove-manifest,
+            dove-smoke]
     # Corre aunque se hayan salteado builds (los jobs que no cambiaron quedan "skipped"),
     # pero no si alguno fallo. El sed es idempotente: para una imagen que no se reconstruyo,
     # su tag en GHCR sigue apuntando al digest que ya esta en el compose.

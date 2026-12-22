@@ -25,6 +25,8 @@ una app instalable. `id` del store: `nubeapps` (prefija obligatoriamente cada ap
 | `images/goldfish-sim/` | simulador de escritorio de Goldfish (upstream) + el shim `gfemu` que lo sirve por web |
 | `nubeapps-specter/` | app: simulador Specter DIY (STM32F469 táctil) + MicroSD y lector de QR desde `/files` |
 | `images/specter-sim/` | simulador de Specter DIY (upstream) + el shim `spemu` que lo sirve por web |
+| `nubeapps-dove/` | app: Dove, la billetera watch-only de Alby para Goldfish (billetera real, no simulador) |
+| `images/dove/` | Dove (Rust/Tauri) sin parchear + los crates falsos de `shim/` que la sirven por web |
 | `nubeapps-donate/` | app: página para donar al mantenedor del store (widget de Blink) |
 | `images/donate/` | nginx + el widget de Blink vendorizado y despojado de sus llamadas externas |
 | `images/*/help/` | `LEEME.txt` + `ejemplo-seed-publica.txt`, sembrados en la carpeta compartida |
@@ -715,6 +717,67 @@ curl -XPOST localhost:16095/api/camera -d file=ejemplo-seed-publica.txt   # qué
 curl -XPOST localhost:16095/api/camera -d source=webcam                   # fuente webcam (o file)
 curl -XPOST localhost:16095/api/restart                                   # y /api/factory-reset
 curl -s localhost:16095/frame.png -o /tmp/shot.png                        # la pantalla
+```
+
+## nubeapps-dove
+
+```
+app_proxy → web (la app misma, :8080) ─┬─ /      → la `ui/` de upstream + web/bridge.js
+                                       └─ /api/  → comandos, eventos, webcam y archivos
+```
+
+Dove es el companion de Goldfish (`companion/` del mismo repo, tags `dove-v*`): una app de
+escritorio Tauri 2, watch-only. **No es un simulador**: maneja fondos reales, asi que un error
+nuestro en una direccion o un monto cuesta plata. Por eso el codigo de upstream se compila **sin
+parchear**, y `shim/config.toml` le cambia a cargo (`[patch.crates-io]`) lo que la ata a un escritorio:
+
+| Crate | Que lo reemplaza |
+|---|---|
+| `tauri` + `tauri-macros` | el servidor web: cada `#[tauri::command]` es un `POST /api/invoke/<nombre>`, cada `emit` un evento |
+| `v4l` | una camara cuyos cuadros son los JPEG que manda la webcam del navegador |
+| `tauri-plugin-dialog`, `-opener`, `tauri-build` | nada: los dialogos y los links los resuelve la pagina |
+
+Decisiones que no son obvias:
+
+- **Un bump que use algo mas de tauri o de v4l no compila**, y esa es la senal: se agrega al shim.
+  El Dockerfile verifica ademas que cargo haya tomado los cinco crates (si no, compilaria los
+  de verdad sin avisar). El `Cargo.lock` de upstream manda en todo el resto.
+- **Los comandos largos contestan 202 y un numero** pasados 20 s, y la pagina vuelve a preguntar por
+  `/api/result/<id>`: la primera sincronizacion privada son varios minutos, y Chrome corta a los
+  5 un pedido sin respuesta. Los eventos van por long-poll, como la pantalla de los simuladores.
+- **Toda la API exige el header `X-Dove`**: un sitio cualquiera puede mandarle un POST a
+  `umbrel.local:8622` con la sesion del usuario, pero no agregarle un header sin permiso CORS.
+- **Los `path` de los comandos solo pueden caer en `/run/dove/files/<id>/`**, que arma el servidor:
+  guardar es escribir ahi y descargar, abrir es subir ahi. Sin eso la pagina podria escribir donde sea.
+- **Sin dependencia de la app Bitcoin** (decision del usuario): Dove anda sin nodo, y declararla la
+  haria obligatoria. A cambio umbrelOS no nos pasa las credenciales, asi que `web/umbrel.js` pone
+  dos accesos directos con las IP fijas de esas apps: Electrs (`10.21.21.10:50001`) y Bitcoin
+  (`10.21.21.8:8332`, con usuario y contrasena a mano).
+- **Redes de prueba: signet y Mutinynet si, testnet3/4 no.** Dove trata toda clave de prueba como
+  signet: acepta guardar un servidor de testnet y despues falla al sincronizar (`cannot find agreement
+  block`). Es de upstream, probado contra servidores reales; esta dicho en el manifest.
+- **"Update Goldfish" esta oculto** (`web/bridge.css`): escribe en el disco USB de la placa.
+- **Una sola billetera y una sola sesion** para todas las pestanas, como la app de escritorio.
+- **La carpeta de datos se pasa a 700 al arrancar**: umbrelOS la crea escribible por el grupo, y
+  arti (el Tor de adentro) se niega a arrancar asi, con lo que el modo por defecto no andaba.
+- **La webcam solo por HTTPS**, como en los simuladores. Por HTTP el escaneo explica como abrirla, y
+  quedan pegar la clave y pasar el PSBT por archivo o texto.
+
+**El bump upstream no pide prueba manual**: `images/dove/smoke.py` maneja la pagina con Chromium,
+vincula la seed publica por la webcam, sincroniza contra un Bitcoin Core propio, firma con
+`goldfish-sim` (los dos QR animados, de pantalla a camara) y verifica en el mempool el monto y el
+destino. Corre en CI como `dove-smoke` y tarda ~45 s. El nodo es un signet privado
+(`-signetchallenge=51`) cuya cadena esta en `smoke-chain.hex.gz`: regtest no sirve, por lo de arriba. No
+prueba Tor ni el boton Broadcast, que en 0.4.0 va primero por Tor a la red de verdad.
+
+```sh
+docker build -t dove:test images/dove     # 5 min la primera vez, ~1 despues (cache de target/)
+python3 images/dove/smoke.py dove:test ghcr.io/johnysats/goldfish-sim:0.5.2-1 --shots /tmp/shots
+# necesita pillow, embit, numpy, zxing-cpp y playwright
+
+docker run -d --name dvtest --user 1000:1000 -p 127.0.0.1:18622:8080 \
+  --tmpfs /run/dove:uid=1000,gid=1000 dove:test
+curl -XPOST -H "X-Dove: 1" localhost:18622/api/invoke/startup -d '{}'   # cualquier comando
 ```
 
 ## Actualizar el firmware
