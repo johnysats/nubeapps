@@ -68,6 +68,17 @@ las 12 palabras: un comentario ahí rompería el parseo de la cámara.
 - En updates Umbrel solo copia `docker-compose.yml`, `*.template`, `exports.sh`, `torrc` y
   `hooks/`. Cualquier otro archivo de runtime queda viejo en instalaciones existentes.
 
+## Textos del manifest (`description`, `releaseNotes`)
+
+- **La tienda comunitaria los muestra como texto plano** (`whitespace-pre-line`), y la vista de app
+  instalada como Markdown sin HTML: ahí `<name>-signed.psbt` pierde el `<name>`. Usar
+  `name-signed.psbt` / `nombre-signed.psbt`.
+- **En el bloque `>-`, las viñetas van sin sangrar la continuación y con una línea en blanco entre
+  ellas**: sangrada, cada corte del YAML se ve como un corte a mitad de frase; sin la línea en
+  blanco, dos viñetas se funden en una. Dos líneas en blanco separan párrafos.
+- Primero inglés y después `--- En español ---`, con acentos.
+- Un cambio solo de textos no lleva bump de versión: la tienda los lee del repo.
+
 ## nubeapps-seedsigner
 
 ```

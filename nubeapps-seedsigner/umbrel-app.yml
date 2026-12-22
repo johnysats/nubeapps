@@ -15,9 +15,21 @@ description: >-
   arrows to move, Enter to select, 1/2/3 for KEY1/KEY2/KEY3.
 
 
-  SeedSigner has no file input or output: everything comes in through the camera scanning QRs.
-  Since a container has no camera, the simulator ships a virtual camera fed from the file
-  explorer at /files:
+  SeedSigner has no file input or output: everything comes in through the camera, scanning QR
+  codes. The camera can look at two things:
+
+
+  - Your webcam: open the app over HTTPS (for example https://umbrel.local:8612) and choose
+  Webcam on the page. The device then sees through the camera of the computer or phone you
+  browse from: show it your wallet's QR or a printed SeedQR. It turns off by itself when the
+  device stops scanning. If the browser shows a privacy warning the first time, continue: it is
+  your own Umbrel
+
+  - A file: no camera needed. The simulator turns a file from the explorer at /files into the QR
+  the device sees
+
+
+  To sign a PSBT from a file:
 
 
   - Upload the PSBT (or a SeedQR, a descriptor, a QR image) to the folder
@@ -27,50 +39,50 @@ description: >-
   - Go to Scan on the device and scan it like you would with the real hardware
 
   - Sign: the signed PSBT comes out as an animated QR on screen, and is also written as
-    <name>-signed.psbt so you can download it from /files
+  name-signed.psbt so you can download it from /files
 
 
-  Webcam: if you open the app over umbrelOS HTTPS (Settings > Advanced settings > Network, with
-  its certificate installed), the device can use the webcam of the computer or phone you browse
-  from instead: show it your wallet's QR or a printed SeedQR. It turns off by itself when the
-  device stops scanning.
+  --- En español ---
 
 
-  --- En espanol ---
-
-
-  ATENCION: esto es un simulador para aprender y probar. No es una billetera segura, no corre
-  en hardware air-gapped y la entropia de las seeds que genere no sirve para custodiar fondos.
+  ATENCIÓN: esto es un simulador para aprender y probar. No es una billetera segura, no corre en
+  hardware air-gapped y la entropía de las seeds que genere no sirve para custodiar fondos.
   Nunca importes una seed real ni firmes con fondos reales.
 
 
   Corre el firmware de SeedSigner (upstream, sin parches) dentro de Umbrel y lo muestra en el
-  navegador con el joystick y las tres teclas del dispositivo. Tambien responde al teclado:
+  navegador con el joystick y las tres teclas del dispositivo. También responde al teclado:
   flechas para moverte, Enter para seleccionar, 1/2/3 para KEY1/KEY2/KEY3.
 
 
-  SeedSigner no tiene entrada ni salida por archivos: todo entra por la camara escaneando QRs.
-  Como en un contenedor no hay camara, el simulador trae una camara virtual alimentada desde el
-  explorador de archivos en /files:
+  SeedSigner no tiene entrada ni salida por archivos: todo entra por la cámara, escaneando
+  códigos QR. La cámara puede mirar dos cosas:
 
 
-  - Subis el PSBT (o un SeedQR, un descriptor, una imagen de QR) a la carpeta
+  - Tu webcam: abrí la app por HTTPS (por ejemplo https://umbrel.local:8612) y elegí Webcam en
+  la página. El dispositivo pasa a ver por la cámara de la computadora o el celular desde el que
+  navegás: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga sola cuando el
+  dispositivo deja de escanear. Si el navegador muestra una advertencia de privacidad la primera
+  vez, continuá: es tu propio Umbrel
 
-  - Elegis a que archivo apunta la camara desde la misma pagina
-
-  - Entras a Scan en el dispositivo y lo escaneas como lo harias con el hardware real
-
-  - Firmas: el PSBT firmado sale como QR animado en pantalla y ademas queda como
-    <nombre>-signed.psbt para descargarlo desde /files
+  - Un archivo: no hace falta cámara. El simulador convierte un archivo del explorador en /files
+  en el QR que ve el dispositivo
 
 
-  Webcam: si abris la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red, con
-  su certificado instalado), el dispositivo puede usar en cambio la webcam de la computadora o
-  el celular desde el que navegas: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga
-  sola cuando el dispositivo deja de escanear.
+  Para firmar un PSBT desde un archivo:
+
+
+  - Subís el PSBT (o un SeedQR, un descriptor, una imagen de QR) a la carpeta
+
+  - Elegís a qué archivo apunta la cámara desde la misma página
+
+  - Entrás a Scan en el dispositivo y lo escaneás como lo harías con el hardware real
+
+  - Firmás: el PSBT firmado sale como QR animado en pantalla y además queda como
+  nombre-signed.psbt para descargarlo desde /files
 releaseNotes: >-
-  Fix: a fast double click on a button could leave it stuck pressed, and the cursor kept
-  moving on its own for a few seconds.
+  Fix: a fast double click on a button could leave it stuck pressed, and the cursor kept moving
+  on its own for a few seconds.
 
 
   New: with the app open over umbrelOS HTTPS, the camera can use your own webcam (it turns off
@@ -81,36 +93,40 @@ releaseNotes: >-
 
 
   - Six signing issues fixed (one High, five Medium). With a malicious coordinator and your
-    approval, 0.8.7 could show as "your change" an output at a derivation path, key order or
-    script your wallet does not use, accept a legacy input lying about its amount, or hide sats
-    burned in an OP_RETURN. Most of these PSBTs are now refused as soon as they are read.
+  approval, 0.8.7 could show as "your change" an output at a derivation path, key order or
+  script your wallet does not use, accept a legacy input lying about its amount, or hide sats
+  burned in an OP_RETURN. Most of these PSBTs are now refused as soon as they are read.
+
   - New high fee warning, and stronger prompts to scan your descriptor for multisig change.
+
   - Image entropy is protected against a blocked camera or skipping steps.
 
 
-  --- En espanol ---
+  --- En español ---
 
 
-  Arreglo: un doble click rapido en un boton podia dejarlo apretado y el cursor seguia
-  moviendose solo durante unos segundos.
+  Arreglo: un doble clic rápido en un botón podía dejarlo apretado y el cursor seguía moviéndose
+  solo durante unos segundos.
 
 
-  Nuevo: con la app abierta por el HTTPS de umbrelOS, la camara puede usar tu propia webcam (se
+  Nuevo: con la app abierta por el HTTPS de umbrelOS, la cámara puede usar tu propia webcam (se
   apaga sola cuando el dispositivo deja de escanear). Por HTTP no cambia nada.
 
 
-  Actualizacion del firmware a 0.8.8, una version de endurecimiento de seguridad. Actualiza
-  tambien tu SeedSigner real.
+  Actualización del firmware a 0.8.8, una versión de endurecimiento de seguridad. Actualizá
+  también tu SeedSigner real.
 
 
   - Seis problemas de firma corregidos (uno alto, cinco medios). Con un coordinador malicioso y
-    tu aprobacion, 0.8.7 podia mostrar como "tu cambio" una salida en un path de derivacion,
-    orden de claves o script que tu billetera no usa, aceptar un input legacy que miente su
-    monto, o esconder sats quemados en un OP_RETURN. La mayoria de esos PSBT ahora se rechazan
-    apenas se leen.
-  - Nuevo aviso de comision alta, y mas insistencia en escanear el descriptor para el cambio
-    multifirma.
-  - La entropia por imagen queda protegida contra la camara tapada o saltear pasos.
+  tu aprobación, 0.8.7 podía mostrar como "tu cambio" una salida en un path de derivación, orden
+  de claves o script que tu billetera no usa, aceptar un input legacy que miente su monto, o
+  esconder sats quemados en un OP_RETURN. La mayoría de esos PSBT ahora se rechazan apenas se
+  leen.
+
+  - Nuevo aviso de comisión alta, y más insistencia en escanear el descriptor para el cambio
+  multifirma.
+
+  - La entropía por imagen queda protegida contra la cámara tapada o saltear pasos.
 developer: SeedSigner (firmware) / NubeApps (paquete)
 website: https://seedsigner.com
 dependencies: []

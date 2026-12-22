@@ -3,48 +3,46 @@ id: nubeapps-donate
 category: Bitcoin
 name: Donar a NubeApps
 version: "1.5.3-1"
-tagline: Support the developer of this app store / Apoya al desarrollador de esta tienda
+tagline: Support the developer of this app store / Apoyá al desarrollador de esta tienda
 description: >-
-  Mantengo NubeApps yo solo y el store es gratis. Esta app es una pagina con el boton de
-  donacion de Blink, por si alguna de las otras apps te resulto util y queres invitarme unos
-  sats por Lightning. No guarda nada, no tiene cuentas ni analytics, y muestra ademas la
-  direccion johnysats@blink.sv con su QR, para pagar desde tu billetera sin usar el boton.
+  I maintain NubeApps on my own and the store is free. This app is a page with Blink's donate
+  button, in case one of the other apps was useful to you and you want to send a few sats over
+  Lightning. It stores nothing, has no accounts and no analytics, and it also shows the address
+  johnysats@blink.sv with its QR, so you can pay from your own wallet without using the button.
 
 
-  La unica conexion que sale de tu navegador es a api.blink.sv, y solo cuando pedis una
-  factura. El widget de Blink viene servido desde esta misma app, con tres cambios respecto
-  del original: sin la fuente que cargaba de Google, sin los iconos que traia de GitHub, y
-  sin el parametro que enviaba la direccion de tu Umbrel al hacer click en el logo.
+  The only connection leaving your browser goes to api.blink.sv, and only when you request an
+  invoice. Blink's widget is served from this app itself, with three changes from the original:
+  no font loaded from Google, no icons fetched from GitHub, and no parameter sending your
+  Umbrel's address when you click the logo.
 
 
-  --- In English ---
+  --- En español ---
 
 
-  I maintain NubeApps on my own and the store is free. This app is a page with Blink's
-  donate button, in case one of the other apps was useful to you and you want to send a few
-  sats over Lightning. It stores nothing, has no accounts and no analytics, and it also
-  shows the address johnysats@blink.sv with its QR, so you can pay from your own wallet
-  without using the button.
+  Mantengo NubeApps yo solo y el store es gratis. Esta app es una página con el botón de
+  donación de Blink, por si alguna de las otras apps te resultó útil y querés invitarme unos
+  sats por Lightning. No guarda nada, no tiene cuentas ni analytics, y muestra además la
+  dirección johnysats@blink.sv con su QR, para pagar desde tu billetera sin usar el botón.
 
 
-  The only connection leaving your browser goes to api.blink.sv, and only when you request
-  an invoice. Blink's widget is served from this app itself, with three changes from the
-  original: no font loaded from Google, no icons fetched from GitHub, and no parameter
-  sending your Umbrel's address when you click the logo.
+  La única conexión que sale de tu navegador es a api.blink.sv, y solo cuando pedís una factura.
+  El widget de Blink viene servido desde esta misma app, con tres cambios respecto del original:
+  sin la fuente que cargaba de Google, sin los iconos que traía de GitHub, y sin el parámetro
+  que enviaba la dirección de tu Umbrel al hacer clic en el logo.
 releaseNotes: >-
   Updated the figures behind the store as of 20 December 2026: Goldfish joined, every simulator
-  can now scan with your browser's webcam over HTTPS, and the totals went up to 46 hours of work,
-  1077M tokens and 109 commits. Same widget (1.5.3) and same privacy patches.
+  can now scan with your browser's webcam over HTTPS, and the totals went up to 46 hours of
+  work, 1077M tokens and 109 commits. Same widget (1.5.3) and same privacy patches.
 
 
-  --- En espanol ---
+  --- En español ---
 
 
-  Numeros del store actualizados al 20 de diciembre de 2026: entro Goldfish, todos los
-  simuladores pueden escanear con la webcam del navegador por HTTPS, y los totales subieron a
-  46 horas de trabajo, 1077 M de tokens y 109 commits. Mismo widget (1.5.3) y mismos parches
-  de privacidad.
-
+  Números del store actualizados al 20 de diciembre de 2026: entró Goldfish, todos los
+  simuladores pueden escanear con la webcam del navegador por HTTPS, y los totales subieron a 46
+  horas de trabajo, 1077 M de tokens y 109 commits. Mismo widget (1.5.3) y mismos parches de
+  privacidad.
 developer: johnysats / NubeApps
 website: https://github.com/johnysats/nubeapps
 dependencies: []

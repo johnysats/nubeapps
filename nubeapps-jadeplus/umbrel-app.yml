@@ -10,61 +10,66 @@ description: >-
   import a real seed and never sign with real funds.
 
 
-  It runs the official Blockstream Jade firmware (upstream; only its QEMU display bridge carries a small fix) inside Umbrel: the real
-  ESP32 firmware executing in the QEMU emulator that Blockstream ships in the Jade repository,
-  with the 320x170 screen of the Jade Plus. You drive it from the page with the three controls
-  of the device: the wheel each way and the front button (or the keyboard: arrows move, Enter
-  selects).
+  It runs the official Blockstream Jade firmware (upstream; only its QEMU display bridge carries
+  a small fix) inside Umbrel: the real ESP32 firmware executing in the QEMU emulator that
+  Blockstream ships in the Jade repository, with the 320x170 screen of the Jade Plus. You drive
+  it from the page with the three controls of the device: the wheel each way and the front
+  button (or the keyboard: arrows move, Enter selects).
 
 
-  There is no webcam in a container, so a virtual camera shows the device a QR made from the
-  file you pick on the page: a PSBT goes as an animated UR crypto-psbt, a file with 12 or 24
-  words goes as a SeedQR, and anything else as plain text. Upload and download files from
-  /files, the explorer in the top right corner.
+  Everything comes in through the camera, scanning QR codes. The camera can look at two things:
 
 
-  Webcam: if you open the app over umbrelOS HTTPS (Settings > Advanced settings > Network, with
-  its certificate installed), the device can use the webcam of the computer or phone you browse
-  from instead: show it your wallet's QR or a printed SeedQR. It turns off by itself when the
-  device stops scanning.
+  - Your webcam: open the app over HTTPS (for example https://umbrel.local:8614) and choose
+  Webcam on the page. The device then sees through the camera of the computer or phone you
+  browse from: show it your wallet's QR or a printed SeedQR. It turns off by itself when the
+  device stops scanning. If the browser shows a privacy warning the first time, continue: it is
+  your own Umbrel
+
+  - A file: no camera needed. Pick one on the page and the device sees it as a QR: a PSBT goes
+  as an animated UR crypto-psbt, a file with 12 or 24 words goes as a SeedQR, and anything else
+  as plain text. Upload and download files from /files, the explorer in the top right corner
 
 
   The emulated flash persists in the app data, so the PIN, the encrypted seed and the settings
   survive a restart, exactly like the real device.
 
 
-  --- En espanol ---
+  --- En español ---
 
 
-  ATENCION: esto es un simulador para aprender y probar. No es una billetera segura, no corre
-  en hardware air-gapped y la entropia de las seeds que genere no sirve para custodiar fondos.
+  ATENCIÓN: esto es un simulador para aprender y probar. No es una billetera segura, no corre en
+  hardware air-gapped y la entropía de las seeds que genere no sirve para custodiar fondos.
   Nunca importes una seed real ni firmes con fondos reales.
 
 
-  Corre el firmware oficial de Blockstream Jade (upstream; solo su puente de pantalla para QEMU lleva un arreglo chico) dentro de Umbrel: el
-  firmware real de ESP32 ejecutandose en el emulador QEMU que Blockstream publica en el
-  repositorio de Jade, con la pantalla de 320x170 del Jade Plus. Lo manejas desde la pagina con
-  los tres controles del dispositivo: la rueda para cada lado y el boton frontal (o el teclado:
-  las flechas mueven y Enter selecciona).
+  Corre el firmware oficial de Blockstream Jade (upstream; solo su puente de pantalla para QEMU
+  lleva un arreglo chico) dentro de Umbrel: el firmware real de ESP32 ejecutándose en el
+  emulador QEMU que Blockstream publica en el repositorio de Jade, con la pantalla de 320x170
+  del Jade Plus. Lo manejás desde la página con los tres controles del dispositivo: la rueda
+  para cada lado y el botón frontal (o el teclado: las flechas mueven y Enter selecciona).
 
 
-  En un contenedor no hay webcam, asi que una camara virtual le muestra al dispositivo un QR
-  armado con el archivo que elegis en la pagina: un PSBT va como UR crypto-psbt animado, un
-  archivo con 12 o 24 palabras va como SeedQR, y cualquier otra cosa como texto plano. Subis y
-  bajas archivos desde /files, el explorador de arriba a la derecha.
+  Todo entra por la cámara, escaneando códigos QR. La cámara puede mirar dos cosas:
 
 
-  Webcam: si abris la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red, con
-  su certificado instalado), el dispositivo puede usar en cambio la webcam de la computadora o
-  el celular desde el que navegas: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga
-  sola cuando el dispositivo deja de escanear.
+  - Tu webcam: abrí la app por HTTPS (por ejemplo https://umbrel.local:8614) y elegí Webcam en
+  la página. El dispositivo pasa a ver por la cámara de la computadora o el celular desde el que
+  navegás: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga sola cuando el
+  dispositivo deja de escanear. Si el navegador muestra una advertencia de privacidad la primera
+  vez, continuá: es tu propio Umbrel
+
+  - Un archivo: no hace falta cámara. Elegís uno en la página y el dispositivo lo ve como un QR:
+  un PSBT va como UR crypto-psbt animado, un archivo con 12 o 24 palabras va como SeedQR, y
+  cualquier otra cosa como texto plano. Subís y bajás archivos desde /files, el explorador de
+  arriba a la derecha
 
 
-  La flash emulada se guarda en los datos de la app, asi que el PIN, la seed cifrada y la
-  configuracion sobreviven a un reinicio, igual que en el dispositivo real.
+  La flash emulada se guarda en los datos de la app, así que el PIN, la seed cifrada y la
+  configuración sobreviven a un reinicio, igual que en el dispositivo real.
 releaseNotes: >-
-  Fixed: signing with an animated QR read by the webcam left the camera view blank once the
-  QR was fully read. The transaction now reaches the device.
+  Fixed: signing with an animated QR read by the webcam left the camera view blank once the QR
+  was fully read. The transaction now reaches the device.
 
 
   Fixed: the webcam can now actually read QR codes, animated ones included. The page reads the
@@ -82,22 +87,26 @@ releaseNotes: >-
   smoother text scrolling and lower memory use.
 
 
-  --- En espanol ---
+  --- En español ---
 
 
-  Corregido: la webcam ahora si lee los QR, tambien los animados. La pagina lee el QR y le pasa
-  al dispositivo una copia limpia, asi que la camara emulada, que es lenta, ya no importa.
+  Corregido: al firmar con un QR animado leído por la webcam, la vista de la cámara quedaba en
+  blanco después de leer el QR completo. Ahora la transacción llega al dispositivo.
 
 
-  Nuevo: con la app abierta por el HTTPS de umbrelOS, la camara puede usar tu propia webcam (se
+  Corregido: la webcam ahora sí lee los QR, también los animados. La página lee el QR y le pasa
+  al dispositivo una copia limpia, así que la cámara emulada, que es lenta, ya no importa.
+
+
+  Nuevo: con la app abierta por el HTTPS de umbrelOS, la cámara puede usar tu propia webcam (se
   apaga sola cuando el dispositivo deja de escanear). Por HTTP no cambia nada.
 
 
-  Actualizacion del firmware a Jade 1.0.42, que upstream marca como una actualizacion de
-  seguridad importante. Lo principal: recuperar una billetera ingresando los indices de las
-  palabras BIP39; avisos mas claros y aprobacion explicita de entradas no verificadas al firmar;
-  avisos ante rutas de derivacion inusuales en descriptores; la firma de mensajes queda limitada
-  a 4 KB y los caracteres no imprimibles se muestran como '?'; texto que se desplaza mas suave y
+  Actualización del firmware a Jade 1.0.42, que upstream marca como una actualización de
+  seguridad importante. Lo principal: recuperar una billetera ingresando los índices de las
+  palabras BIP39; avisos más claros y aprobación explícita de entradas no verificadas al firmar;
+  avisos ante rutas de derivación inusuales en descriptores; la firma de mensajes queda limitada
+  a 4 KB y los caracteres no imprimibles se muestran como '?'; texto que se desplaza más suave y
   menos uso de memoria.
 developer: Blockstream (firmware) / NubeApps (paquete)
 website: https://blockstream.com/jade/

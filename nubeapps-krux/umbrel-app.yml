@@ -10,62 +10,72 @@ description: >-
   import a real seed and never sign with real funds.
 
 
-  It runs the Krux firmware (upstream, unpatched) inside Umbrel and shows it in your browser
-  as a Maix Amigo: click the screen to touch it, and use the buttons next to it (or the
-  keyboard: arrows page through menus, Enter selects).
+  It runs the Krux firmware (upstream, unpatched) inside Umbrel and shows it in your browser as
+  a Maix Amigo: click the screen to touch it, and use the buttons next to it (or the keyboard:
+  arrows page through menus, Enter selects).
 
 
   Krux takes input two ways, and the simulator has both:
 
 
-  - MicroSD: the file explorer at /files is what the device sees as /sd. Drop a PSBT there,
-    sign it with Sign > PSBT > Load from SD card, and the signed one comes back to the same
-    folder as <name>-signed.psbt. Descriptors, encrypted mnemonics and settings persist there
-    too, so they survive a restart
+  - MicroSD: the file explorer at /files is what the device sees as /sd. Drop a PSBT there, sign
+  it with Sign > PSBT > Load from SD card, and the signed one comes back to the same folder as
+  name-signed.psbt. Descriptors, encrypted mnemonics and settings persist there too, so they
+  survive a restart
 
-  - Camera: there is no webcam in a container, so a virtual one shows the device a QR made
-    from the file you pick on the page (animated in parts when it is a PSBT or a long
-    descriptor). Point it at a file and go to Load Mnemonic > Via Camera, or Sign > PSBT >
-    Load from camera
+  - Camera: it scans QR codes from your own webcam or from a file. Go to Load Mnemonic > Via
+  Camera, or Sign > PSBT > Load from camera
 
 
-  Webcam: if you open the app over umbrelOS HTTPS (Settings > Advanced settings > Network, with
-  its certificate installed), the device can use the webcam of the computer or phone you browse
-  from instead: show it your wallet's QR or a printed SeedQR. It turns off by itself when the
-  device stops scanning.
+  The camera can look at two things:
 
 
-  --- En espanol ---
+  - Your webcam: open the app over HTTPS (for example https://umbrel.local:8613) and choose
+  Webcam on the page. The device then sees through the camera of the computer or phone you
+  browse from: show it your wallet's QR or a printed SeedQR. It turns off by itself when the
+  device stops scanning. If the browser shows a privacy warning the first time, continue: it is
+  your own Umbrel
+
+  - A file: no camera needed. Pick one from /files on the page and the device sees it as a QR
+  (animated in parts when it is a PSBT or a long descriptor)
 
 
-  ATENCION: esto es un simulador para aprender y probar. No es una billetera segura, no corre
-  en hardware air-gapped y la entropia de las seeds que genere no sirve para custodiar fondos.
+  --- En español ---
+
+
+  ATENCIÓN: esto es un simulador para aprender y probar. No es una billetera segura, no corre en
+  hardware air-gapped y la entropía de las seeds que genere no sirve para custodiar fondos.
   Nunca importes una seed real ni firmes con fondos reales.
 
 
   Corre el firmware de Krux (upstream, sin parches) dentro de Umbrel y lo muestra en el
-  navegador como un Maix Amigo: hace click en la pantalla para tocarla, y usa los botones de
-  al lado (o el teclado: las flechas recorren los menus y Enter selecciona).
+  navegador como un Maix Amigo: hacé clic en la pantalla para tocarla, y usá los botones de al
+  lado (o el teclado: las flechas recorren los menús y Enter selecciona).
 
 
-  Krux recibe datos por dos vias, y el simulador tiene las dos:
+  Krux recibe datos por dos vías, y el simulador tiene las dos:
 
 
-  - MicroSD: el explorador de archivos en /files es lo que el dispositivo ve como /sd. Dejas
-    ahi un PSBT, lo firmas con Sign > PSBT > Load from SD card y el firmado vuelve a la misma
-    carpeta como <nombre>-signed.psbt. Los descriptores, los mnemonics encriptados y la
-    configuracion tambien quedan ahi, asi que sobreviven a un reinicio
+  - MicroSD: el explorador de archivos en /files es lo que el dispositivo ve como /sd. Dejás ahí
+  un PSBT, lo firmás con Sign > PSBT > Load from SD card y el firmado vuelve a la misma carpeta
+  como nombre-signed.psbt. Los descriptores, los mnemonics encriptados y la configuración
+  también quedan ahí, así que sobreviven a un reinicio
 
-  - Camara: en un contenedor no hay webcam, asi que una virtual le muestra al dispositivo un
-    QR armado con el archivo que elegis en la pagina (animado por partes si es un PSBT o un
-    descriptor largo). Apuntala a un archivo y entra a Load Mnemonic > Via Camera, o a
-    Sign > PSBT > Load from camera
+  - Cámara: escanea códigos QR desde tu propia webcam o desde un archivo. Entrá a Load Mnemonic
+  > Via Camera, o a Sign > PSBT > Load from camera
 
 
-  Webcam: si abris la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red, con
-  su certificado instalado), el dispositivo puede usar en cambio la webcam de la computadora o
-  el celular desde el que navegas: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga
-  sola cuando el dispositivo deja de escanear.
+  La cámara puede mirar dos cosas:
+
+
+  - Tu webcam: abrí la app por HTTPS (por ejemplo https://umbrel.local:8613) y elegí Webcam en
+  la página. El dispositivo pasa a ver por la cámara de la computadora o el celular desde el que
+  navegás: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga sola cuando el
+  dispositivo deja de escanear. Si el navegador muestra una advertencia de privacidad la primera
+  vez, continuá: es tu propio Umbrel
+
+  - Un archivo: no hace falta cámara. Elegís uno de /files en la página y el dispositivo lo ve
+  como un QR (animado por partes si es un PSBT o un descriptor largo)
 releaseNotes: >-
   Fix: signing a PSBT failed with "module 'qrcode' has no attribute 'encode'" when the device
   went to show the signed QR. It works again.
@@ -82,22 +92,22 @@ releaseNotes: >-
   modules; plus many descriptor, multisig and miniscript fixes.
 
 
-  --- En espanol ---
+  --- En español ---
 
 
   Arreglo: firmar un PSBT fallaba con "module 'qrcode' has no attribute 'encode'" al mostrar el
   QR firmado. Ya funciona de nuevo.
 
 
-  Nuevo: con la app abierta por el HTTPS de umbrelOS, la camara puede usar tu propia webcam (se
+  Nuevo: con la app abierta por el HTTPS de umbrelOS, la cámara puede usar tu propia webcam (se
   apaga sola cuando el dispositivo deja de escanear). Por HTTP no cambia nada.
 
 
-  Actualizacion del firmware a Krux 26.11.0, una version de endurecimiento: embit endurecido
-  (los scripts del PSBT se verifican contra la salida, manejo de taproot mas estricto); se
+  Actualización del firmware a Krux 26.11.0, una versión de endurecimiento: embit endurecido
+  (los scripts del PSBT se verifican contra la salida, manejo de taproot más estricto); se
   rechazan los PSBT con salidas OP_RETURN y los fragmentos pMofN inconsistentes; aviso ante
-  direcciones de recibo o cambio lejanas; el aviso de comision alta ahora cuenta las
-  autotransferencias; intercambio de QR mas rapido con cUR y quirc actualizados; y muchos
+  direcciones de recibo o cambio lejanas; el aviso de comisión alta ahora cuenta las
+  autotransferencias; intercambio de QR más rápido con cUR y quirc actualizados; y muchos
   arreglos en descriptores, multifirma y miniscript.
 developer: Krux contributors (firmware) / NubeApps (paquete)
 website: https://selfcustody.github.io/krux/

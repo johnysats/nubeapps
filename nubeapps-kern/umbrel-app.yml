@@ -3,7 +3,7 @@ id: nubeapps-kern
 category: Bitcoin
 name: Kern
 version: "0.0.23-2"
-tagline: The experimental Kern signer in your browser, no ESP32-P4 device / El firmware experimental de Kern en tu navegador, sin dispositivo ESP32-P4
+tagline: Experimental Kern signer in your browser, no ESP32-P4 / El firmador experimental Kern en tu navegador, sin ESP32-P4
 description: >-
   WARNING: Kern is a research and development project, not a product. Its own author publishes
   it unaudited and built for testnet, and this is a simulator on top of that: it is not a secure
@@ -26,17 +26,23 @@ description: >-
 
 
   - MicroSD: the file explorer at /files is what the device sees as /sdcard. Signed PSBTs, and
-    the mnemonic and descriptor backups the device writes, come back to that same folder
+  the mnemonic and descriptor backups the device writes, come back to that same folder
 
-  - Camera: there is no webcam in a container, so a virtual one shows the device a QR made from
-    the file you pick on the page (animated in parts when it is a PSBT). Point it at a file and
-    go to Scan, or to Load Mnemonic > From QR Code
+  - Camera: it scans QR codes from your own webcam or from a file. Go to Scan, or to Load
+  Mnemonic > From QR Code
 
 
-  Webcam: if you open the app over umbrelOS HTTPS (Settings > Advanced settings > Network, with
-  its certificate installed), the device can use the webcam of the computer or phone you browse
-  from instead: show it your wallet's QR or a printed SeedQR. It turns off by itself when the
-  device stops scanning.
+  The camera can look at two things:
+
+
+  - Your webcam: open the app over HTTPS (for example https://umbrel.local:8616) and choose
+  Webcam on the page. The device then sees through the camera of the computer or phone you
+  browse from: show it your wallet's QR or a printed SeedQR. It turns off by itself when the
+  device stops scanning. If the browser shows a privacy warning the first time, continue: it is
+  your own Umbrel
+
+  - A file: no camera needed. Pick one from /files on the page and the device sees it as a QR
+  (animated in parts when it is a PSBT)
 
 
   Two things the real hardware has and the simulator does not: what you leave in the MicroSD
@@ -45,48 +51,54 @@ description: >-
   not the ones a real device would show you either).
 
 
-  --- En espanol ---
+  --- En español ---
 
 
-  ATENCION: Kern es un proyecto de investigacion y desarrollo, no un producto. Su propio autor
-  lo publica sin auditar y pensado para testnet, y esto ademas es un simulador: no es una
-  billetera segura, no corre en hardware air-gapped y la entropia de las seeds que genere no
+  ATENCIÓN: Kern es un proyecto de investigación y desarrollo, no un producto. Su propio autor
+  lo publica sin auditar y pensado para testnet, y esto además es un simulador: no es una
+  billetera segura, no corre en hardware air-gapped y la entropía de las seeds que genere no
   sirve para custodiar fondos. Nunca importes una seed real ni firmes con fondos reales.
 
 
   Kern es un firmware air-gapped para firmar Bitcoin, escrito en C para el ESP32-P4 por odudex,
   el principal colaborador de Krux: la misma idea, una interfaz simplificada y libwally por
-  debajo, la misma libreria de criptografia que usa Blockstream Jade. Firma PSBTs de single-sig,
-  multisig y politicas miniscript, en native segwit y taproot.
+  debajo, la misma librería de criptografía que usa Blockstream Jade. Firma PSBTs de single-sig,
+  multisig y políticas miniscript, en native segwit y taproot.
 
 
   Esta app corre el simulador de escritorio que trae el propio firmware (upstream, sin parches)
-  y lo muestra en el navegador: el dispositivo es todo pantalla tactil, asi que haces click
-  directo sobre ella y arrastras para hacer swipe.
+  y lo muestra en el navegador: el dispositivo es todo pantalla táctil, así que hacés clic
+  directo sobre ella y arrastrás para hacer swipe.
 
 
-  Kern recibe datos por dos vias, y el simulador tiene las dos:
+  Kern recibe datos por dos vías, y el simulador tiene las dos:
 
 
   - MicroSD: el explorador de archivos en /files es lo que el dispositivo ve como /sdcard. Los
-    PSBT firmados, y los backups de mnemonics y descriptores que escribe el dispositivo, vuelven
-    a esa misma carpeta
+  PSBT firmados, y los backups de mnemonics y descriptores que escribe el dispositivo, vuelven a
+  esa misma carpeta
 
-  - Camara: en un contenedor no hay webcam, asi que una virtual le muestra al dispositivo un QR
-    armado con el archivo que elegis en la pagina (animado por partes si es un PSBT). Apuntala a
-    un archivo y entra a Scan, o a Load Mnemonic > From QR Code
+  - Cámara: escanea códigos QR desde tu propia webcam o desde un archivo. Entrá a Scan, o a Load
+  Mnemonic > From QR Code
 
 
-  Webcam: si abris la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red, con
-  su certificado instalado), el dispositivo puede usar en cambio la webcam de la computadora o
-  el celular desde el que navegas: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga
-  sola cuando el dispositivo deja de escanear.
+  La cámara puede mirar dos cosas:
+
+
+  - Tu webcam: abrí la app por HTTPS (por ejemplo https://umbrel.local:8616) y elegí Webcam en
+  la página. El dispositivo pasa a ver por la cámara de la computadora o el celular desde el que
+  navegás: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga sola cuando el
+  dispositivo deja de escanear. Si el navegador muestra una advertencia de privacidad la primera
+  vez, continuá: es tu propio Umbrel
+
+  - Un archivo: no hace falta cámara. Elegís uno de /files en la página y el dispositivo lo ve
+  como un QR (animado por partes si es un PSBT)
 
 
   Dos cosas que el hardware real tiene y el simulador no: lo que dejes en la carpeta de la
   MicroSD queda guardado sin cifrar en tu Umbrel, y el PIN no protege nada, porque la clave que
-  viviria en el eFuse del chip aca es una constante fija (asi que las palabras anti-phishing
-  tampoco son las que te mostraria un dispositivo de verdad).
+  viviría en el eFuse del chip acá es una constante fija (así que las palabras anti-phishing
+  tampoco son las que te mostraría un dispositivo de verdad).
 releaseNotes: >-
   New: with the app open over umbrelOS HTTPS, the camera can use your own webcam (it turns off
   by itself when the device stops scanning). Over HTTP nothing changes.
@@ -96,33 +108,39 @@ releaseNotes: >-
 
 
   - Faster everything: BIP-39 seeds derive on the SHA accelerator, and PSBT review, signing and
-    address checks are much quicker (large batch PSBTs no longer freeze the screen).
-  - Fix: a BIP-322 message request could be signed as a transaction without showing the
-    message. Owned outputs are now recognised up to address index 1000.
-  - Self Test in the pre-login settings, and the address beside its QR can be shown in 4 or
-    6 character blocks.
+  address checks are much quicker (large batch PSBTs no longer freeze the screen).
+
+  - Fix: a BIP-322 message request could be signed as a transaction without showing the message.
+  Owned outputs are now recognised up to address index 1000.
+
+  - Self Test in the pre-login settings, and the address beside its QR can be shown in 4 or 6
+  character blocks.
+
   - Secure Boot can be enabled from Settings on real hardware. It does nothing in this
-    simulator.
+  simulator.
 
 
-  --- En espanol ---
+  --- En español ---
 
 
-  Nuevo: con la app abierta por el HTTPS de umbrelOS, la camara puede usar tu propia webcam (se
+  Nuevo: con la app abierta por el HTTPS de umbrelOS, la cámara puede usar tu propia webcam (se
   apaga sola cuando el dispositivo deja de escanear). Por HTTP no cambia nada.
 
 
   Tres actualizaciones del firmware (0.0.21 a 0.0.23):
 
 
-  - Todo mas rapido: la seed BIP-39 se deriva en el acelerador SHA, y revisar y firmar PSBTs y
-    chequear direcciones es mucho mas rapido (los PSBT grandes ya no congelan la pantalla).
-  - Correccion: un pedido de mensaje BIP-322 podia firmarse como transaccion sin mostrar el
-    mensaje. Las salidas propias se reconocen hasta el indice de direccion 1000.
-  - Self Test en los ajustes previos al login, y la direccion junto a su QR se puede ver en
-    bloques de 4 o 6 caracteres.
-  - En el dispositivo real se puede activar Secure Boot desde los ajustes. En este simulador
-    no tiene efecto.
+  - Todo más rápido: la seed BIP-39 se deriva en el acelerador SHA, y revisar y firmar PSBTs y
+  chequear direcciones es mucho más rápido (los PSBT grandes ya no congelan la pantalla).
+
+  - Corrección: un pedido de mensaje BIP-322 podía firmarse como transacción sin mostrar el
+  mensaje. Las salidas propias se reconocen hasta el índice de dirección 1000.
+
+  - Self Test en los ajustes previos al login, y la dirección junto a su QR se puede ver en
+  bloques de 4 o 6 caracteres.
+
+  - En el dispositivo real se puede activar Secure Boot desde los ajustes. En este simulador no
+  tiene efecto.
 developer: odudex (firmware) / NubeApps (paquete)
 website: https://github.com/odudex/Kern
 dependencies: []

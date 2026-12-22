@@ -22,57 +22,69 @@ description: >-
 
 
   - MicroSD: the file explorer at /files is what the device reads as its card. Sign a PSBT from
-    there and it comes back as <name>-signed-001.psbt and <name>-final-001.txn in the root of
-    the card, with the original PSBT deleted
+  there and it comes back as name-signed-001.psbt and name-final-001.txn in the root of the
+  card, with the original PSBT deleted
 
-  - Camera: there is no webcam in a container, so a virtual one shows the device a QR made from
-    the file you pick on the page (a SeedQR for a mnemonic, an animated UR for a PSBT). Import
-    Seed > Save Seed > SeedQR reads a seed this way, and a signed PSBT scanned in shows the
-    result on screen, saved to the card with the left (x) key
-
-
-  Webcam: if you open the app over umbrelOS HTTPS (Settings > Advanced settings > Network, with
-  its certificate installed), the device can use the webcam of the computer or phone you browse
-  from instead: show it your wallet's QR or a printed SeedQR. It turns off by itself when the
-  device stops scanning.
+  - Camera: it scans QR codes from your own webcam or from a file. Import Seed > Save Seed >
+  SeedQR reads a seed this way. When you sign a PSBT that came in by QR, the signed one is shown
+  on screen, and the left key (x) saves it to the card
 
 
-  --- En espanol ---
+  The camera can look at two things:
 
 
-  ATENCION: esto es un simulador para aprender y probar. No es una billetera segura, no corre
-  en hardware air-gapped y la entropia de las seeds que genere no sirve para custodiar fondos.
-  El PIN y las palabras anti-phishing no protegen nada aca: en el hardware real la clave vive en
-  un secure element, aca la flash SPI es un archivo comun. Nunca importes una seed real ni
-  firmes con fondos reales.
+  - Your webcam: open the app over HTTPS (for example https://umbrel.local:8617) and choose
+  Webcam on the page. The device then sees through the camera of the computer or phone you
+  browse from: show it your wallet's QR or a printed SeedQR. It turns off by itself when the
+  device stops scanning. If the browser shows a privacy warning the first time, continue: it is
+  your own Umbrel
+
+  - A file: no camera needed. Pick one from /files on the page and the device sees it as a QR (a
+  SeedQR for a mnemonic, an animated UR for a PSBT)
+
+
+  --- En español ---
+
+
+  ATENCIÓN: esto es un simulador para aprender y probar. No es una billetera segura, no corre en
+  hardware air-gapped y la entropía de las seeds que genere no sirve para custodiar fondos. El
+  PIN y las palabras anti-phishing no protegen nada acá: en el hardware real la clave vive en un
+  secure element, acá la flash SPI es un archivo común. Nunca importes una seed real ni firmes
+  con fondos reales.
 
 
   Corre el firmware de Passport 2 (Gen 1.2, pantalla color) de Foundation Devices (upstream,
   parcheado solo para arreglar un congelamiento del simulador al poner el PIN) y lo muestra en
-  el navegador con el navpad y las teclas del dispositivo. Tambien responde al teclado: flechas
-  para moverte, x para volver, y para seleccionar, mas el teclado numerico.
+  el navegador con el navpad y las teclas del dispositivo. También responde al teclado: flechas
+  para moverte, x para volver, y para seleccionar, más el teclado numérico.
 
 
-  Passport recibe datos por dos vias, y el simulador tiene las dos:
+  Passport recibe datos por dos vías, y el simulador tiene las dos:
 
 
   - MicroSD: el explorador de archivos en /files es lo que el dispositivo lee como su tarjeta.
-    Firmas un PSBT desde ahi y vuelve como <nombre>-signed-001.psbt y <nombre>-final-001.txn en
-    la raiz de la tarjeta, con el PSBT original borrado
+  Firmás un PSBT desde ahí y vuelve como nombre-signed-001.psbt y nombre-final-001.txn en la
+  raíz de la tarjeta, con el PSBT original borrado
 
-  - Camara: en un contenedor no hay webcam, asi que una virtual le muestra al dispositivo un QR
-    armado con el archivo que elegis en la pagina (un SeedQR para un mnemonic, un UR animado
-    para un PSBT). Import Seed > Save Seed > SeedQR lee una seed asi, y un PSBT firmado
-    escaneado muestra el resultado en pantalla, guardado en la tarjeta con la tecla izquierda (x)
+  - Cámara: escanea códigos QR desde tu propia webcam o desde un archivo. Import Seed > Save
+  Seed > SeedQR lee una seed así. Cuando firmás un PSBT que entró por QR, el firmado se muestra
+  en pantalla y la tecla izquierda (x) lo guarda en la tarjeta
 
 
-  Webcam: si abris la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red, con
-  su certificado instalado), el dispositivo puede usar en cambio la webcam de la computadora o
-  el celular desde el que navegas: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga
-  sola cuando el dispositivo deja de escanear.
+  La cámara puede mirar dos cosas:
+
+
+  - Tu webcam: abrí la app por HTTPS (por ejemplo https://umbrel.local:8617) y elegí Webcam en
+  la página. El dispositivo pasa a ver por la cámara de la computadora o el celular desde el que
+  navegás: mostrale el QR de tu billetera o un SeedQR impreso. Se apaga sola cuando el
+  dispositivo deja de escanear. Si el navegador muestra una advertencia de privacidad la primera
+  vez, continuá: es tu propio Umbrel
+
+  - Un archivo: no hace falta cámara. Elegís uno de /files en la página y el dispositivo lo ve
+  como un QR (un SeedQR para un mnemonic, un UR animado para un PSBT)
 releaseNotes: >-
-  Fix: a fast double click on a button could leave it stuck pressed, and the cursor kept
-  moving on its own for a few seconds.
+  Fix: a fast double click on a button could leave it stuck pressed, and the cursor kept moving
+  on its own for a few seconds.
 
 
   New: with the app open over umbrelOS HTTPS, the camera can use your own webcam (it turns off
@@ -83,47 +95,47 @@ releaseNotes: >-
 
 
   - Miniscript support: register Native SegWit wallet policies (including Liana single-key,
-    multisig and inheritance wallets), review each spending path in plain language and sign.
+  multisig and inheritance wallets), review each spending path in plain language and sign.
 
   - BIP-322 message signing for Taproot addresses, and message signing via microSD.
 
   - Connection flows for Unchained, the Blockstream app, Coconut Wallet and Bitcoin Safe.
 
   - Safer transaction review: you must scroll to the end before signing, OP_RETURN amounts and
-    timelocks are shown, and change outputs are verified as yours before the review.
+  timelocks are shown, and change outputs are verified as yours before the review.
 
   - Fix for "Unable to decode PSBT" when spending from more than one address type, plus a long
-    list of hardening fixes, many reported by independent security researchers.
+  list of hardening fixes, many reported by independent security researchers.
 
 
-  --- En espanol ---
+  --- En español ---
 
 
-  Arreglo: un doble click rapido en un boton podia dejarlo apretado y el cursor seguia
-  moviendose solo durante unos segundos.
+  Arreglo: un doble clic rápido en un botón podía dejarlo apretado y el cursor seguía moviéndose
+  solo durante unos segundos.
 
 
-  Nuevo: con la app abierta por el HTTPS de umbrelOS, la camara puede usar tu propia webcam (se
+  Nuevo: con la app abierta por el HTTPS de umbrelOS, la cámara puede usar tu propia webcam (se
   apaga sola cuando el dispositivo deja de escanear). Por HTTP no cambia nada.
 
 
-  Actualizacion de firmware a 2.4.0, una version grande con arreglos de seguridad:
+  Actualización de firmware a 2.4.0, una versión grande con arreglos de seguridad:
 
 
-  - Soporte de Miniscript: registrar politicas de billetera Native SegWit (incluidas las de
-    Liana: una clave, multifirma y herencia), revisar cada camino de gasto en lenguaje claro y
-    firmar.
+  - Soporte de Miniscript: registrar políticas de billetera Native SegWit (incluidas las de
+  Liana: una clave, multifirma y herencia), revisar cada camino de gasto en lenguaje claro y
+  firmar.
 
   - Firma de mensajes BIP-322 para direcciones Taproot, y firma de mensajes por microSD.
 
-  - Flujos de conexion para Unchained, la app de Blockstream, Coconut Wallet y Bitcoin Safe.
+  - Flujos de conexión para Unchained, la app de Blockstream, Coconut Wallet y Bitcoin Safe.
 
-  - Revision de transacciones mas segura: hay que bajar hasta el final antes de firmar, se
-    muestran los montos OP_RETURN y los timelocks, y el cambio se verifica como propio antes
-    de la revision.
+  - Revisión de transacciones más segura: hay que bajar hasta el final antes de firmar, se
+  muestran los montos OP_RETURN y los timelocks, y el cambio se verifica como propio antes de la
+  revisión.
 
-  - Arreglo de "Unable to decode PSBT" al gastar desde mas de un tipo de direccion, y una larga
-    lista de refuerzos, muchos reportados por investigadores de seguridad independientes.
+  - Arreglo de "Unable to decode PSBT" al gastar desde más de un tipo de dirección, y una larga
+  lista de refuerzos, muchos reportados por investigadores de seguridad independientes.
 developer: Foundation Devices (firmware) / NubeApps (paquete)
 website: https://foundationdevices.com
 dependencies: []

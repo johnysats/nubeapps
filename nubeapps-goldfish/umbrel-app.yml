@@ -6,91 +6,93 @@ version: "0.5.2-2"
 tagline: The Goldfish stateless signer in your browser, no device needed / El firmador sin memoria Goldfish en tu navegador, sin dispositivo
 description: >-
   WARNING: this is a simulator, not a hardware wallet. The real Goldfish is built so the seed
-  never touches a computer; here it goes through your Umbrel and your browser. Load a test
-  seed, never one holding funds, and never carry a seed made here into the real world.
+  never touches a computer; here it goes through your Umbrel and your browser. Load a test seed,
+  never one holding funds, and never carry a seed made here into the real world.
 
 
-  Goldfish, by Alby, is a Bitcoin signer you build from an off-the-shelf board (Waveshare
-  RP2350 with a 2" touchscreen and a camera) and a printed case. It is stateless: load your
-  seed from a QR code or your handwritten words, review and sign transactions, unplug it and
-  it forgets. The board has no Wi-Fi or Bluetooth and the firmware has no USB stack, so
-  transactions only go in through the camera and come out through the screen.
+  Goldfish, by Alby, is a Bitcoin signer you build from an off-the-shelf board (Waveshare RP2350
+  with a 2" touchscreen and a camera) and a printed case. It is stateless: load your seed from a
+  QR code or your handwritten words, review and sign transactions, unplug it and it forgets. The
+  board has no Wi-Fi or Bluetooth and the firmware has no USB stack, so transactions only go in
+  through the camera and come out through the screen.
 
 
   This app runs the desktop simulator that ships with the firmware (upstream, unpatched) and
   shows it in your browser: click straight on the screen, and drag for "slide to sign".
 
 
-  - Camera: there is no webcam in a container, so a virtual one shows the device the file you
-    pick on the page, from the folder at /files: a PSBT becomes an animated UR, a 12 or 24
-    word seed a SeedQR, and a photo of handwritten words goes in as is
+  - Your webcam: open the app over HTTPS (for example https://umbrel.local:8620) and choose
+  Webcam on the page. The device then sees through the camera of the computer or phone you
+  browse from: show it your wallet's QR or your handwritten words. It turns off by itself when
+  the device stops scanning. If the browser shows a privacy warning the first time, continue: it
+  is your own Umbrel
 
-  - Webcam: if you open the app over umbrelOS HTTPS (Settings > Advanced settings > Network,
-    with its certificate installed), the device can use the webcam of the computer or phone
-    you browse from instead: show it your wallet's QR or your written words
+  - A file instead of a camera: pick one from the folder at /files on the page and the device
+  sees it: a PSBT becomes an animated UR, a 12 or 24 word seed a SeedQR, and a photo of
+  handwritten words goes in as is
 
   - Screen: the signed PSBT comes out as an animated QR. Scan it from your monitor with your
-    wallet's webcam, or press "Save the QR on the screen" and it lands in /files as
-    name-signed.psbt
+  wallet's webcam, or press "Save the QR on the screen" and it lands in /files as
+  name-signed.psbt
 
   - Unplug: the page's button restarts the device with nothing loaded, like pulling the cable
 
 
-  It signs single-sig and multisig (wsh sortedmulti) native segwit, verifies receive
-  addresses, makes new seeds from dice, coins or drawn words, and derives BIP-85 child seeds.
+  It signs single-sig and multisig (wsh sortedmulti) native segwit, verifies receive addresses,
+  makes new seeds from dice, coins or drawn words, and derives BIP-85 child seeds.
 
 
-  --- En espanol ---
+  --- En español ---
 
 
-  ATENCION: esto es un simulador, no una billetera de hardware. El Goldfish real esta hecho
-  para que la seed nunca toque una computadora; aca pasa por tu Umbrel y tu navegador. Carga
-  una seed de prueba, nunca una con fondos, y nunca te lleves al mundo real una seed creada
-  aca.
+  ATENCIÓN: esto es un simulador, no una billetera de hardware. El Goldfish real está hecho para
+  que la seed nunca toque una computadora; acá pasa por tu Umbrel y tu navegador. Cargá una seed
+  de prueba, nunca una con fondos, y nunca te lleves al mundo real una seed creada acá.
 
 
-  Goldfish, de Alby, es un firmador de Bitcoin que se arma con una placa comun (Waveshare
-  RP2350 con pantalla tactil de 2" y camara) y una carcasa impresa. No guarda nada: cargas la
-  seed desde un QR o desde tus palabras escritas a mano, revisas y firmas transacciones, lo
-  desenchufas y se olvida. La placa no tiene Wi-Fi ni Bluetooth y el firmware no tiene USB,
-  asi que las transacciones solo entran por la camara y salen por la pantalla.
+  Goldfish, de Alby, es un firmador de Bitcoin que se arma con una placa común (Waveshare RP2350
+  con pantalla táctil de 2" y cámara) y una carcasa impresa. No guarda nada: cargás la seed
+  desde un QR o desde tus palabras escritas a mano, revisás y firmás transacciones, lo
+  desenchufás y se olvida. La placa no tiene Wi-Fi ni Bluetooth y el firmware no tiene USB, así
+  que las transacciones solo entran por la cámara y salen por la pantalla.
 
 
-  Esta app corre el simulador de escritorio que trae el propio firmware (upstream, sin
-  parches) y lo muestra en el navegador: haces click directo sobre la pantalla, y arrastras
-  para el "slide to sign".
+  Esta app corre el simulador de escritorio que trae el propio firmware (upstream, sin parches)
+  y lo muestra en el navegador: hacés clic directo sobre la pantalla, y arrastrás para el "slide
+  to sign".
 
 
-  - Camara: en un contenedor no hay webcam, asi que una virtual le muestra al dispositivo el
-    archivo que elegis en la pagina, de la carpeta en /files: un PSBT sale como UR animado,
-    una seed de 12 o 24 palabras como SeedQR, y una foto de las palabras escritas va tal cual
+  - Tu webcam: abrí la app por HTTPS (por ejemplo https://umbrel.local:8620) y elegí Webcam en
+  la página. El dispositivo pasa a ver por la cámara de la computadora o el celular desde el que
+  navegás: mostrale el QR de tu billetera o tus palabras escritas a mano. Se apaga sola cuando
+  el dispositivo deja de escanear. Si el navegador muestra una advertencia de privacidad la
+  primera vez, continuá: es tu propio Umbrel
 
-  - Webcam: si abris la app por el HTTPS de umbrelOS (Ajustes > Configuracion avanzada > Red,
-    con su certificado instalado), el dispositivo puede usar en cambio la webcam de la
-    computadora o el celular desde el que navegas: mostrale el QR de tu billetera o tus
-    palabras escritas
+  - Un archivo en vez de una cámara: elegís uno de la carpeta en /files en la página y el
+  dispositivo lo ve: un PSBT sale como UR animado, una seed de 12 o 24 palabras como SeedQR, y
+  una foto de las palabras escritas va tal cual
 
-  - Pantalla: el PSBT firmado sale como QR animado. Escanealo desde el monitor con la webcam
-    de tu billetera, o apreta "Guardar el QR de la pantalla" y queda en /files como
-    nombre-signed.psbt
+  - Pantalla: el PSBT firmado sale como QR animado. Escanealo desde el monitor con la webcam de
+  tu billetera, o apretá "Guardar el QR de la pantalla" y queda en /files como
+  nombre-signed.psbt
 
-  - Desenchufar: el boton de la pagina reinicia el dispositivo sin nada cargado, como sacarle
-    el cable
+  - Desenchufar: el botón de la página reinicia el dispositivo sin nada cargado, como sacarle el
+  cable
 
 
   Firma single-sig y multisig (wsh sortedmulti) en native segwit, verifica direcciones de
-  recepcion, crea seeds nuevas con dados, monedas o palabras sorteadas y deriva seeds hijas
+  recepción, crea seeds nuevas con dados, monedas o palabras sorteadas y deriva seeds hijas
   BIP-85.
 releaseNotes: >-
-  The browser webcam now turns off by itself when the device stops scanning (the camera light
-  no longer stays on), and turns back on when you open a scan screen again.
+  The browser webcam now turns off by itself when the device stops scanning (the camera light no
+  longer stays on), and turns back on when you open a scan screen again.
 
 
-  --- En espanol ---
+  --- En español ---
 
 
   La webcam del navegador ahora se apaga sola cuando el dispositivo deja de escanear (ya no
-  queda la luz de la camara prendida) y se vuelve a prender cuando abris otra pantalla de
+  queda la luz de la cámara prendida) y se vuelve a prender cuando abrís otra pantalla de
   escaneo.
 developer: Alby (firmware) / NubeApps (paquete)
 website: https://goldfish.getalby.com

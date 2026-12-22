@@ -23,14 +23,18 @@ En umbrelOS: **App Store → Community App Store → Add** y pegar la URL de est
 
 | Logo | App | Descripción | Puerto |
 |:---:|---|---|:---:|
-| <img height="30" src="assets/seedsigner.svg" /> | [SeedSigner Simulator](nubeapps-seedsigner/) | Simulador SeedSigner en el navegador; la cámara virtual lee los QR de los archivos que subís a `/files` | 8612 |
-| <img height="30" src="assets/krux.svg" /> | [Krux Simulator](nubeapps-krux/) | Simulador Krux (Maix Amigo) en el navegador: pantalla táctil, MicroSD en `/files` y cámara virtual | 8613 |
-| <img height="30" src="assets/jadeplus.svg" /> | [Jade Plus Simulator](nubeapps-jadeplus/) | Simulador Blockstream Jade Plus: el firmware real de ESP32 en el emulador QEMU de upstream, con cámara virtual desde `/files` | 8614 |
-| <img height="30" src="assets/seedtool.svg" /> | [Bitcoin Seed Tool en Español](nubeapps-seedtool/) | Bitcoin Seed Tool (BitcoinQnA): entropía, BIP39/85/47/352, PSBT, multifirma. HTML único del release firmado, con capa de traducción al español | 8615 |
-| <img height="30" src="assets/kern.svg" /> | [Kern Simulator](nubeapps-kern/) | Simulador Kern (ESP32-P4, de odudex): pantalla táctil, MicroSD en `/files` y cámara virtual. Firmware experimental, solo para probar | 8616 |
-| <img height="30" src="assets/passport.svg" /> | [Passport 2 Simulator](nubeapps-passport/) | Simulador Passport 2 (Gen 1.2, Foundation Devices) en el navegador: navpad y teclado, MicroSD en `/files` y cámara virtual | 8617 |
-| <img height="30" src="assets/goldfish.svg" /> | [Goldfish Simulator](nubeapps-goldfish/) | Simulador Goldfish (Alby): el firmador sin memoria, todo táctil, con cámara virtual desde `/files` y el PSBT firmado guardado desde la pantalla | 8620 |
-| <img height="30" src="assets/specter.svg" /> | [Specter DIY Simulator](nubeapps-specter/) | Simulador Specter DIY en el navegador: pantalla táctil, MicroSD en `/files` y lector de QR que lee esos archivos o tu webcam | 8621 |
+| <img height="30" src="assets/seedsigner.svg" /> | [SeedSigner Simulator](nubeapps-seedsigner/) | Simulador SeedSigner en el navegador; escanea con tu webcam (por HTTPS) o desde los archivos de `/files` | 8612 |
+| <img height="30" src="assets/krux.svg" /> | [Krux Simulator](nubeapps-krux/) | Simulador Krux (Maix Amigo) en el navegador: pantalla táctil y MicroSD en `/files`; escanea con tu webcam (por HTTPS) o desde esos archivos | 8613 |
+| <img height="30" src="assets/jadeplus.svg" /> | [Jade Plus Simulator](nubeapps-jadeplus/) | Simulador Blockstream Jade Plus: el firmware real de ESP32 en el emulador QEMU de upstream; escanea con tu webcam (por HTTPS) o desde los archivos de `/files` | 8614 |
+| <img height="30" src="assets/seedtool.svg" /> | [Bitcoin Seed Tool en Español](nubeapps-seedtool/) | Bitcoin Seed Tool (BitcoinQnA): entropía, BIP39/85/47/352, PSBT, multifirma. HTML único del release firmado, con capa de traducción al español; escanea QR con tu webcam (por HTTPS) | 8615 |
+| <img height="30" src="assets/kern.svg" /> | [Kern Simulator](nubeapps-kern/) | Simulador Kern (ESP32-P4, de odudex): pantalla táctil y MicroSD en `/files`; escanea con tu webcam (por HTTPS) o desde esos archivos. Firmware experimental, solo para probar | 8616 |
+| <img height="30" src="assets/passport.svg" /> | [Passport 2 Simulator](nubeapps-passport/) | Simulador Passport 2 (Gen 1.2, Foundation Devices) en el navegador: navpad, teclado y MicroSD en `/files`; escanea con tu webcam (por HTTPS) o desde esos archivos | 8617 |
+| <img height="30" src="assets/goldfish.svg" /> | [Goldfish Simulator](nubeapps-goldfish/) | Simulador Goldfish (Alby): el firmador sin memoria, todo táctil, con el PSBT firmado guardado desde la pantalla; escanea con tu webcam (por HTTPS) o desde los archivos de `/files` | 8620 |
+| <img height="30" src="assets/specter.svg" /> | [Specter DIY Simulator](nubeapps-specter/) | Simulador Specter DIY en el navegador: pantalla táctil, MicroSD en `/files` y lector de QR que lee tu webcam (por HTTPS) o esos archivos | 8621 |
+
+**Webcam:** el navegador solo la habilita por HTTPS. Abrí la app en `https://umbrel.local:PUERTO`
+y, si aparece una advertencia de privacidad, continuá: es tu propio Umbrel. Instalar el certificado
+de umbrelOS es opcional y solo saca esa advertencia. Por HTTP queda la opción de usar archivos.
 
 ## ¿Te sirvió?
 
