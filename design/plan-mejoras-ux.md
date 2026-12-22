@@ -30,12 +30,13 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Las otra
 - **Decisiones:** con un botón de la página enfocado (Actualizar, EN, tamaño) las flechas tampoco van al dispositivo: hay que clickear el fondo o un botón del dispositivo. En krux y jade, Enter y espacio sobre un botón del dispositivo son su click nativo; en seedsigner y passport se sigue la tecla física (`event.code`) para soltar siempre lo que se apretó. Kern, goldfish y specter no manejan teclado: no se tocaron.
 
 ### 2. [P1] Un backend caído parece un dispositivo andando
-- [ ] Hecho: `<hash>`.
+- [x] Hecho: `6722173`.
 - **Problema:** `pump()` reintenta en silencio (`:274`) y `refresh()` no maneja el error (`:338`; passport `:433` lo traga). Siete segundos después de cortar el backend, las siete páginas siguen mostrando el estado anterior.
 - **Solución:** tras ~3 s de fallas, atenuar la pantalla y mostrar encima "Sin conexión con el simulador. Reintentando…" con `role="status"`; se quita solo con el primer cuadro bueno. En Krux no tapar el botón de encendido después de un Shutdown.
 - **Archivos:** las siete páginas.
 - **Listo cuando:** con `api/**` y `frame*` cortados el aviso aparece en menos de 5 s en las siete, y desaparece al restablecerlos sin recargar.
 - **De paso** (avisos de la review del ítem 1): en seedsigner y passport, vaciar `pressed` en el `blur` de la ventana (si no, una tecla soltada fuera de la pestaña puede comerse el próximo espacio sobre un botón de la página); en `shell-check.mjs`, afirmar que la página arranca en `es` antes de probar el cambio a EN.
+- **Decisiones:** cuenta el tiempo desde el último cuadro bueno (3,5 s; el servidor contesta cada 1,5 s aunque nada cambie), así también cubre un pedido colgado, que se corta a los 8 s. El aviso tapa solo la imagen: el botón de encendido de Krux queda libre. El tiempo con la página en segundo plano no cuenta.
 
 ### 3. [P1] En el celular, la tarea está partida en dos lugares
 - [ ] Hecho: `<hash>`.
