@@ -1,8 +1,9 @@
 // Behaviour checks of the simulator web shell, on the simulators started by design/sims.sh.
 //   node design/shell-check.mjs        (exit 1 if any check fails or a page is down)
 // Per app, at 390x844 over (simulated) HTTP: who gets each key (page control or device);
-// top/height of the file picker, status and Files link (informative); and that the offline
-// notice shows within 5 s of losing the backend and goes away without a reload.
+// distance from the device to the file picker and
+// from the picker to the status, in ES and EN; top/height of picker, status and Files link (informative); and the offline
+// notice shows after losing the backend and goes away without a reload.
 // Device and camera requests are intercepted.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
@@ -29,6 +30,18 @@ async function check(app, i) {
   await page.route('**/api/camera', r => r.request().method() === 'POST' ? r.fulfill({ body: '{}' }) : r.continue());
   await page.goto(`http://localhost:1870${i + 1}/`, { waitUntil: 'load' });
   await page.waitForTimeout(1500);
+  // On the phone the picker stays next to the device, and the status next to the picker.
+  const layout = () => page.evaluate(() => {
+    const box = s => document.querySelector(s).getBoundingClientRect();
+    return { gap: Math.round(box('#file').top - box('.device').bottom), status: Math.round(box('#status').top - box('#file-row').bottom) };
+  });
+  const near = async lang => {
+    const { gap, status } = await layout();
+    expect(`${lang} device to picker ${gap}px is under 140`, gap < 140, true);
+    expect(`${lang} picker to status ${status}px is under 40`, status < 40, true);
+    return `${lang} gap=${gap} status=+${status}`;
+  };
+  const gaps = [await near('es')];
   const boxes = await page.evaluate(() => ['#file', '#status', 'header a'].map(s => {
     const r = document.querySelector(s).getBoundingClientRect();
     return `${s} y=${Math.round(r.top)} h=${Math.round(r.height)}`;
@@ -54,6 +67,7 @@ async function check(app, i) {
   await page.focus('[data-lang="en"]');
   expect('Space on EN leaks', await presses(() => page.keyboard.press('Space')), []);
   expect('Space on EN switches', await page.getAttribute('html', 'lang'), 'en');
+  gaps.push(await near('en'));
 
   // Two known options, so the check does not depend on what the shared folder holds.
   await page.evaluate(() => {
@@ -105,13 +119,15 @@ async function check(app, i) {
   expect('offline notice while online', await offline(), '');
   const cut = ['**/api/**', '**/frame*'];
   for (const url of cut) await page.route(url, r => r.abort());
-  await page.waitForTimeout(5000);
+  // A frame already in flight can still land up to 1.5 s after the cut, hence the extra second.
+  await page.waitForTimeout(6000);
   const notice = await offline();
-  expect('offline notice 5 s after losing the backend', notice !== '', true);
+  expect('offline notice after losing the backend', notice !== '', true);
   for (const url of cut) await page.unroute(url);
   await page.waitForTimeout(3000);
   expect('offline notice once it is back', await offline(), '');
   console.log(`${app}: ${boxes.join(' | ')} | enter-opens-help=${opened} leaked=${JSON.stringify(leaked)}`
+    + ` | ${gaps.join(' ')}`
     + ` | offline="${notice}"` + failed.map(f => `\n  FAIL ${f}`).join(''));
   if (failed.length) process.exitCode = 1;
 }

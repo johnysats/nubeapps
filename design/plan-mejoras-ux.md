@@ -36,7 +36,7 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Las otra
 - **Archivos:** las siete páginas.
 - **Listo cuando:** con `api/**` y `frame*` cortados el aviso aparece en menos de 5 s en las siete, y desaparece al restablecerlos sin recargar.
 - **De paso** (avisos de la review del ítem 1): en seedsigner y passport, vaciar `pressed` en el `blur` de la ventana (si no, una tecla soltada fuera de la pestaña puede comerse el próximo espacio sobre un botón de la página); en `shell-check.mjs`, afirmar que la página arranca en `es` antes de probar el cambio a EN.
-- **Decisiones:** cuenta el tiempo desde el último cuadro bueno (3,5 s; el servidor contesta cada 1,5 s aunque nada cambie), así también cubre un pedido colgado, que se corta a los 8 s. El aviso tapa solo la imagen: el botón de encendido de Krux queda libre. El tiempo con la página en segundo plano no cuenta.
+- **Decisiones:** cuenta el tiempo desde la última respuesta buena (3 s; el servidor contesta cada 1,5 s aunque nada cambie), así también cubre un pedido colgado, que se corta a los 30 s (con menos, una conexión muy lenta no terminaría nunca de bajar un cuadro). El aviso tapa solo la imagen: el botón de encendido de Krux queda libre. El tiempo con la página en segundo plano no cuenta.
 
 ### 3. [P1] En el celular, la tarea está partida en dos lugares
 - [ ] Hecho: `<hash>`.

@@ -93,6 +93,9 @@
     border-radius: 4px; padding: 1px 5px; font-size: 12px;
   }
   @media (max-width: 720px) {
+    /* Poco aire entre el dispositivo y el selector: son la misma tarea. */
+    body { gap: 12px; }
+    .panel { gap: 6px; padding-top: 8px; }
     .device { flex-direction: column; padding: 14px; }
     .keys { flex-direction: row; }
     #device { width: min(84vw, var(--device-width)); }
@@ -105,6 +108,8 @@
                      font-size: 11px; cursor: pointer; height: auto; min-width: 0; }
   .langsel button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: transparent; }
 
+  .nocam summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+  .nocam p { margin-top: 8px; }
   /* Ayuda de dónde salen los archivos: cerrada por defecto para no empujar el panel. */
   details.howto { margin-top: 16px; border-top: 1px solid var(--edge); padding-top: 12px; }
   details.howto summary {
@@ -145,23 +150,12 @@
 
 <div class="panel">
   <h2 data-i18n="h2-camera">Cámara</h2>
-  <p data-i18n="camera-help">Elegí qué archivo ve la cámara como QR y después entrá a una pantalla de escaneo del
-     dispositivo (<em>Scan SeedQR</em>, <em>Scan QR</em>). Un PSBT sale como QR animado
-     (UR <code>crypto-psbt</code>) y un archivo con 12 o 24 palabras sale como SeedQR. Para
-     subir o bajar archivos usá <b>Archivos</b> arriba a la derecha. Con la página abierta
-     por HTTPS también podés usar la <b>webcam</b> de tu equipo: lo que le muestres (el QR de
-     tu billetera, un SeedQR impreso) es lo que ve el dispositivo.</p>
+  <p data-i18n="camera-help">Elegí qué archivo ve la cámara como QR y entrá a <em>Scan SeedQR</em> o <em>Scan QR</em>.</p>
   <div class="row source" role="group" data-i18n-aria-label="source-group" aria-label="Fuente de la cámara">
     <span style="color:var(--muted);font-size:13px" data-i18n="source-label">Fuente:</span>
     <button id="src-file" aria-pressed="true" data-i18n="src-file">Archivo</button>
     <button id="src-webcam" aria-pressed="false" data-i18n="src-webcam">Webcam</button>
   </div>
-  <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
-  <p class="note" id="webcam-note" hidden><span data-i18n="webcam-https">Para usar la webcam de este
-     equipo, abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración
-     avanzada → Red → Acceso HTTPS</em>. Si el navegador muestra una advertencia, continuá: es
-     tu propio Umbrel. Instalar el certificado es opcional y solo saca esa advertencia.</span>
-     <a id="https-link" href="#"></a></p>
   <div class="row" id="file-row">
     <select id="file"><option value="" data-i18n="none-option">Ninguno</option></select>
     <button id="refresh" style="height:38px" data-i18n="btn-refresh">Actualizar</button>
@@ -169,6 +163,42 @@
   <div class="row" id="webcam-row" hidden>
     <select id="webcam-device"></select>
   </div>
+  <p id="status">…</p>
+  <video id="webcam-video" playsinline muted hidden></video>
+  <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
+  <details class="nocam" id="webcam-note" hidden>
+  <summary data-i18n="nocam-summary">¿Por qué no puedo usar la webcam?</summary>
+  <p class="note"><span data-i18n="webcam-https">Para usar la webcam de este
+     equipo, abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración
+     avanzada → Red → Acceso HTTPS</em>. Si el navegador muestra una advertencia, continuá: es
+     tu propio Umbrel. Instalar el certificado es opcional y solo saca esa advertencia.</span>
+     <a id="https-link" href="#"></a></p>
+  </details>
+
+<details class="howto">
+  <summary data-i18n="howto-summary">¿De dónde saco estos archivos?</summary>
+  <p data-i18n="howto-seed"><b>Seed (12 o 24 palabras).</b> Un archivo <code>.txt</code> con las palabras BIP39 en
+     minúsculas, separadas por espacios y en una sola línea. Podés generar una con
+     <b>Bitcoin Seed Tool</b> —otra app de esta tienda— o copiar la que te dicte el propio
+     dispositivo cuando creás una billetera nueva.
+     La cámara lo muestra como SeedQR.</p>
+  <p data-i18n="howto-psbt"><b>PSBT.</b> Lo exporta tu billetera al armar un pago desde una cuenta de solo lectura
+     (en Sparrow: <em>Send → Create Transaction → Save Transaction</em>; también Nunchuk,
+     Electrum o Blue Wallet). Sirve tanto el <code>.psbt</code> binario como el mismo
+     contenido en base64.
+     La cámara lo muestra como QR animado (UR <code>crypto-psbt</code>).</p>
+  <p data-i18n="howto-upload"><b>Cómo los subís.</b> Abrí <b>Archivos</b> arriba a la derecha y arrastrá el archivo
+     ahí, o usá el botón <b>+</b> → <em>New file</em> del explorador para escribir las
+     palabras sin salir del navegador. Volvé acá, tocá <b>Actualizar</b> y elegilo en la
+     lista: el Jade no lee archivos, todo entra por la cámara.
+     Desde <b>Archivos</b> también se bajan.</p>
+  <p data-i18n="howto-webcam"><b>Sin archivos: la webcam.</b> Con la página abierta por HTTPS también podés usar la
+     <b>webcam</b> de tu equipo: lo que le muestres (el QR de
+     tu billetera, un SeedQR impreso) es lo que ve el dispositivo.</p>
+  <p data-i18n="howto-privacy">Es un simulador y estos archivos quedan guardados en tu Umbrel sin cifrar: usalo para
+     aprender y probar, nunca con una seed que tenga fondos.</p>
+</details>
+
   <div class="row sizes">
     <span style="color:var(--muted);font-size:13px" data-i18n="size-label">Tamaño:</span>
     <button data-size="1" data-i18n="size-small">Chico</button>
@@ -179,28 +209,8 @@
     <button id="smooth" aria-pressed="false" data-i18n="btn-smooth"
             data-i18n-title="smooth-title" title="Suaviza las diagonales de letras y números (EPX)">Suavizado</button>
   </div>
-  <p id="status">…</p>
-  <video id="webcam-video" playsinline muted hidden></video>
   <p data-i18n="keys-help">El teclado también sirve: <kbd>↑</kbd> y <kbd>↓</kbd> mueven la rueda,
      <kbd>Enter</kbd> es el botón frontal.</p>
-
-<details class="howto">
-  <summary data-i18n="howto-summary">¿De dónde saco estos archivos?</summary>
-  <p data-i18n="howto-seed"><b>Seed (12 o 24 palabras).</b> Un archivo <code>.txt</code> con las palabras BIP39 en
-     minúsculas, separadas por espacios y en una sola línea. Podés generar una con
-     <b>Bitcoin Seed Tool</b> —otra app de esta tienda— o copiar la que te dicte el propio
-     dispositivo cuando creás una billetera nueva.</p>
-  <p data-i18n="howto-psbt"><b>PSBT.</b> Lo exporta tu billetera al armar un pago desde una cuenta de solo lectura
-     (en Sparrow: <em>Send → Create Transaction → Save Transaction</em>; también Nunchuk,
-     Electrum o Blue Wallet). Sirve tanto el <code>.psbt</code> binario como el mismo
-     contenido en base64.</p>
-  <p data-i18n="howto-upload"><b>Cómo los subís.</b> Abrí <b>Archivos</b> arriba a la derecha y arrastrá el archivo
-     ahí, o usá el botón <b>+</b> → <em>New file</em> del explorador para escribir las
-     palabras sin salir del navegador. Volvé acá, tocá <b>Actualizar</b> y elegilo en la
-     lista: el Jade no lee archivos, todo entra por la cámara.</p>
-  <p data-i18n="howto-privacy">Es un simulador y estos archivos quedan guardados en tu Umbrel sin cifrar: usalo para
-     aprender y probar, nunca con una seed que tenga fondos.</p>
-</details>
 </div>
 
 <script>
@@ -252,12 +262,12 @@ const deviceImg = document.getElementById("device");
 // La pantalla se pide de a un frame por vez: el servidor retiene la respuesta hasta que
 // algo cambia (o 1,5 s). Un MJPEG infinito se atasca en los reverse proxies y deja los
 // clicks encolados detrás.
-// Sin un cuadro bueno por 3,5 s (el servidor contesta cada 1,5 s aunque nada cambie) se avisa
+// Sin una respuesta buena por 3 s (el servidor contesta cada 1,5 s aunque nada cambie) se avisa
 // encima de la pantalla: si no, un backend caido parece un dispositivo andando.
 const offline = document.getElementById("offline");
 let lastFrame = performance.now();
 setInterval(() => {
-  const text = performance.now() - lastFrame > 3500
+  const text = performance.now() - lastFrame > 3000
     ? t("offline", "Sin conexión con el simulador. Reintentando…") : "";
   if (offline.textContent !== text) offline.textContent = text;
 }, 500);
@@ -276,12 +286,12 @@ async function pump() {
       // píxeles y las letras aparecen mordidas.
       const response = await fetch(
         `frame.png?seq=${seq}&scale=${scale * pixelRatio}&smooth=${smooth ? 1 : 0}`,
-        {cache: "no-store", signal: AbortSignal.timeout?.(8000)});
+        {cache: "no-store", signal: AbortSignal.timeout?.(30000)});
       if (!response.ok) throw new Error(response.status);
+      lastFrame = performance.now();
       seq = Number(response.headers.get("X-Frame-Seq") ?? -1);
       const url = URL.createObjectURL(await response.blob());
       deviceImg.src = url;
-      lastFrame = performance.now();
       if (previousUrl) URL.revokeObjectURL(previousUrl);
       previousUrl = url;
     } catch {
@@ -549,17 +559,13 @@ const EN = {
   "key-select": "Front button (select)",
   "key-next": "Wheel right",
   "h2-camera": "Camera",
-  "camera-help": `Pick which file the camera sees as a QR, then go to a scan screen on the
-     device (<em>Scan SeedQR</em>, <em>Scan QR</em>). A PSBT comes out as an animated QR
-     (UR <code>crypto-psbt</code>) and a file with 12 or 24 words comes out as a SeedQR. To
-     upload or download files use <b>Files</b> at the top right. With the page open over
-     HTTPS you can also use your computer's <b>webcam</b>: whatever you show it (your
-     wallet's QR, a printed SeedQR) is what the device sees.`,
+  "camera-help": `Pick which file the camera sees as a QR, then go to <em>Scan SeedQR</em> or <em>Scan QR</em>.`,
   "none-option": "None",
   "source-group": "Camera source",
   "source-label": "Source:",
   "src-file": "File",
   "src-webcam": "Webcam",
+  "nocam-summary": "Why can't I use the webcam?",
   "webcam-https": `To use this computer's webcam, open the page over HTTPS. In umbrelOS it's
      turned on in <em>Settings → Advanced settings → Network → HTTPS access</em>. If the
      browser shows a warning, continue: it's your own Umbrel. Installing the certificate is
@@ -586,15 +592,21 @@ const EN = {
   "howto-seed": `<b>Seed (12 or 24 words).</b> A <code>.txt</code> file with the BIP39 words in
      lowercase, separated by spaces, on a single line. You can generate one with
      <b>Bitcoin Seed Tool</b> —another app in this store— or copy the one the device itself
-     dictates when you create a new wallet.`,
+     dictates when you create a new wallet.
+     The camera shows it as a SeedQR.`,
   "howto-psbt": `<b>PSBT.</b> Your wallet exports it when building a payment from a watch-only
      account (in Sparrow: <em>Send → Create Transaction → Save Transaction</em>; also
      Nunchuk, Electrum or Blue Wallet). Either the binary <code>.psbt</code> or the same
-     content in base64 works.`,
+     content in base64 works.
+     The camera shows it as an animated QR (UR <code>crypto-psbt</code>).`,
   "howto-upload": `<b>How to upload them.</b> Open <b>Files</b> at the top right and drag the
      file there, or use the <b>+</b> → <em>New file</em> button in the explorer to type the
      words without leaving the browser. Come back here, tap <b>Refresh</b> and pick it from
-     the list: the Jade doesn't read files, everything comes in through the camera.`,
+     the list: the Jade doesn't read files, everything comes in through the camera.
+     <b>Files</b> is also where you download them.`,
+  "howto-webcam": `<b>Without files: the webcam.</b> With the page open over HTTPS you can also use
+     your computer's <b>webcam</b>: whatever you show it (your
+     wallet's QR, a printed SeedQR) is what the device sees.`,
   "howto-privacy": `It's a simulator and these files are stored unencrypted on your Umbrel:
      use it to learn and test, never with a seed that holds real funds.`,
   "status-booting": "Starting the device…",

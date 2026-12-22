@@ -130,6 +130,9 @@
     border-radius: 4px; padding: 1px 5px; font-size: 12px;
   }
   @media (max-width: 760px) {
+    /* Poco aire entre el dispositivo y el selector: son la misma tarea. */
+    body { gap: 12px; }
+    .panel { gap: 6px; padding-top: 8px; }
     .device { padding: 14px; margin: 0 8px; }
   }
   /* Selector de idioma: las dos opciones siempre a la vista, la activa resaltada. */
@@ -140,6 +143,8 @@
                      font-size: 11px; cursor: pointer; height: auto; min-width: 0; }
   .langsel button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: transparent; }
 
+  .nocam summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+  .nocam p { margin-top: 8px; }
   /* Ayuda de donde salen los archivos: cerrada por defecto para no empujar el panel. */
   details.howto { margin-top: 16px; border-top: 1px solid var(--edge); padding-top: 12px; }
   details.howto summary {
@@ -202,23 +207,12 @@
 
 <div class="panel">
   <h2 data-i18n="h2-camera">Cámara</h2>
-  <p data-i18n="camera-help">Elegí qué archivo de la MicroSD se le muestra al Passport como QR y después abrí el
-     escáner en el dispositivo. La cámara se enciende sola cuando el firmware la pide: mirá la
-     luz <b>Cámara</b> debajo de la pantalla. Para subir o bajar archivos, usá
-     <b>Archivos (MicroSD)</b> arriba a la derecha. Con la página abierta por HTTPS también
-     podés usar la <b>webcam</b> de tu equipo: lo que le muestres (el QR de tu billetera, un
-     SeedQR impreso) es lo que ve el dispositivo.</p>
+  <p data-i18n="camera-help">Elegí qué archivo ve la cámara como QR y después abrí el escáner en el dispositivo.</p>
   <div class="row source" role="group" data-i18n-aria-label="source-group" aria-label="Fuente de la cámara">
     <span style="color:var(--muted);font-size:13px" data-i18n="source-label">Fuente:</span>
     <button id="src-file" aria-pressed="true" data-i18n="src-file">Archivo</button>
     <button id="src-webcam" aria-pressed="false" data-i18n="src-webcam">Webcam</button>
   </div>
-  <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
-  <p class="note" id="webcam-note" hidden><span data-i18n="webcam-https">Para usar la webcam de este
-     equipo, abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración
-     avanzada → Red → Acceso HTTPS</em>. Si el navegador muestra una advertencia, continuá: es
-     tu propio Umbrel. Instalar el certificado es opcional y solo saca esa advertencia.</span>
-     <a id="https-link" href="#"></a></p>
   <div class="row" id="file-row">
     <select id="file"><option value="" data-i18n="none-option">Ningún archivo</option></select>
     <button id="refresh" style="width:auto;padding:0 14px" data-i18n="btn-refresh">Actualizar</button>
@@ -226,17 +220,17 @@
   <div class="row" id="webcam-row" hidden>
     <select id="webcam-device"></select>
   </div>
-  <div class="row sizes">
-    <span style="color:var(--muted);font-size:13px" data-i18n="screen-label">Pantalla:</span>
-    <button data-zoom="1">240 px</button>
-    <button data-zoom="1.5">360 px</button>
-    <button data-zoom="2">480 px</button>
-  </div>
   <p id="status">…</p>
   <video id="webcam-video" playsinline muted hidden></video>
-  <p data-i18n="keys-help">Teclado: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> mueven,
-     <kbd>Enter</kbd> es el botón <b>›</b>, <kbd>Esc</kbd> el <b>‹</b>, y los números del
-     teclado son los del PIN.</p>
+  <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
+  <details class="nocam" id="webcam-note" hidden>
+  <summary data-i18n="nocam-summary">¿Por qué no puedo usar la webcam?</summary>
+  <p class="note"><span data-i18n="webcam-https">Para usar la webcam de este
+     equipo, abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración
+     avanzada → Red → Acceso HTTPS</em>. Si el navegador muestra una advertencia, continuá: es
+     tu propio Umbrel. Instalar el certificado es opcional y solo saca esa advertencia.</span>
+     <a id="https-link" href="#"></a></p>
+  </details>
 
 <details class="howto">
   <summary data-i18n="howto-summary">¿De dónde saco estos archivos?</summary>
@@ -257,10 +251,25 @@
   <p data-i18n="howto-upload"><b>Cómo los subís.</b> Abrí <b>Archivos (MicroSD)</b> arriba a la derecha y arrastrá el
      archivo ahí, o usá el botón <b>+</b> → <em>New file</em> del explorador para escribir
      las palabras sin salir del navegador. Volvé acá, tocá <b>Actualizar</b> y elegilo en la
-     lista.</p>
+     lista.
+     Desde <b>Archivos</b> también se bajan. La cámara se enciende sola cuando el firmware la pide: mirá la
+     luz <b>Cámara</b> debajo de la pantalla.</p>
+  <p data-i18n="howto-webcam"><b>Sin archivos: la webcam.</b> Con la página abierta por HTTPS también podés usar la
+     <b>webcam</b> de tu equipo: lo que le muestres (el QR de
+     tu billetera, un SeedQR impreso) es lo que ve el dispositivo.</p>
   <p data-i18n="howto-privacy">Es un simulador y estos archivos quedan guardados en tu Umbrel sin cifrar: usalo para
      aprender y probar, nunca con una seed que tenga fondos.</p>
 </details>
+
+  <div class="row sizes">
+    <span style="color:var(--muted);font-size:13px" data-i18n="screen-label">Pantalla:</span>
+    <button data-zoom="1">240 px</button>
+    <button data-zoom="1.5">360 px</button>
+    <button data-zoom="2">480 px</button>
+  </div>
+  <p data-i18n="keys-help">Teclado: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> mueven,
+     <kbd>Enter</kbd> es el botón <b>›</b>, <kbd>Esc</kbd> el <b>‹</b>, y los números del
+     teclado son los del PIN.</p>
 </div>
 
 <script>
@@ -364,12 +373,12 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) relea
 const screenImg = document.getElementById("screen");
 let scale = 2;
 
-// Sin un cuadro bueno por 3,5 s (el servidor contesta cada 1,5 s aunque nada cambie) se avisa
+// Sin una respuesta buena por 3 s (el servidor contesta cada 1,5 s aunque nada cambie) se avisa
 // encima de la pantalla: si no, un backend caido parece un dispositivo andando.
 const offline = document.getElementById("offline");
 let lastFrame = performance.now();
 setInterval(() => {
-  const text = performance.now() - lastFrame > 3500
+  const text = performance.now() - lastFrame > 3000
     ? t("offline", "Sin conexión con el simulador. Reintentando…") : "";
   if (offline.textContent !== text) offline.textContent = text;
 }, 500);
@@ -381,12 +390,12 @@ async function pump() {
   let previousUrl = null;
   while (true) {
     try {
-      const response = await fetch(`frame.png?scale=${scale}&seq=${seq}`, {cache: "no-store", signal: AbortSignal.timeout?.(8000)});
+      const response = await fetch(`frame.png?scale=${scale}&seq=${seq}`, {cache: "no-store", signal: AbortSignal.timeout?.(30000)});
       if (!response.ok) throw new Error(response.status);
+      lastFrame = performance.now();
       seq = Number(response.headers.get("X-Frame-Seq") ?? -1);
       const url = URL.createObjectURL(await response.blob());
       screenImg.src = url;
-      lastFrame = performance.now();
       if (previousUrl) URL.revokeObjectURL(previousUrl);
       previousUrl = url;
     } catch {
@@ -674,12 +683,7 @@ const EN = {
   "led-camera": "Camera",
   "led-genuine": "Genuine",
   "h2-camera": "Camera",
-  "camera-help": `Pick which file on the MicroSD is shown to the Passport as a QR, then open
-     the scanner on the device. The camera turns on by itself when the firmware asks for it:
-     watch the <b>Camera</b> light below the screen. To upload or download files, use
-     <b>Files (MicroSD)</b> at the top right. With the page open over HTTPS you can also use
-     your computer's <b>webcam</b>: whatever you show it (your wallet's QR, a printed SeedQR)
-     is what the device sees.`,
+  "camera-help": `Pick which file the camera sees as a QR, then open the scanner on the device.`,
   "none-option": "No file",
   "btn-refresh": "Refresh",
   "screen-label": "Screen:",
@@ -704,7 +708,12 @@ const EN = {
   "howto-upload": `<b>How to upload them.</b> Open <b>Files (MicroSD)</b> at the top right and
      drag the file there, or use the <b>+</b> → <em>New file</em> button in the explorer to
      type the words without leaving the browser. Come back here, tap <b>Refresh</b> and pick
-     it from the list.`,
+     it from the list.
+     <b>Files</b> is also where you download them. The camera turns on by itself when the firmware asks for it:
+     watch the <b>Camera</b> light below the screen.`,
+  "howto-webcam": `<b>Without files: the webcam.</b> With the page open over HTTPS you can also use
+     your computer's <b>webcam</b>: whatever you show it (your
+     wallet's QR, a printed SeedQR) is what the device sees.`,
   "howto-privacy": `It's a simulator and these files are stored unencrypted on your Umbrel:
      use it to learn and test, never with a seed that holds real funds.`,
   "status-showing": "The camera is showing",
@@ -715,6 +724,7 @@ const EN = {
   "source-label": "Source:",
   "src-file": "File",
   "src-webcam": "Webcam",
+  "nocam-summary": "Why can't I use the webcam?",
   "webcam-https": `To use this computer's webcam, open the page over HTTPS. In umbrelOS it's
      turned on in <em>Settings → Advanced settings → Network → HTTPS access</em>. If the
      browser shows a warning, continue: it's your own Umbrel. Installing the certificate is

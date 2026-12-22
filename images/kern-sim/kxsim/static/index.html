@@ -87,6 +87,8 @@
   .danger { border-color: #5a2b2b; color: #e88; }
   .danger:hover { background: #2b1c1c; }
 
+  .nocam summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+  .nocam p { margin-top: 8px; }
   /* Ayuda de dónde salen los archivos: cerrada por defecto para no empujar el panel. */
   details.howto { margin-top: 16px; border-top: 1px solid var(--edge); padding-top: 12px; }
   details.howto summary {
@@ -101,6 +103,9 @@
     padding: 1px 5px; font-size: 13px;
   }
   @media (max-width: 720px) {
+    /* Poco aire entre el dispositivo y el selector: son la misma tarea. */
+    body { gap: 12px; }
+    .panel { gap: 6px; padding-top: 8px; }
     .device { padding: 14px; }
     #device { width: min(88vw, var(--device-width)); }
   }
@@ -134,23 +139,12 @@
 
 <div class="panel">
   <h2 data-i18n="h2-camera">Cámara</h2>
-  <p data-i18n="camera-help">Elegí qué archivo de la MicroSD ve la cámara como QR y después entrá a <em>Scan</em> en
-     el dispositivo. Los PSBT y los descriptores largos salen como QR animado. Para subir o
-     bajar archivos, usá <b>Archivos (MicroSD)</b> arriba a la derecha: es la misma carpeta
-     que el dispositivo ve como <code>/sdcard</code>. Con la página abierta por HTTPS también
-     podés usar la <b>webcam</b> de tu equipo: lo que le muestres (el QR de tu billetera, un
-     SeedQR impreso) es lo que ve el dispositivo.</p>
+  <p data-i18n="camera-help">Elegí qué archivo ve la cámara como QR y después entrá a <em>Scan</em> en el dispositivo.</p>
   <div class="row source" role="group" data-i18n-aria-label="source-group" aria-label="Fuente de la cámara">
     <span style="color:var(--muted);font-size:13px" data-i18n="source-label">Fuente:</span>
     <button id="src-file" aria-pressed="true" data-i18n="src-file">Archivo</button>
     <button id="src-webcam" aria-pressed="false" data-i18n="src-webcam">Webcam</button>
   </div>
-  <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
-  <p class="note" id="webcam-note" hidden><span data-i18n="webcam-https">Para usar la webcam de este
-     equipo, abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración
-     avanzada → Red → Acceso HTTPS</em>. Si el navegador muestra una advertencia, continuá: es
-     tu propio Umbrel. Instalar el certificado es opcional y solo saca esa advertencia.</span>
-     <a id="https-link" href="#"></a></p>
   <div class="row" id="file-row">
     <select id="file"><option value="" data-i18n="auto-option">Automático (el más reciente)</option></select>
     <button id="refresh" data-i18n="btn-refresh">Actualizar</button>
@@ -158,6 +152,8 @@
   <div class="row" id="webcam-row" hidden>
     <select id="webcam-device"></select>
   </div>
+  <p id="status">…</p>
+  <video id="webcam-video" playsinline muted hidden></video>
   <div class="row">
     <!-- La pantalla de entropía por cámara mide variación de píxeles y un QR no le sirve.
          Acá el firmware corre en otro proceso, así que no hay forma de detectar esa pantalla
@@ -165,22 +161,15 @@
     <button id="noise" aria-pressed="false" data-i18n="noise-off">Apuntar a ruido</button>
     <span style="color:var(--muted);font-size:13px" data-i18n="noise-hint">para <em>New Mnemonic → Camera</em></span>
   </div>
-  <div class="row sizes">
-    <span style="color:var(--muted);font-size:13px" data-i18n="size-label">Tamaño:</span>
-    <button data-size="340" data-i18n="size-small">Chico</button>
-    <button data-size="420" data-i18n="size-medium">Mediano</button>
-    <button data-size="520" data-i18n="size-large">Grande</button>
-  </div>
-  <p id="status">…</p>
-  <video id="webcam-video" playsinline muted hidden></video>
-
-  <h2 style="margin-top:10px" data-i18n="h2-device">Dispositivo</h2>
-  <div class="row">
-    <button id="restart" data-i18n="btn-restart">Reiniciar</button>
-    <button id="reset" class="danger" data-i18n="btn-factory-reset">Reset de fábrica</button>
-  </div>
-  <p data-i18n="reset-help">El reset borra el PIN, los ajustes y lo que el dispositivo tenga guardado en su memoria
-     interna. Los archivos de la MicroSD no se tocan.</p>
+  <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
+  <details class="nocam" id="webcam-note" hidden>
+  <summary data-i18n="nocam-summary">¿Por qué no puedo usar la webcam?</summary>
+  <p class="note"><span data-i18n="webcam-https">Para usar la webcam de este
+     equipo, abrí la página por HTTPS. En umbrelOS se activa en <em>Ajustes → Configuración
+     avanzada → Red → Acceso HTTPS</em>. Si el navegador muestra una advertencia, continuá: es
+     tu propio Umbrel. Instalar el certificado es opcional y solo saca esa advertencia.</span>
+     <a id="https-link" href="#"></a></p>
+  </details>
 
 <details class="howto">
   <summary data-i18n="howto-summary">¿De dónde saco estos archivos?</summary>
@@ -191,15 +180,35 @@
   <p data-i18n="howto-psbt"><b>PSBT.</b> Lo exporta tu billetera al armar un pago desde una cuenta de solo lectura
      (en Sparrow: <em>Send → Create Transaction → Save Transaction</em>; también Nunchuk,
      Electrum o Blue Wallet). Sirve tanto el <code>.psbt</code> binario como el mismo
-     contenido en base64.</p>
+     contenido en base64.
+     Los PSBT y los descriptores largos salen como QR animado.</p>
   <p data-i18n="howto-upload"><b>Cómo los subís.</b> Abrí <b>Archivos (MicroSD)</b> arriba a la derecha y arrastrá el
      archivo ahí, o usá el botón <b>+</b> → <em>New file</em> del explorador para escribir las
      palabras sin salir del navegador. Es la misma carpeta que el dispositivo ve como
-     <code>/sdcard</code>.</p>
+     <code>/sdcard</code>.
+     Desde <b>Archivos</b> también se bajan.</p>
+  <p data-i18n="howto-webcam"><b>Sin archivos: la webcam.</b> Con la página abierta por HTTPS también podés usar la
+     <b>webcam</b> de tu equipo: lo que le muestres (el QR de
+     tu billetera, un SeedQR impreso) es lo que ve el dispositivo.</p>
   <p data-i18n="howto-privacy"><b>Kern es un proyecto experimental, sin auditar</b>, y esto es un simulador: los
      archivos quedan guardados en tu Umbrel sin cifrar y el PIN no protege nada (la clave del
      eFuse es fija). Usalo para aprender y probar, nunca con una seed que tenga fondos.</p>
 </details>
+
+  <h2 style="margin-top:10px" data-i18n="h2-device">Dispositivo</h2>
+  <div class="row">
+    <button id="restart" data-i18n="btn-restart">Reiniciar</button>
+    <button id="reset" class="danger" data-i18n="btn-factory-reset">Reset de fábrica</button>
+  </div>
+  <p data-i18n="reset-help">El reset borra el PIN, los ajustes y lo que el dispositivo tenga guardado en su memoria
+     interna. Los archivos de la MicroSD no se tocan.</p>
+
+  <div class="row sizes">
+    <span style="color:var(--muted);font-size:13px" data-i18n="size-label">Tamaño:</span>
+    <button data-size="340" data-i18n="size-small">Chico</button>
+    <button data-size="420" data-i18n="size-medium">Mediano</button>
+    <button data-size="520" data-i18n="size-large">Grande</button>
+  </div>
 </div>
 
 <script>
@@ -244,12 +253,12 @@ deviceImg.addEventListener("pointercancel", event => touch(event, "up"));
 // La pantalla se pide de a un frame por vez: el servidor retiene la respuesta hasta que
 // algo cambia (o 1,5 s). Un MJPEG infinito se atasca en los reverse proxies y deja los
 // clicks encolados detrás.
-// Sin un cuadro bueno por 3,5 s (el servidor contesta cada 1,5 s aunque nada cambie) se avisa
+// Sin una respuesta buena por 3 s (el servidor contesta cada 1,5 s aunque nada cambie) se avisa
 // encima de la pantalla: si no, un backend caido parece un dispositivo andando.
 const offline = document.getElementById("offline");
 let lastFrame = performance.now();
 setInterval(() => {
-  const text = performance.now() - lastFrame > 3500
+  const text = performance.now() - lastFrame > 3000
     ? t("offline", "Sin conexión con el simulador. Reintentando…") : "";
   if (offline.textContent !== text) offline.textContent = text;
 }, 500);
@@ -261,12 +270,12 @@ async function pump() {
   let previousUrl = null;
   while (true) {
     try {
-      const response = await fetch(`frame.jpg?seq=${seq}`, {cache: "no-store", signal: AbortSignal.timeout?.(8000)});
+      const response = await fetch(`frame.jpg?seq=${seq}`, {cache: "no-store", signal: AbortSignal.timeout?.(30000)});
       if (!response.ok) throw new Error(response.status);
+      lastFrame = performance.now();
       seq = Number(response.headers.get("X-Frame-Seq") ?? -1);
       const url = URL.createObjectURL(await response.blob());
       deviceImg.src = url;
-      lastFrame = performance.now();
       if (previousUrl) URL.revokeObjectURL(previousUrl);
       previousUrl = url;
     } catch {
@@ -537,12 +546,7 @@ const EN = {
   "device-alt": "Kern: touch the screen to operate it",
   "hint": "👆 The screen is touch: click directly on it",
   "h2-camera": "Camera",
-  "camera-help": `Pick which file on the MicroSD the camera sees as a QR, then go to
-     <em>Scan</em> on the device. PSBTs and long descriptors come out as an animated QR. To
-     upload or download files, use <b>Files (MicroSD)</b> at the top right: it's the same
-     folder the device sees as <code>/sdcard</code>. With the page open over HTTPS you can also use
-     your computer's <b>webcam</b>: whatever you show it (your wallet's QR, a printed SeedQR)
-     is what the device sees.`,
+  "camera-help": `Pick which file the camera sees as a QR, then go to <em>Scan</em> on the device.`,
   "auto-option": "Automatic (most recent)",
   "btn-refresh": "Refresh",
   "noise-on": "Pointing at noise",
@@ -565,11 +569,16 @@ const EN = {
   "howto-psbt": `<b>PSBT.</b> Your wallet exports it when building a payment from a watch-only
      account (in Sparrow: <em>Send → Create Transaction → Save Transaction</em>; also
      Nunchuk, Electrum or Blue Wallet). Either the binary <code>.psbt</code> or the same
-     content in base64 works.`,
+     content in base64 works.
+     PSBTs and long descriptors come out as an animated QR.`,
   "howto-upload": `<b>How to upload them.</b> Open <b>Files (MicroSD)</b> at the top right and
      drag the file there, or use the <b>+</b> → <em>New file</em> button in the explorer to
      type the words without leaving the browser. It's the same folder the device sees as
-     <code>/sdcard</code>.`,
+     <code>/sdcard</code>.
+     <b>Files</b> is also where you download them.`,
+  "howto-webcam": `<b>Without files: the webcam.</b> With the page open over HTTPS you can also use
+     your computer's <b>webcam</b>: whatever you show it (your
+     wallet's QR, a printed SeedQR) is what the device sees.`,
   "howto-privacy": `<b>Kern is an experimental, unaudited project</b>, and this is a
      simulator: files are stored unencrypted on your Umbrel and the PIN doesn't protect
      anything (the eFuse key is fixed). Use it to learn and test, never with a seed that
@@ -583,6 +592,7 @@ const EN = {
   "source-label": "Source:",
   "src-file": "File",
   "src-webcam": "Webcam",
+  "nocam-summary": "Why can't I use the webcam?",
   "webcam-https": `To use this computer's webcam, open the page over HTTPS. In umbrelOS it's
      turned on in <em>Settings → Advanced settings → Network → HTTPS access</em>. If the
      browser shows a warning, continue: it's your own Umbrel. Installing the certificate is
