@@ -39,11 +39,12 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Las otra
 - **Decisiones:** cuenta el tiempo desde la última respuesta buena (3 s; el servidor contesta cada 1,5 s aunque nada cambie), así también cubre un pedido colgado, que se corta a los 30 s (con menos, una conexión muy lenta no terminaría nunca de bajar un cuadro). El aviso tapa solo la imagen: el botón de encendido de Krux queda libre. El tiempo con la página en segundo plano no cuenta.
 
 ### 3. [P1] En el celular, la tarea está partida en dos lugares
-- [ ] Hecho: `<hash>`.
+- [x] Hecho: `70b62d3`.
 - **Problema:** a 390 px la pantalla empieza en y=81 y el selector de archivo entre y=825 (jade) e y=1431 (passport), detrás de un párrafo largo y de la nota de HTTPS (`:143-174`). El recorrido se repite para la seed y para el PSBT.
 - **Solución:** debajo del dispositivo van primero fuente, selector y estado; la explicación queda en una oración y el resto pasa a la ayuda. La nota de HTTPS se pliega en "¿Por qué no puedo usar la webcam?", sin perder el link ni la frase del certificado opcional. Tamaño y teclado, al final.
 - **Archivos:** las siete páginas.
 - **Listo cuando:** a 390 px y por HTTP, entre el borde inferior de `.device` y `#file` hay menos de 140 px en las siete, y `#status` queda pegado al selector (hoy lo separa el tamaño de pantalla).
+- **Decisiones:** quedaron 130 px en las siete, en ES y EN. En Kern, "Apuntar a ruido" va después del estado: maneja la cámara, pero antes empujaría el selector. Las secciones propias (el QR de Goldfish, "Dispositivo") van después de la ayuda. Solo se midió por HTTP; el modo webcam no se probó.
 
 ### 4. [P1] El PSBT firmado no tiene una salida clara
 - [ ] Hecho: `<hash>`.
