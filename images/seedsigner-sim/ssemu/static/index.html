@@ -238,16 +238,38 @@ document.querySelectorAll("[data-key]").forEach(button => {
   button.addEventListener("pointercancel", () => up(key));
 });
 
+// El teclado maneja el dispositivo salvo que la tecla sea para la pagina: un atajo del
+// navegador, o un link, boton o selector enfocado. Despues de un click el foco queda en el
+// boton del dispositivo: ahi las flechas siguen andando y Enter o espacio son esa tecla.
+function deviceKey(event) {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const focused = event.target.closest?.("a, button, select, summary, input");
+  if (focused && !focused.dataset.key) return;
+  if (focused && (event.key === "Enter" || event.key === " ")) return focused.dataset.key;
+  return KEYMAP[event.key];
+}
+
+// Que tecla del dispositivo bajo cada tecla fisica: al soltarla, el foco o los
+// modificadores pueden haber cambiado y no se puede volver a deducir.
+const pressed = new Map();
+
 addEventListener("keydown", event => {
-  const key = KEYMAP[event.key];
-  // event.repeat es la repeticion del sistema operativo: la ignoramos porque el pin
-  // ya esta bajo y el firmware repite solo.
-  if (key && !event.repeat) { event.preventDefault(); down(key); }
+  const key = deviceKey(event);
+  if (!key) return;
+  event.preventDefault();
+  // event.repeat es la repeticion del sistema operativo: la ignoramos porque la tecla
+  // ya esta abajo y el firmware repite solo.
+  if (event.repeat) return;
+  pressed.set(event.code, key);
+  down(key);
 });
 
 addEventListener("keyup", event => {
-  const key = KEYMAP[event.key];
-  if (key) { event.preventDefault(); up(key); }
+  const key = pressed.get(event.code);
+  if (!key) return;
+  event.preventDefault();
+  pressed.delete(event.code);
+  up(key);
 });
 
 // Si la pestana pierde el foco con una tecla apretada, el pin quedaria bajo.

@@ -1,18 +1,15 @@
 // Screenshots at 390/360px + horizontal overflow + touch targets under 44px.
-// Runs against the real simulators started by design/sims.sh (no API mocks); Playwright is global.
+// Runs against the real simulators started by design/sims.sh; Playwright is global.
 //   OUT=/tmp/shots/kern BASE=http://localhost:18702 node design/mobile-shots.mjs
-// Env: BASE, OUT (required), PAGES (default /), STORAGE (JSON of localStorage), CLICK (selector).
+// Env: BASE and OUT (required), PAGES (default /), STORAGE (JSON of localStorage), CLICK (selector).
 // It waits for `load`, never `networkidle`: the page long-polls its screen and is never idle.
 import { createRequire } from 'node:module';
 const { chromium, devices } = createRequire('/usr/lib/node_modules/')('playwright');
 
-const BASE = process.env.BASE || 'http://localhost:4173';
-const OUT = process.env.OUT;
-if (!OUT) { console.error('OUT is required'); process.exit(1); }
+const { BASE, OUT } = process.env;
+if (!BASE || !OUT) { console.error('BASE and OUT are required'); process.exit(1); }
 const pages = (process.env.PAGES || '/').split(',');
 const storage = JSON.parse(process.env.STORAGE || '{}');
-let mocks = () => false;
-try { mocks = (await import(new URL('./mocks.mjs', import.meta.url))).default; } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; }
 
 const browser = await chromium.launch();
 for (const [name, vp] of [['iphone13', devices['iPhone 13']], ['android360', { ...devices['Galaxy S9+'], viewport: { width: 360, height: 740 } }]]) {
