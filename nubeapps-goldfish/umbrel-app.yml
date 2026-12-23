@@ -84,6 +84,14 @@ description: >-
   recepción, crea seeds nuevas con dados, monedas o palabras sorteadas y deriva seeds hijas
   BIP-85.
 releaseNotes: >-
+  New: the page says so when it loses the connection with the simulator, and when the file you
+  picked can't be shown to the camera (a broken PSBT, for example).
+
+
+  Better on phones: the file picker sits right below the device, buttons are bigger, and the
+  controls are labelled for screen readers.
+
+
   Fix: if the internal display server stopped, the screen stayed frozen. The app now restarts by
   itself.
 
@@ -100,6 +108,14 @@ releaseNotes: >-
 
 
   --- En español ---
+
+
+  Nuevo: la página avisa cuando pierde la conexión con el simulador, y cuando el archivo que
+  elegiste no se le puede mostrar a la cámara (un PSBT roto, por ejemplo).
+
+
+  Mejor en el celular: la lista de archivos queda justo debajo del dispositivo, los botones son
+  más grandes y los controles tienen nombre para los lectores de pantalla.
 
 
   Arreglo: si se caía el servidor gráfico interno, la pantalla quedaba congelada. Ahora la app se

@@ -83,6 +83,17 @@ description: >-
   - Un archivo: no hace falta cámara. Elegís uno de /files en la página y el dispositivo lo ve
   como un QR (un SeedQR para un mnemonic, un UR animado para un PSBT)
 releaseNotes: >-
+  New: the page says so when it loses the connection with the simulator, and when the file you
+  picked can't be shown to the camera (a broken PSBT, for example).
+
+
+  Better on phones: the file picker sits right below the device, buttons are bigger, and the
+  controls are labelled for screen readers.
+
+
+  Fix: typing in the page's own controls no longer presses buttons on the device.
+
+
   Fix: replacing a file with another of the same name now updates what the camera sees.
 
 
@@ -112,6 +123,17 @@ releaseNotes: >-
 
 
   --- En español ---
+
+
+  Nuevo: la página avisa cuando pierde la conexión con el simulador, y cuando el archivo que
+  elegiste no se le puede mostrar a la cámara (un PSBT roto, por ejemplo).
+
+
+  Mejor en el celular: la lista de archivos queda justo debajo del dispositivo, los botones son
+  más grandes y los controles tienen nombre para los lectores de pantalla.
+
+
+  Arreglo: usar el teclado en los controles de la página ya no aprieta botones del dispositivo.
 
 
   Arreglo: al reemplazar un archivo por otro con el mismo nombre, la cámara ahora ve el nuevo.
