@@ -65,6 +65,13 @@ def _check(path, images, max_text, raw_sizes):
         except binascii.Error:
             return "psbt"
         return None if _psbt_ok(decoded) else "psbt"
+    if name.lower().endswith(".psbt") and text[:3].lower() != b"ur:":
+        # Se llama PSBT y no es binario ni base64: vale en hexadecimal (asi lo guarda Passport) o no es.
+        try:
+            decoded = binascii.unhexlify(text)
+        except binascii.Error:
+            return "psbt"
+        return None if decoded[:5] == b"psbt\xff" and _psbt_ok(decoded) else "psbt"
     if len(data) in raw_sizes:
         return None
     try:
