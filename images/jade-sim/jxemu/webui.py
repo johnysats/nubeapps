@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from jxemu import camera, scale as scaler
+from jxemu import camera, filecheck, scale as scaler
 
 from jxemu.device import KEYS
 
@@ -141,6 +141,7 @@ class Handler(BaseHTTPRequestHandler):
             "files": camera_source.list_files(),
             "selected": camera_source.selected or "",
             "resolved": os.path.basename(resolved) if resolved else None,
+            "problem": filecheck.problem(resolved, max_text=2331),
             "camera_on": device.camera_on,
             "source": camera_source.source,
             "webcam_live": camera_source.webcam_live(),

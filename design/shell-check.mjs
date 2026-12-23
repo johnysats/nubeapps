@@ -5,7 +5,8 @@
 // from the picker to the status, in ES and EN; the Files link no taller than the header at 390 and
 // 360 px, in ES and EN; picker and Refresh equally tall, here and at 1280 px; the seed warning visible outside the help and no <placeholder> in the
 // text, in ES and EN; top/height of picker, status and Files link (informative); and the offline
-// notice shows after losing the backend and goes away without a reload. On seedsigner, a mocked
+// notice shows after losing the backend and goes away without a reload. The picker always shows
+// what the camera has, and a file the camera cannot show, or a choice that fails, says so. On seedsigner, a mocked
 // `last_signed` shows the signed PSBT notice.
 // On a second page at 1280 px, in ES and EN and with everything hidden shown: every control in
 // Chromium's accessibility tree has a name that is more than symbols, there is one h1 and one main,
@@ -84,6 +85,52 @@ async function a11y(app, i, expect) {
   await ctx.close();
 }
 
+// The picker must never name a file the camera does not have, on a page with mocked answers.
+async function picker(app, i, expect) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => expect('page error', e.message, null));
+  let mock = {};
+  let fail = false;
+  const answer = async r => {
+    if (fail && r.request().method() === 'POST') return r.abort();
+    const response = await r.fetch({ url: `http://localhost:1870${i + 1}/api/state`, method: 'GET' });
+    await r.fulfill({ response, json: { ...await response.json(), files: ['a.psbt', 'b.psbt'], connected: true, ...mock } });
+  };
+  await page.route('**/api/state', answer);
+  await page.route('**/api/camera', answer);
+  const show = async (selected, problem = null) => {
+    mock = { selected, resolved: selected || null, problem, scene: '' };
+    await page.click('#refresh');
+    await page.waitForTimeout(500);
+    return page.evaluate(() => ({ picker: document.querySelector('#file').value, status: document.querySelector('#status').innerText }));
+  };
+  await page.goto(`http://localhost:1870${i + 1}/`, { waitUntil: 'load' });
+  await show('');
+  for (const lang of ['es', 'en']) {
+    await page.click(`[data-lang="${lang}"]`);
+    const good = await show('a.psbt');
+    expect(`${lang} picker with a file`, good.picker, 'a.psbt');
+    expect(`${lang} status names the good file`, /: a\.psbt$|: a\.psbt ·/.test(good.status), true);
+    const texts = [];
+    for (const problem of ['missing', 'readme', 'empty', 'psbt', 'binary', 'long']) {
+      const { status } = await show('a.psbt', problem);
+      texts.push(status);
+      expect(`${lang} status with ${problem} (${status})`, status.startsWith('⚠️ a.psbt: ') && status.length > 25, true);
+    }
+    expect(`${lang} distinct problem texts`, new Set(texts).size, 6);
+    // Another tab, or a restart, left the camera without a file.
+    expect(`${lang} picker once the camera has none`, (await show('')).picker, '');
+    fail = true;
+    await page.selectOption('#file', 'b.psbt');
+    await page.waitForTimeout(500);
+    const failed = await page.evaluate(() => ({ picker: document.querySelector('#file').value, status: document.querySelector('#status').innerText }));
+    expect(`${lang} after a choice that failed`, failed, { picker: '', status: { es: 'No se pudo cambiar el archivo: probá de nuevo.', en: "Couldn't change the file: try again." }[lang] });
+    fail = false;
+  }
+  await ctx.close();
+}
+
 async function check(app, i) {
   const failed = [];
   const expect = (name, got, want) => {
@@ -91,6 +138,7 @@ async function check(app, i) {
   };
   // Runs alongside: it spends 6 s watching the page.
   const screenReader = a11y(app, i, expect).catch(e => failed.push(`a11y: ${e.message.split('\n')[0]}`));
+  const pickerCheck = picker(app, i, expect).catch(e => failed.push(`picker: ${e.message.split('\n')[0]}`));
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await ctx.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { value: false }));
   const page = await ctx.newPage();
@@ -240,6 +288,7 @@ async function check(app, i) {
     await page.unroute('**/api/state');
   }
   await screenReader;
+  await pickerCheck;
   console.log(`${app}: ${boxes.join(' | ')} | enter-opens-help=${opened} leaked=${JSON.stringify(leaked)}`
     + ` | ${gaps.join(' ')}`
     + ` | offline="${notice}"` + failed.map(f => `\n  FAIL ${f}`).join(''));

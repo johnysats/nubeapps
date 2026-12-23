@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from spemu import device, remote, scanner, screen, signed
+from spemu import device, filecheck, remote, scanner, screen, signed
 
 logger = logging.getLogger(__name__)
 
@@ -136,10 +136,16 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self._send(b"not found", "text/plain", status=404)
 
+    def _problem(self):
+        selected = scanner.scanner.selected
+        path = selected and os.path.join(scanner.scanner.directory, selected)
+        return filecheck.problem(path, raw_sizes=(16, 32))
+
     def _state(self):
         return {
             "files": scanner.scanner.list_files(),
             "selected": scanner.scanner.selected,
+            "problem": self._problem(),
             "source": scanner.scanner.source,
             "webcam_live": scanner.scanner.webcam_live(),
             "camera_in_use": scanner.scanner.scanning(),

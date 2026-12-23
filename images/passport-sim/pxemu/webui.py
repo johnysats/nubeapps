@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlparse
 
 from PIL import Image
 
-from pxemu import camera
+from pxemu import camera, filecheck
 
 logger = logging.getLogger(__name__)
 
@@ -129,6 +129,7 @@ class Handler(BaseHTTPRequestHandler):
             "files": camera_source.list_files(),
             "selected": camera_source.selected or "",
             "resolved": os.path.basename(resolved) if resolved else None,
+            "problem": filecheck.problem(resolved, max_text=2331),
             "camera_on": device.camera_on,
             "genuine": device.genuine_led,
             "source": camera_source.source,

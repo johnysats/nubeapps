@@ -41,6 +41,11 @@ y el arranque copia `images/<img>/help/` a la carpeta compartida **solo si está
 La seed de ejemplo es el vector de test público (`abandon … about`), y el archivo tiene solo
 las 12 palabras: un comentario ahí rompería el parseo de la cámara.
 
+**Archivo que la cámara no puede mostrar**: `filecheck.py` (mismo archivo en los siete shims; lo verifica
+`python3 design/filecheck-test.py`) le da a `/api/state` un `problem`, y la página lo avisa en vez de
+decir "mostrando". Es solo un aviso: la cámara no cambia. Las páginas eligen en la lista lo que dice
+el servidor, nunca lo último que tocó el usuario.
+
 ## Reglas duras de Umbrel (no negociables)
 
 - **Prohibido `build:`** en los compose. Imagen pública, `linux/amd64` + `linux/arm64`,

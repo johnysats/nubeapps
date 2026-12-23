@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from kxemu import camera, screen
+from kxemu import camera, filecheck, screen
 from kxemu.remote import KEYS, remote
 
 logger = logging.getLogger(__name__)
@@ -136,6 +136,7 @@ class Handler(BaseHTTPRequestHandler):
             "files": camera.source.list_files(),
             "selected": camera.source.selected or "",
             "resolved": os.path.basename(resolved) if resolved else None,
+            "problem": filecheck.problem(resolved, images=True),
             "powered_off": remote.powering_off,
             "source": camera.source.source,
             "webcam_live": camera.source.webcam_live(),

@@ -387,16 +387,33 @@ const status = document.getElementById("status");
 function say(el, text) { if (el.textContent !== text) el.textContent = text; }
 let lastState = null;
 
+// Por que la camara no puede mostrar el archivo elegido (el codigo lo da filecheck.py).
+const PROBLEMS = {
+  missing: "ya no está en la carpeta. Elegí otro.",
+  readme: "es la guía de la carpeta. Elegí una seed o un PSBT.",
+  empty: "está vacío. Elegí otro.",
+  psbt: "no es un PSBT válido o está incompleto. Volvé a exportarlo desde tu billetera.",
+  binary: "no se puede mostrar como QR. Elegí una seed o un PSBT.",
+  long: "es demasiado largo para un QR. Elegí una seed o un PSBT.",
+};
+function problemText(state) {
+  return `⚠️ ${state.selected}: ${t("problem-" + state.problem, PROBLEMS[state.problem])}`;
+}
+// El cambio no llego al servidor: la lista vuelve a lo que la camara tiene de verdad.
+function changeFailed() {
+  if (lastState) render(lastState);
+  say(status, t("change-failed", "No se pudo cambiar el archivo: probá de nuevo."));
+}
+
 function render(state) {
   lastState = state;
-  const current = select.value;
   select.innerHTML = `<option value="">${t("none-option", "Ningún archivo")}</option>`;
   for (const name of state.files) {
     const option = document.createElement("option");
     option.value = option.textContent = name;
     select.appendChild(option);
   }
-  select.value = state.selected || current || "";
+  select.value = state.resolved || "";  // solo lo que la camara tiene
   const webcam = state.source === "webcam";
   srcFile.setAttribute("aria-pressed", String(!webcam));
   srcWebcam.setAttribute("aria-pressed", String(webcam));
@@ -421,6 +438,8 @@ function render(state) {
         : state.webcam_live
           ? t("status-webcam", "La cámara está viendo tu webcam")
           : t("status-webcam-wait", "Esperando cuadros de la webcam…"))
+    : state.problem
+      ? problemText(state)
     : state.resolved
       ? `${t("status-showing", "La cámara está mostrando")}: ${state.resolved}`
       : state.files.length
@@ -442,7 +461,7 @@ select.addEventListener("change", () => {
   stopWebcam();
   webcamError = "";
   post("api/camera", "file=" + encodeURIComponent(select.value))
-    .then(r => r.json()).then(render);
+    .then(r => r.json()).then(render).catch(changeFailed);
 });
 document.getElementById("refresh").addEventListener("click", refresh);
 
@@ -655,6 +674,13 @@ const EN = {
      wallet's QR, a printed SeedQR) is what the device sees.`,
   "howto-privacy": `These files are stored unencrypted on your Umbrel.`,
   "status-showing": "The camera is showing",
+  "problem-missing": "is no longer in the folder. Pick another one.",
+  "problem-readme": "is the folder's guide. Pick a seed or a PSBT.",
+  "problem-empty": "is empty. Pick another one.",
+  "problem-psbt": "is not a valid PSBT, or it is incomplete. Export it again from your wallet.",
+  "problem-binary": "can't be shown as a QR. Pick a seed or a PSBT.",
+  "problem-long": "is too long for a QR. Pick a seed or a PSBT.",
+  "change-failed": "Couldn't change the file: try again.",
   "status-pick": "Pick a file to show to the camera.",
   "status-empty": "There are no files in the folder yet.",
   "signed-saved": "Signed PSBT saved to",

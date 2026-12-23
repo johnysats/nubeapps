@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from gfemu import camera, device, readout, remote, screen
+from gfemu import camera, device, filecheck, readout, remote, screen
 
 logger = logging.getLogger(__name__)
 
@@ -130,11 +130,19 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self._send(b"not found", "text/plain", status=404)
 
+    def _problem(self):
+        selected = camera.camera.selected
+        path = selected and os.path.join(camera.camera.directory, selected)
+        # "error": la escena no se pudo armar por algo que filecheck no mira.
+        failed = "binary" if camera.camera.description == "error" else None
+        return filecheck.problem(path, images=True) or failed
+
     def _state(self):
         return {
             "files": camera.camera.list_files(),
             "selected": camera.camera.selected,
             "scene": camera.camera.description,
+            "problem": self._problem(),
             "source": camera.camera.source,
             "webcam_live": camera.camera.webcam_live(),
             "camera_in_use": camera.camera.camera_in_use(),

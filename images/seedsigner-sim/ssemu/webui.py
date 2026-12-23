@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from ssemu import camera, dump, fake_gpio
+from ssemu import camera, dump, fake_gpio, filecheck
 from ssemu.display import framebuffer
 
 logger = logging.getLogger(__name__)
@@ -146,6 +146,7 @@ class Handler(BaseHTTPRequestHandler):
             "files": [p.name for p in camera.source.list_files()],
             "selected": camera.source.selected or "",
             "resolved": resolved.name if resolved else None,
+            "problem": filecheck.problem(resolved, images=True, max_text=2953),
             "last_signed": dump.last_signed,
             "source": camera.source.source,
             "webcam_live": camera.source.webcam_live(),
