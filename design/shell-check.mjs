@@ -2,7 +2,8 @@
 //   node design/shell-check.mjs        (exit 1 if any check fails or a page is down)
 // Per app, at 390x844 over (simulated) HTTP: who gets each key (page control or device);
 // the file picker above
-// the device's screen, both whole without scrolling at 390x664, and the status next to the picker, in ES and EN; the Files link no taller than the header at 390 and
+// the device's screen, both whole without scrolling at 390x664 (and the signed PSBT
+// notice between them), and the status next to the picker, in ES and EN; the Files link no taller than the header at 390 and
 // 360 px, in ES and EN; picker and Refresh equally tall, here and at 1280 px; the seed warning and the three steps (seed, PSBT, signed)
 // visible outside the help and no <placeholder> in the
 // text, in ES and EN; top/height of picker, status and Files link (informative); and the offline
@@ -75,7 +76,8 @@ async function a11y(app, i, expect) {
   expect('1280px picker in the panel', await parent(), ['panel', 'row source']);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(200);
-  expect('narrowed picker out of the panel', await parent(), ['', undefined].map(v => v ?? null));
+  // The first child of <main>, which has no class.
+  expect('narrowed picker out of the panel', await parent(), ['', null]);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.waitForTimeout(200);
   expect('widened picker back in the panel', await parent(), ['panel', 'row source']);
@@ -314,6 +316,14 @@ async function check(app, i) {
       expect(`${lang} signed PSBT`, got, { title, name, button, big: true, fits: true });
       const [download] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#signed-download')]);
       await near(lang);
+      await page.setViewportSize({ width: 390, height: 664 });
+      const card = await page.evaluate(() => {
+        scrollTo(0, 0);
+        const box = s => document.querySelector(s).getBoundingClientRect();
+        return [box('#status').bottom <= box('#signed').top, box('#signed').bottom <= box('#device, #screen').top];
+      });
+      expect(`${lang} signed PSBT between the picker and the screen at 390x664`, card, [true, true]);
+      await page.setViewportSize({ width: 390, height: 844 });
       expect(`${lang} downloaded name`, download.suggestedFilename(), name);
       expect(`${lang} downloaded bytes`, readFileSync(await download.path()).equals(psbt), true);
     }

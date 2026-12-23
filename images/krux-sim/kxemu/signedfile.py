@@ -39,8 +39,8 @@ def _is_psbt(path):
     return data[:5] == b"psbt\xff" and _psbt_ok(data)
 
 
-def newest(directory):
-    """Nombre, relativo a la carpeta, del ultimo PSBT firmado; "" si no hay ninguno."""
+def _signed(directory):
+    """Nombres, relativos a la carpeta, de los PSBT firmados en esta sesion: el ultimo primero."""
     found = []
     for folder in FOLDERS:
         try:
@@ -60,15 +60,22 @@ def newest(directory):
             if key not in _checked:
                 _checked[key] = _is_psbt(path)
             if _checked[key]:
-                return name
+                yield name
         except OSError:
             continue
-    return ""
+
+
+def newest(directory):
+    """El ultimo PSBT firmado; "" si no hay ninguno."""
+    return next(_signed(directory), "")
 
 
 def read(directory, name):
-    """El contenido del firmado que se esta ofreciendo; None para cualquier otro nombre."""
-    if not name or name != newest(directory):
+    """El contenido de un firmado de esta sesion; None para cualquier otro nombre.
+
+    No solo el ultimo: la pagina se refresca cada pocos segundos y puede ofrecer todavia el anterior.
+    """
+    if name not in _signed(directory):
         return None
     try:
         with open(os.path.join(directory, name), "rb") as handle:

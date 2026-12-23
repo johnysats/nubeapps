@@ -125,10 +125,17 @@
     border-radius: 10px; background: #7fd18b; color: #14171c; font-weight: 600; text-decoration: none;
   }
   .signed a.download:hover { background: #9be0a5; }
+  /* Lo que hay arriba de la pantalla en el celular: barra (52), selector y estado (67), huecos (20) y
+     relleno del dispositivo (15), con unos px de margen. El recuadro del firmado suma lo suyo. */
+  :root { --above: 160px; }
+  :root:has(main > .live > .signed:not([hidden])) { --above: 230px; }
   /* En el celular el script lo sube arriba del dispositivo: selector y pantalla entran juntos. */
   #picker { display: flex; flex-direction: column; gap: 10px; }
   main > #picker { width: calc(100% - 32px); gap: 4px; }
   main > #picker .row { flex-wrap: nowrap; }
+  main > .live { width: calc(100% - 32px); }
+  main > .live > .signed { flex-wrap: nowrap; margin: 0; padding: 4px 6px 4px 12px; }
+  main > .live span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   /* La secuencia completa, siempre a la vista: tres columnas, o una lista en el celular. */
   .steps {
     list-style: none; margin: 0 0 8px; padding: 0; counter-reset: step;
@@ -161,7 +168,7 @@
     /* En el celular no hay tamaño para elegir: el dispositivo usa el ancho disponible,
        sea cual sea el guardado. */
     header h1 span, .row.sizes { display: none; }
-    #device { width: min(88vw, 480px, max(240px, (100svh - 160px) * .75)); }  /* 240x320 */
+    #device { width: min(88vw, 480px, max(240px, (100svh - var(--above)) * .75)); }  /* 240x320 */
   }
   @media (pointer: coarse) {
     header { height: 52px; }
@@ -380,10 +387,14 @@ setSize(localStorage.getItem("gfemu-size") || "480");
 // mueve el elemento, no solo su lugar visual: el foco y el lector de pantalla siguen ese orden.
 const picker = document.getElementById("picker");
 const afterPicker = picker.nextElementSibling;
+const signedNotice = document.querySelector(".live");  // el PSBT firmado, que sube con el
 const narrow = matchMedia("(max-width: 720px)");
 function placePicker() {
-  if (narrow.matches) document.querySelector("main").prepend(picker);
-  else afterPicker.before(picker);
+  if (narrow.matches) document.querySelector("main").prepend(picker, signedNotice);
+  else {
+    afterPicker.before(picker);
+    document.querySelector(".panel").prepend(signedNotice);
+  }
 }
 narrow.addEventListener("change", placePicker);
 placePicker();

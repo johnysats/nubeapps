@@ -51,7 +51,9 @@ with tempfile.TemporaryDirectory() as parent:
             handle.write(psbt)
         os.utime(os.path.join(folder, name), (now + age, now + age))
     assert signedfile.newest(folder) == "b-signed.psbt", "the newest one"
-    for name in ("", "seed.txt", "a-signed.psbt", "../afuera-signed.psbt", os.path.join(folder, "b-signed.psbt")):
+    # The page may still be offering the previous one: it refreshes every few seconds.
+    assert signedfile.read(folder, "a-signed.psbt") == psbt, "an older one of this session"
+    for name in ("", "seed.txt", "../afuera-signed.psbt", os.path.join(folder, "b-signed.psbt")):
         assert signedfile.read(folder, name) is None, name
     os.remove(os.path.join(folder, "b-signed.psbt"))
     assert signedfile.newest(folder) == "a-signed.psbt", "deleted from the folder"
