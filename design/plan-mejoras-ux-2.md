@@ -16,7 +16,7 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Cada ít
 ## Pendientes (en orden)
 
 ### 1. [P2] El PSBT firmado pesa poco y no se baja directo
-- [x] Hecho: `HASH1`.
+- [x] Hecho: `a2fcf79`.
 - **Problema:** es el resultado de todo el recorrido y se ve como una línea de 13 px cuyo link abre la carpeta, no el archivo (`seedsigner:203`, `specter:185`, `goldfish:237`). Kern, Krux y Passport lo dejan en la MicroSD y la página no avisa nada: solo lo cuenta la ayuda cerrada (`kern:220`, `krux:247`, `passport:278`). Ningún servidor ofrece la descarga.
 - **Solución:** un recuadro con el nombre del archivo y un botón **Descargar**, y una ruta del shim que entrega solo ese archivo.
 - **Archivos:** las páginas y los `webui.py` de las apps donde aplica; `design/shell-check.mjs`.
@@ -25,11 +25,12 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Cada ít
 - **Decisiones:** los seis buscan el firmado en la carpeta (`signedfile.py`) en vez de tres mecanismos distintos; así Specter también avisa lo que firmó desde la MicroSD. Solo cuenta lo aparecido desde que arrancó la app: subir en ese rato un PSBT con "signed" en el nombre también lo muestra. Un firmado parcial de Passport (`-part.psbt`) no se ofrece. De paso, un nombre de archivo largo ya no ensancha la página (`select` sin `min-width: 0`). Que Krux y Passport firmen a la MicroSD con esos nombres se leyó en el firmware, no se firmó en vivo; Kern, Goldfish y Specter sí, en sus smokes.
 
 ### 2. [P2] En el celular no entran juntos el selector y la pantalla
-- [ ] Hecho: `<hash>`.
+- [x] Hecho: `HASH2`.
 - **Problema:** el selector está debajo del dispositivo y de la elección de fuente. A 390×664 empieza en y = 775 en SeedSigner (`:196`), 606 en Kern (`:177`), 1090 en Passport (`:248`), 904 en Krux (`:212`), 485 en Jade (`:188`), 740 en Goldfish (`:182`) y 835 en Specter (`:178`). Solo en Jade se ven los dos a la vez.
 - **Solución:** en pantallas angostas, una fila compacta con el selector arriba del dispositivo; las pantallas altas se achican para entrar. En escritorio no cambia (decidido por el usuario el 2026-12-23).
 - **Archivos:** las siete páginas; `design/shell-check.mjs`.
 - **Listo cuando:** a 390×664, sin scroll, el selector y la pantalla del dispositivo se ven enteros en las siete, en ES y EN, y el orden del foco sigue al visual.
+- **Decisiones:** se mueve el elemento con `matchMedia` y no con `order`, para que el foco siga lo que se ve. Suben el selector, "Actualizar", la elección de webcam y la línea de estado; "Fuente" queda en el panel. A 390×664 Krux y Specter pasan de 343 a unos 310 px de ancho; las otras cinco no cambian. Con un aviso de error de dos líneas, en esas dos la pantalla pasa 13 px del borde.
 
 ### 3. [P3] No se ve la secuencia seed → PSBT → firmado
 - [ ] Hecho: `<hash>`.

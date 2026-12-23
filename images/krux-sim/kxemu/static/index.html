@@ -105,7 +105,6 @@
     border-radius: 4px; padding: 1px 5px; font-size: 12px;
   }
   @media (max-width: 720px) {
-    /* Poco aire entre el dispositivo y el selector: son la misma tarea. */
     body { gap: 12px; }
     .panel { gap: 6px; padding-top: 8px; }
     .device { flex-direction: column; padding: 14px; }
@@ -126,6 +125,10 @@
     border-radius: 10px; background: #7fd18b; color: #14171c; font-weight: 600; text-decoration: none;
   }
   .signed a.download:hover { background: #9be0a5; }
+  /* En el celular el script lo sube arriba del dispositivo: selector y pantalla entran juntos. */
+  #picker { display: flex; flex-direction: column; gap: 10px; }
+  main > #picker { width: calc(100% - 32px); gap: 4px; }
+  main > #picker .row { flex-wrap: nowrap; }
   /* Selector de idioma: las dos opciones siempre a la vista, la activa resaltada. */
   .header-right { display: flex; align-items: center; gap: 12px; }
   .langsel { display: flex; gap: 4px; }
@@ -156,7 +159,7 @@
     /* En el celular no hay tamaño para elegir: el dispositivo usa el ancho disponible,
        sea cual sea el guardado. */
     header h1 span, .row.sizes { display: none; }
-    #device { width: min(88vw, 360px); }
+    #device { width: min(88vw, 360px, max(240px, (100svh - 160px) * .625)); }  /* 480x768 */
   }
   @media (pointer: coarse) {
     header { height: 52px; }
@@ -168,7 +171,7 @@
     details.howto { margin-top: 4px; padding-top: 0; }
     /* Area de toque mas alta sin mover el texto: el padding vertical de un inline no ocupa lugar, y el margen devuelve el horizontal. */
     p a { padding: 15px 8px; margin: 0 -8px; }
-    /* Lo que crecen los controles sale de los huecos: el selector sigue junto al dispositivo. */
+    /* Lo que crecen los controles sale de los huecos: el selector y la pantalla entran juntos. */
     body { gap: 10px; }
     .panel { gap: 4px; padding-top: 4px; }
   }
@@ -226,6 +229,7 @@
     <button id="src-file" aria-pressed="true" data-i18n="src-file">Archivo</button>
     <button id="src-webcam" aria-pressed="false" data-i18n="src-webcam">Webcam</button>
   </div>
+  <div id="picker">
   <div class="row" id="file-row">
     <select id="file" data-i18n-aria-label="file-label" aria-label="Archivo que ve la cámara"><option value="" data-i18n="none-option">Ningún archivo</option></select>
     <button id="refresh" style="height:38px" data-i18n="btn-refresh">Actualizar</button>
@@ -234,6 +238,7 @@
     <select id="webcam-device" data-i18n-aria-label="webcam-device-label" aria-label="Webcam a usar"></select>
   </div>
   <p id="status" role="status">…</p>
+  </div>
   <p class="warn" id="sim-warning" data-i18n="sim-warning">⚠️ Es un simulador para aprender y probar: nunca uses una seed que tenga fondos.</p>
   <video id="webcam-video" playsinline muted hidden></video>
   <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
@@ -401,6 +406,18 @@ function setSize(size) {
 }
 sizeButtons.forEach(button => button.addEventListener("click", () => setSize(button.dataset.size)));
 setSize(localStorage.getItem("kxemu-size") || "360");
+
+// En el celular el selector va arriba del dispositivo, para que entren juntos en la pantalla. Se
+// mueve el elemento, no solo su lugar visual: el foco y el lector de pantalla siguen ese orden.
+const picker = document.getElementById("picker");
+const afterPicker = picker.nextElementSibling;
+const narrow = matchMedia("(max-width: 720px)");
+function placePicker() {
+  if (narrow.matches) document.querySelector("main").prepend(picker);
+  else afterPicker.before(picker);
+}
+narrow.addEventListener("change", placePicker);
+placePicker();
 
 const select = document.getElementById("file");
 const status = document.getElementById("status");

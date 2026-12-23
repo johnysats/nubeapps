@@ -1,8 +1,8 @@
 // Behaviour checks of the simulator web shell, on the simulators started by design/sims.sh.
 //   node design/shell-check.mjs        (exit 1 if any check fails or a page is down)
 // Per app, at 390x844 over (simulated) HTTP: who gets each key (page control or device);
-// distance from the device to the file picker and
-// from the picker to the status, in ES and EN; the Files link no taller than the header at 390 and
+// the file picker above
+// the device's screen, both whole without scrolling at 390x664, and the status next to the picker, in ES and EN; the Files link no taller than the header at 390 and
 // 360 px, in ES and EN; picker and Refresh equally tall, here and at 1280 px; the seed warning visible outside the help and no <placeholder> in the
 // text, in ES and EN; top/height of picker, status and Files link (informative); and the offline
 // notice shows after losing the backend and goes away without a reload. The picker always shows
@@ -69,6 +69,15 @@ async function a11y(app, i, expect) {
   }));
   expect('live regions rewritten with the same text', rewritten, []);
   await sameHeight(page, expect, '1280px');
+  // The picker goes above the device on a narrow window, and back to its place in the panel.
+  const parent = () => page.evaluate(() => [document.querySelector('#picker').parentElement.className, document.querySelector('#picker').previousElementSibling?.className]);
+  expect('1280px picker in the panel', await parent(), ['panel', 'row source']);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(200);
+  expect('narrowed picker out of the panel', await parent(), ['', undefined].map(v => v ?? null));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForTimeout(200);
+  expect('widened picker back in the panel', await parent(), ['panel', 'row source']);
   const cdp = await ctx.newCDPSession(page);
   for (const lang of ['es', 'en']) {
     await page.click(`[data-lang="${lang}"]`);
@@ -155,10 +164,14 @@ async function check(app, i) {
   await page.route('**/api/camera', r => r.request().method() === 'POST' ? r.fulfill({ body: '{}' }) : r.continue());
   await page.goto(`http://localhost:1870${i + 1}/`, { waitUntil: 'load' });
   await page.waitForTimeout(1500);
-  // On the phone the picker stays next to the device, and the status next to the picker.
+  // On the phone the picker is above the device, and both fit without scrolling.
   const layout = () => page.evaluate(() => {
+    scrollTo(0, 0);
     const box = s => document.querySelector(s).getBoundingClientRect();
-    return { gap: Math.round(box('#file').top - box('.device').bottom), status: Math.round(box('#status').top - box('#file-row').bottom) };
+    const picker = document.querySelector('#file'), screen = document.querySelector('#device, #screen');
+    return { top: Math.round(box('#file').top), status: Math.round(box('#status').top - box('#file-row').bottom),
+      bottom: Math.round(screen.getBoundingClientRect().bottom), above: box('#status').bottom <= screen.getBoundingClientRect().top,
+      first: Boolean(picker.compareDocumentPosition(screen) & Node.DOCUMENT_POSITION_FOLLOWING) };
   });
   const near = async lang => {
     // A link that wraps to two lines gets taller than the bar it lives in.
@@ -167,10 +180,13 @@ async function check(app, i) {
       const [link, bar] = await page.evaluate(() => ['header a', 'header'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().height)));
       expect(`${lang} ${width}px Files link ${link}px fits the ${bar}px header`, link <= bar, true);
     }
-    const { gap, status } = await layout();
-    expect(`${lang} device to picker ${gap}px is under 140`, gap < 140, true);
+    await page.setViewportSize({ width: 390, height: 664 });
+    const { top, status, bottom, above, first } = await layout();
+    expect(`${lang} picker at ${top}px and device screen down to ${bottom}px fit in 390x664`, top >= 0 && bottom <= 664, true);
+    expect(`${lang} picker above the screen, and before it in the focus order`, [above, first], [true, true]);
     expect(`${lang} picker to status ${status}px is under 40`, status < 40, true);
-    return `${lang} gap=${gap} status=+${status}`;
+    await page.setViewportSize({ width: 390, height: 844 });
+    return `${lang} picker=${top} screen-bottom=${bottom} status=+${status}`;
   };
   // The warning shows without opening anything, and no text has a <placeholder> in it.
   const warnings = {
@@ -293,6 +309,7 @@ async function check(app, i) {
       });
       expect(`${lang} signed PSBT`, got, { title, name, button, big: true, fits: true });
       const [download] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#signed-download')]);
+      await near(lang);
       expect(`${lang} downloaded name`, download.suggestedFilename(), name);
       expect(`${lang} downloaded bytes`, readFileSync(await download.path()).equals(psbt), true);
     }
