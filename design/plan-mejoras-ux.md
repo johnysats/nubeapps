@@ -105,3 +105,5 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Las otra
 ## Al terminar todo
 
 Correr de nuevo la crítica sobre el mismo target para medir la mejora contra los 21/40.
+
+**Hecho (2026-12-22): 28/40**, sobre SeedSigner. Snapshot en `.impeccable/critique/2026-12-23T01-16-48Z__images-seedsigner-sim-ssemu-static-index-html.md`. Ya corregidos, en las siete: el selector que mostraba un archivo que la cámara no tenía (P1) y el aviso de archivo inválido (P2). Quedan para una ronda 2: el PSBT firmado pesa poco y no se baja directo, en el celular el selector y la pantalla no entran juntos, y no se ve la secuencia seed → PSBT → firmado.
