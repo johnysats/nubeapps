@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-dove
 category: Bitcoin
 name: Dove
-version: "0.4.0"
+version: "0.4.0-1"
 tagline: The watch-only wallet for Goldfish and SeedSigner, on your Umbrel / La billetera watch-only para Goldfish y SeedSigner, en tu Umbrel
 description: >-
   WARNING: unlike the simulators in this store, this is a real wallet, and a very new one (its
