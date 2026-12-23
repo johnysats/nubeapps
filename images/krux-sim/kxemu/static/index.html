@@ -129,6 +129,18 @@
   #picker { display: flex; flex-direction: column; gap: 10px; }
   main > #picker { width: calc(100% - 32px); gap: 4px; }
   main > #picker .row { flex-wrap: nowrap; }
+  /* La secuencia completa, siempre a la vista: tres columnas, o una lista en el celular. */
+  .steps {
+    list-style: none; margin: 0 0 8px; padding: 0; counter-reset: step;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 18px;
+  }
+  .steps li { counter-increment: step; position: relative; padding-left: 34px; color: var(--muted); font-size: 13px; }
+  .steps li::before {
+    content: counter(step); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center; border: 1px solid var(--accent); color: var(--accent); font-weight: 600;
+  }
+  .steps b:first-child { display: block; color: var(--text); font-size: 15px; }
+  .steps code { color: var(--text); font-size: 12px; overflow-wrap: anywhere; }
   /* Selector de idioma: las dos opciones siempre a la vista, la activa resaltada. */
   .header-right { display: flex; align-items: center; gap: 12px; }
   .langsel { display: flex; gap: 4px; }
@@ -222,8 +234,14 @@
     <div><b data-i18n="signed-title">✓ PSBT firmado</b><span id="signed-name"></span></div>
     <a class="download" id="signed-download" data-i18n="signed-download">Descargar</a>
   </div></div>
+  <h2 data-i18n="h2-steps">Cómo se firma</h2>
+  <!-- role: sin viñetas, Safari deja de anunciarla como lista. -->
+  <ol class="steps" role="list">
+    <li data-i18n="step-1"><b>Seed</b> Elegí <code>ejemplo-seed-publica.txt</code> (o la tuya de prueba) y entrá a <em>Load Mnemonic → Via Camera</em>.</li>
+    <li data-i18n="step-2"><b>PSBT</b> Elegí el que exportó tu billetera y entrá a <em>Sign → PSBT</em>.</li>
+    <li data-i18n="step-3"><b>PSBT firmado</b> Con <em>Sign to SD card</em>, aparece acá para descargar.</li>
+  </ol>
   <h2 data-i18n="h2-camera">Cámara</h2>
-  <p data-i18n="camera-help">Elegí qué archivo ve la cámara como QR y entrá a <em>Scan</em> o <em>Load Mnemonic → Via Camera</em>.</p>
   <div class="row source" role="group" data-i18n-aria-label="source-group" aria-label="Fuente de la cámara">
     <span style="color:var(--muted);font-size:13px" data-i18n="source-label">Fuente:</span>
     <button id="src-file" aria-pressed="true" data-i18n="src-file">Archivo</button>
@@ -682,6 +700,10 @@ document.querySelectorAll(".langsel button").forEach(b => {
 });
 
 const EN = {
+  "h2-steps": "How to sign",
+  "step-1": `<b>Seed</b> Pick <code>ejemplo-seed-publica.txt</code> (or your own test one) and go to <em>Load Mnemonic → Via Camera</em>.`,
+  "step-2": `<b>PSBT</b> Pick the one your wallet exported and go to <em>Sign → PSBT</em>.`,
+  "step-3": `<b>Signed PSBT</b> With <em>Sign to SD card</em>, it appears here to download.`,
   "signed-title": "✓ Signed PSBT",
   "signed-download": "Download",
   "offline": "No connection to the simulator. Retrying…",
@@ -698,7 +720,6 @@ const EN = {
   "power-on": "The device is on",
   "power-label": "Turn on",
   "h2-camera": "Camera",
-  "camera-help": `Pick the file the camera sees as a QR, then <em>Scan</em> or <em>Load Mnemonic → Via Camera</em>.`,
   "none-option": "No file",
   "btn-refresh": "Refresh",
   "size-label": "Size:",

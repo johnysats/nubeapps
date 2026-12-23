@@ -3,7 +3,8 @@
 // Per app, at 390x844 over (simulated) HTTP: who gets each key (page control or device);
 // the file picker above
 // the device's screen, both whole without scrolling at 390x664, and the status next to the picker, in ES and EN; the Files link no taller than the header at 390 and
-// 360 px, in ES and EN; picker and Refresh equally tall, here and at 1280 px; the seed warning visible outside the help and no <placeholder> in the
+// 360 px, in ES and EN; picker and Refresh equally tall, here and at 1280 px; the seed warning and the three steps (seed, PSBT, signed)
+// visible outside the help and no <placeholder> in the
 // text, in ES and EN; top/height of picker, status and Files link (informative); and the offline
 // notice shows after losing the backend and goes away without a reload. The picker always shows
 // what the camera has, and a file the camera cannot show, or a choice that fails, says so. On the six apps
@@ -188,7 +189,7 @@ async function check(app, i) {
     await page.setViewportSize({ width: 390, height: 844 });
     return `${lang} picker=${top} screen-bottom=${bottom} status=+${status}`;
   };
-  // The warning shows without opening anything, and no text has a <placeholder> in it.
+  // The warning and the three steps show without opening anything, and no text has a <placeholder> in it.
   const warnings = {
     es: '⚠️ Es un simulador para aprender y probar: nunca uses una seed que tenga fondos.',
     en: '⚠️ This is a simulator for learning and testing: never use a seed that holds funds.',
@@ -197,9 +198,12 @@ async function check(app, i) {
     const got = await page.evaluate(() => {
       const el = document.querySelector('#sim-warning');
       return { warning: el && !el.closest('details') && el.checkVisibility() ? el.innerText : null,
+        steps: [...document.querySelectorAll('ol.steps > li')].filter(li => !li.closest('details') && li.checkVisibility()).map(li => li.querySelector('b').innerText),
+        sample: Boolean(document.querySelector('ol.steps > li')?.innerText.includes('ejemplo-seed-publica.txt')),
         placeholders: document.querySelector('main').textContent.match(/<(nombre|name|huella|fingerprint)>/g) };
     });
-    expect(`${lang} warning and placeholders`, got, { warning: warnings[lang], placeholders: null });
+    expect(`${lang} warning, steps and placeholders`, got, { warning: warnings[lang],
+      steps: ['Seed', 'PSBT', { es: 'PSBT firmado', en: 'Signed PSBT' }[lang]], sample: true, placeholders: null });
   };
   await notes('es');
   await sameHeight(page, expect, 'touch');

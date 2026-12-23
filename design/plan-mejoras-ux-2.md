@@ -25,7 +25,7 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Cada ít
 - **Decisiones:** los seis buscan el firmado en la carpeta (`signedfile.py`) en vez de tres mecanismos distintos; así Specter también avisa lo que firmó desde la MicroSD. Solo cuenta lo aparecido desde que arrancó la app: subir en ese rato un PSBT con "signed" en el nombre también lo muestra. Un firmado parcial de Passport (`-part.psbt`) no se ofrece. De paso, un nombre de archivo largo ya no ensancha la página (`select` sin `min-width: 0`). Que Krux y Passport firmen a la MicroSD con esos nombres se leyó en el firmware, no se firmó en vivo; Kern, Goldfish y Specter sí, en sus smokes.
 
 ### 2. [P2] En el celular no entran juntos el selector y la pantalla
-- [x] Hecho: `HASH2`.
+- [x] Hecho: `5ef8ff0`.
 - **Problema:** el selector está debajo del dispositivo y de la elección de fuente. A 390×664 empieza en y = 775 en SeedSigner (`:196`), 606 en Kern (`:177`), 1090 en Passport (`:248`), 904 en Krux (`:212`), 485 en Jade (`:188`), 740 en Goldfish (`:182`) y 835 en Specter (`:178`). Solo en Jade se ven los dos a la vez.
 - **Solución:** en pantallas angostas, una fila compacta con el selector arriba del dispositivo; las pantallas altas se achican para entrar. En escritorio no cambia (decidido por el usuario el 2026-12-23).
 - **Archivos:** las siete páginas; `design/shell-check.mjs`.
@@ -33,11 +33,12 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Cada ít
 - **Decisiones:** se mueve el elemento con `matchMedia` y no con `order`, para que el foco siga lo que se ve. Suben el selector, "Actualizar", la elección de webcam y la línea de estado; "Fuente" queda en el panel. A 390×664 Krux y Specter pasan de 343 a unos 310 px de ancho; las otras cinco no cambian. Con un aviso de error de dos líneas, en esas dos la pantalla pasa 13 px del borde.
 
 ### 3. [P3] No se ve la secuencia seed → PSBT → firmado
-- [ ] Hecho: `<hash>`.
+- [x] Hecho: `HASH3`.
 - **Problema:** la página pide "elegí qué ve la cámara" (`seedsigner:189`, `kern:170`, `passport:241`, `krux:205`, `jadeplus:181`, `goldfish:175`, `specter:171`) sin decir que primero va la seed y después el PSBT; la seed de ejemplo solo se nombra en la ayuda cerrada (`seedsigner:218` y equivalentes).
 - **Solución:** los tres pasos numerados en el panel. Fijos: la página no sabe si el dispositivo ya cargó la seed (decidido por el usuario el 2026-12-23).
 - **Archivos:** las siete páginas; `design/shell-check.mjs`.
 - **Listo cuando:** en las siete, en ES y EN, los tres pasos se ven con la ayuda cerrada, en una lista ordenada, y el primero nombra `ejemplo-seed-publica.txt`; el ítem 2 sigue pasando.
+- **Decisiones:** los pasos reemplazan a la frase suelta de "Cámara" y nombran el menú de cada firmware. En Jade el tercero dice que el firmado se escanea de la pantalla. En el celular quedan debajo del dispositivo.
 
 ## Al terminar todo
 
