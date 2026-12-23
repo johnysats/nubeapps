@@ -132,6 +132,7 @@ firmwares:
     tag: dove-v0.4.0
     version_from: after-v
     version: "0.4.0"
+    app_version: "0.4.0-1"
     app: nubeapps-dove
     dockerfile: images/dove/Dockerfile
     build_arg: DOVE_TAG

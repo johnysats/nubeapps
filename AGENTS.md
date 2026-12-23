@@ -770,12 +770,15 @@ Decisiones que no son obvias:
   haria obligatoria. A cambio umbrelOS no nos pasa las credenciales, asi que `web/umbrel.js` pone
   dos accesos directos con las IP fijas de esas apps: Electrs (`10.21.21.10:50001`) y Bitcoin
   (`10.21.21.8:8332`, con usuario y contrasena a mano).
+- **`umbrel.local` anda por el `extra_hosts` del compose** (`${DEVICE_DOMAIN_NAME}:host-gateway`): un
+  contenedor no resuelve nombres `.local`, y esa es la direccion que muestra Electrs. En este server
+  el firewall lo corta (`No route to host`): se prueba adentro de un `docker:dind`.
 - **Redes de prueba: signet y Mutinynet si, testnet3/4 no.** Dove trata toda clave de prueba como
   signet: acepta guardar un servidor de testnet y despues falla al sincronizar (`cannot find agreement
   block`). Es de upstream, probado contra servidores reales; esta dicho en el manifest.
 - **El modo privado (por defecto) en signet casi no anda**: necesita 3 pares con filtros de bloques y por
   Tor no los encuentra; para probar en signet, Public server. En mainnet avanza a ~10.000 bloques cada
-  35 s (medido en este server), o sea cerca de media hora la primera vez.
+  35 s (medido en este server), o sea 45 minutos o mas la primera vez.
 - **"Update Goldfish" esta oculto** (`web/bridge.css`): escribe en el disco USB de la placa.
 - **Una sola billetera y una sola sesion** para todas las pestanas, como la app de escritorio.
 - **La carpeta de datos se pasa a 700 al arrancar**: umbrelOS la crea escribible por el grupo, y

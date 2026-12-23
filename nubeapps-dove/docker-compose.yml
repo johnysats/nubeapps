@@ -15,6 +15,10 @@ services:
     init: true
     restart: on-failure
     read_only: true
+    # Un contenedor no resuelve nombres .local: sin esto, la direccion que muestran Electrs y las
+    # demas apps (umbrel.local:50001) no anda en Dove.
+    extra_hosts:
+      - "${DEVICE_DOMAIN_NAME}:host-gateway"
     environment:
       DOVE_DATA_DIR: /data
       DOVE_PORT: "8080"
