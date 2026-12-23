@@ -81,15 +81,18 @@ description: >-
   - Firmás: el PSBT firmado sale como QR animado en pantalla y además queda como
   nombre-signed.psbt para descargarlo desde /files
 releaseNotes: >-
+  New: the signed PSBT shows up on the page with its own Download button.
+
+
+  New: the steps to sign (seed, PSBT, signed) are always visible on the page.
+
+
   New: the page says so when it loses the connection with the simulator, and when the file you
   picked can't be shown to the camera (a broken PSBT, for example).
 
 
-  Better on phones: the file picker sits right below the device, buttons are bigger, and the
-  controls are labelled for screen readers.
-
-
-  New: when you sign a PSBT, the page shows the name of the signed file and a link to the folder.
+  Better on phones: the file picker and the device's screen fit together without scrolling,
+  buttons are bigger, and the controls are labelled for screen readers.
 
 
   Change: the camera no longer picks a file by itself. It starts with none until you choose one.
@@ -129,15 +132,19 @@ releaseNotes: >-
   --- En español ---
 
 
+  Nuevo: el PSBT firmado aparece en la página con su propio botón Descargar.
+
+
+  Nuevo: los pasos para firmar (seed, PSBT, firmado) están siempre a la vista en la página.
+
+
   Nuevo: la página avisa cuando pierde la conexión con el simulador, y cuando el archivo que
   elegiste no se le puede mostrar a la cámara (un PSBT roto, por ejemplo).
 
 
-  Mejor en el celular: la lista de archivos queda justo debajo del dispositivo, los botones son
-  más grandes y los controles tienen nombre para los lectores de pantalla.
-
-
-  Nuevo: al firmar un PSBT, la página muestra el nombre del archivo firmado y un link a Archivos.
+  Mejor en el celular: la lista de archivos y la pantalla del dispositivo entran juntas sin
+  desplazarse, los botones son más grandes y los controles tienen nombre para los lectores de
+  pantalla.
 
 
   Cambio: la cámara ya no elige un archivo sola. Arranca sin ninguno hasta que elijas uno.

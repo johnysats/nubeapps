@@ -68,12 +68,15 @@ description: >-
   La flash emulada se guarda en los datos de la app, así que el PIN, la seed cifrada y la
   configuración sobreviven a un reinicio, igual que en el dispositivo real.
 releaseNotes: >-
+  New: the steps to sign (seed, PSBT, signed) are always visible on the page.
+
+
   New: the page says so when it loses the connection with the simulator, and when the file you
   picked can't be shown to the camera (a broken PSBT, for example).
 
 
-  Better on phones: the file picker sits right below the device, buttons are bigger, and the
-  controls are labelled for screen readers.
+  Better on phones: the file picker and the device's screen fit together without scrolling,
+  buttons are bigger, and the controls are labelled for screen readers.
 
 
   Fix: typing in the page's own controls no longer presses buttons on the device.
@@ -109,12 +112,16 @@ releaseNotes: >-
   --- En español ---
 
 
+  Nuevo: los pasos para firmar (seed, PSBT, firmado) están siempre a la vista en la página.
+
+
   Nuevo: la página avisa cuando pierde la conexión con el simulador, y cuando el archivo que
   elegiste no se le puede mostrar a la cámara (un PSBT roto, por ejemplo).
 
 
-  Mejor en el celular: la lista de archivos queda justo debajo del dispositivo, los botones son
-  más grandes y los controles tienen nombre para los lectores de pantalla.
+  Mejor en el celular: la lista de archivos y la pantalla del dispositivo entran juntas sin
+  desplazarse, los botones son más grandes y los controles tienen nombre para los lectores de
+  pantalla.
 
 
   Arreglo: usar el teclado en los controles de la página ya no aprieta botones del dispositivo.
