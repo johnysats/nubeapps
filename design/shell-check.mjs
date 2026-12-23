@@ -6,14 +6,17 @@
 // 360 px, in ES and EN; picker and Refresh equally tall, here and at 1280 px; the seed warning visible outside the help and no <placeholder> in the
 // text, in ES and EN; top/height of picker, status and Files link (informative); and the offline
 // notice shows after losing the backend and goes away without a reload. The picker always shows
-// what the camera has, and a file the camera cannot show, or a choice that fails, says so. On seedsigner, a mocked
-// `last_signed` shows the signed PSBT notice.
+// what the camera has, and a file the camera cannot show, or a choice that fails, says so. On the six apps
+// that leave the signed PSBT in a file, one put in the folder shows up with a button that downloads
+// exactly that file, and no other file can be downloaded that way.
 // On a second page at 1280 px, in ES and EN and with everything hidden shown: every control in
 // Chromium's accessibility tree has a name that is more than symbols, there is one h1 and one main,
 // headings skip no level, and the live regions are not rewritten while nothing changes.
 // NAMES=1 also prints the names.
 // Device and camera requests are intercepted.
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
 const browser = await chromium.launch();
 const apps = ['seedsigner', 'kern', 'passport', 'krux', 'jadeplus', 'goldfish', 'specter'];
@@ -23,6 +26,12 @@ const apps = ['seedsigner', 'kern', 'passport', 'krux', 'jadeplus', 'goldfish', 
 const keyboards = {
   seedsigner: { button: 'KEY1', arrow: 'KEY_DOWN', holds: true }, passport: { button: 'x', arrow: 'd', holds: true },
   krux: { button: 'PAGE', arrow: 'PAGE' }, jadeplus: { button: 'prev', arrow: 'next' },
+};
+
+// The shared folder of the apps that leave the signed PSBT in a file (Jade only shows it as a QR).
+const folders = {
+  seedsigner: '/data/MicroSD', kern: '/data/sdcard', passport: '/data/work/microsd',
+  krux: '/data/sd', goldfish: '/data/files', specter: '/data/sd',
 };
 
 // The picker and its Refresh button read as one control.
@@ -37,18 +46,17 @@ async function a11y(app, i, expect) {
   await ctx.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { value: false }));
   const page = await ctx.newPage();
   // Fill the notices that are empty until something is signed, so their rewrites show too.
-  const notices = { seedsigner: { last_signed: 'a.psbt' }, specter: { saved: 'a.psbt' },
-    goldfish: { readout: { status: 'a', saved: 'a.psbt', busy: false } } };
+  const notices = { goldfish: { readout: { status: 'a', saved: 'a.psbt', busy: false } } };
   await page.route('**/api/state', async r => {
     const response = await r.fetch();
-    await r.fulfill({ response, json: { ...await response.json(), ...notices[app] } });
+    await r.fulfill({ response, json: { ...await response.json(), ...(folders[app] && { signed: 'a-signed.psbt' }), ...notices[app] } });
   });
   await page.goto(`http://localhost:1870${i + 1}/`, { waitUntil: 'load' });
   await page.waitForTimeout(1500);
   // The page refreshes every 5 s: a write of the same text is announced again.
   const rewritten = await page.evaluate(() => new Promise(resolve => {
     const same = new Set();
-    for (const id of ['status', 'saved', 'readout-status', 'signed-name']) {
+    for (const id of ['status', 'readout-status', 'signed-name']) {
       const el = document.getElementById(id);
       if (!el) continue;
       let last = el.textContent;
@@ -78,7 +86,7 @@ async function a11y(app, i, expect) {
     expect(`${lang} heading levels in order`, levels.every((l, n) => l <= (levels[n - 1] ?? 0) + 1), true);
     expect(`${lang} main count`, nodes.filter(n => role(n) === 'main').length, 1);
     const statuses = nodes.filter(n => role(n) === 'status').length;
-    const want = { seedsigner: 3, specter: 3, goldfish: 3 }[app] ?? 2;  // #status, #offline and the app's notice
+    const want = { jadeplus: 2, goldfish: 4 }[app] ?? 3;  // #status, #offline, the signed PSBT and goldfish's reader
     expect(`${lang} live regions`, statuses, want);
     if (process.env.NAMES) console.log(`${app} ${lang}: ${controls.join(', ')}`);
   }
@@ -265,27 +273,34 @@ async function check(app, i) {
   for (const url of cut) await page.unroute(url);
   await page.waitForTimeout(3000);
   expect('offline notice once it is back', await offline(), '');
-  // SeedSigner saves the signed PSBT by itself: the page has to say so, with a way to get it.
-  if (app === 'seedsigner') {
+  // Every app that leaves the signed PSBT in a file has to offer it, with a button that downloads it.
+  if (folders[app]) {
     const name = `${'billetera-de-ahorros-'.repeat(4)}signed.psbt`;
-    await page.route('**/api/state', async r => {
-      const response = await r.fetch();
-      await r.fulfill({ response, json: { ...await response.json(), last_signed: name } });
-    });
+    // The smallest PSBT there is: an unsigned-transaction key and an empty input map.
+    const psbt = Buffer.from('70736274ff01000107000000', 'hex');
+    execFileSync('docker', ['exec', '-i', `uxa-${app}`, 'sh', '-c', `cat > '${folders[app]}/${name}'`], { input: psbt });
     await page.evaluate(() => localStorage.setItem('nubeapps-lang', 'es'));
     await page.reload({ waitUntil: 'load' });
-    for (const [lang, notice] of [['es', 'PSBT firmado guardado en Archivos'], ['en', 'Signed PSBT saved to Files']]) {
+    for (const [lang, title, button] of [['es', '✓ PSBT firmado', 'Descargar'], ['en', '✓ Signed PSBT', 'Download']]) {
       await page.click(`[data-lang="${lang}"]`);
       await page.waitForTimeout(500);
       const got = await page.evaluate(() => {
-        const el = document.querySelector('#signed');
-        return el && { text: el.innerText, href: el.querySelector('a')?.getAttribute('href'),
+        const link = document.querySelector('#signed-download');
+        const label = document.querySelector('#signed-name');
+        return { title: document.querySelector('#signed b').innerText, name: label.checkVisibility() && label.innerText,
+          button: link.innerText, big: parseFloat(getComputedStyle(label).fontSize) >= 15 && link.getBoundingClientRect().height >= 44,
           fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth };
       });
-      expect(`${lang} signed notice`, got, { text: `${notice}: ${name}`, href: 'files/', fits: true });
-      await near(lang);
+      expect(`${lang} signed PSBT`, got, { title, name, button, big: true, fits: true });
+      const [download] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#signed-download')]);
+      expect(`${lang} downloaded name`, download.suggestedFilename(), name);
+      expect(`${lang} downloaded bytes`, readFileSync(await download.path()).equals(psbt), true);
     }
-    await page.unroute('**/api/state');
+    for (const other of ['ejemplo-seed-publica.txt', '../' + name, '']) {
+      const response = await page.request.get(`http://localhost:1870${i + 1}/api/signed?file=${encodeURIComponent(other)}`);
+      expect(`download of "${other}"`, response.status(), 404);
+    }
+    execFileSync('docker', ['exec', `uxa-${app}`, 'rm', `${folders[app]}/${name}`]);
   }
   await screenReader;
   await pickerCheck;

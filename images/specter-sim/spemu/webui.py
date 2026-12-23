@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from spemu import device, filecheck, remote, scanner, screen, signed
+from spemu import device, filecheck, remote, scanner, screen, signedfile
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +72,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send(_png(image), "image/png", headers=[("X-Frame-Seq", str(seq))])
         elif url.path == "/api/state":
             self._json(self._state())
+        elif url.path == "/api/signed":
+            data = signedfile.read(scanner.scanner.directory, (parse_qs(url.query).get("file") or [""])[0])
+            if data is None:
+                self._send(b"not found", "text/plain", status=404)
+            else:  # el nombre lo pone la pagina, con el atributo download
+                self._send(data, "application/octet-stream", headers=[("Content-Disposition", "attachment")])
         else:
             self._send(b"not found", "text/plain", status=404)
 
@@ -149,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
             "source": scanner.scanner.source,
             "webcam_live": scanner.scanner.webcam_live(),
             "camera_in_use": scanner.scanner.scanning(),
-            "saved": signed.signed.saved,
+            "signed": signedfile.newest(scanner.scanner.directory),
         }
 
 

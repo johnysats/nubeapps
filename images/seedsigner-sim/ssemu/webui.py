@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from ssemu import camera, dump, fake_gpio, filecheck
+from ssemu import camera, fake_gpio, filecheck, signedfile
 from ssemu.display import framebuffer
 
 logger = logging.getLogger(__name__)
@@ -91,6 +91,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send(buffer.getvalue(), "image/png")
         elif path == "/api/state":
             self._send(json.dumps(self._state()).encode(), "application/json")
+        elif path == "/api/signed":
+            data = signedfile.read(camera.source.directory, (parse_qs(urlparse(self.path).query).get("file") or [""])[0])
+            if data is None:
+                self._send(b"not found", "text/plain", status=404)
+            else:  # el nombre lo pone la pagina, con el atributo download
+                self._send(data, "application/octet-stream", headers=[("Content-Disposition", "attachment")])
         else:
             self._send(b"not found", "text/plain", status=404)
 
@@ -147,7 +153,7 @@ class Handler(BaseHTTPRequestHandler):
             "selected": camera.source.selected or "",
             "resolved": resolved.name if resolved else None,
             "problem": filecheck.problem(resolved, images=True, max_text=2953),
-            "last_signed": dump.last_signed,
+            "signed": signedfile.newest(camera.source.directory),
             "source": camera.source.source,
             "webcam_live": camera.source.webcam_live(),
             "camera_in_use": camera.source.camera_in_use(),

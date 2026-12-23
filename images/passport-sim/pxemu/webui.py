@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlparse
 
 from PIL import Image
 
-from pxemu import camera, filecheck
+from pxemu import camera, filecheck, signedfile
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +77,12 @@ class Handler(BaseHTTPRequestHandler):
             self._image(image, seq, self._int(query, "scale", 1, 1, 4))
         elif path == "/api/state":
             self._send(json.dumps(self._state()).encode(), "application/json")
+        elif path == "/api/signed":
+            data = signedfile.read(camera_source.directory, (query.get("file") or [""])[0])
+            if data is None:
+                self._send(b"not found", "text/plain", status=404)
+            else:  # el nombre lo pone la pagina, con el atributo download
+                self._send(data, "application/octet-stream", headers=[("Content-Disposition", "attachment")])
         else:
             self._send(b"not found", "text/plain", status=404)
 
@@ -135,6 +141,7 @@ class Handler(BaseHTTPRequestHandler):
             "source": camera_source.source,
             "webcam_live": camera_source.webcam_live(),
             "camera_in_use": camera_source.camera_in_use(),
+            "signed": signedfile.newest(camera_source.directory),
         }
 
 

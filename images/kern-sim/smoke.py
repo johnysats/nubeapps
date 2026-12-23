@@ -13,6 +13,7 @@ que hay que mirar cuando falla.
 """
 import argparse
 import io
+import json
 import subprocess
 import sys
 import time
@@ -239,6 +240,8 @@ def smoke():
     check(signed, f"el PSBT firmado quedo en la MicroSD (hay: {' '.join(listing)})")
 
     content = run("docker", "exec", CONTAINER, "cat", f"/data/sdcard/{signed[0]}").stdout
+    check(json.loads(get("/api/state"))["signed"] == signed[0]
+          and get(f"/api/signed?file={signed[0]}") == content.encode(), "la pagina ofrece bajar ese archivo")
     from embit.psbt import PSBT
 
     psbt = PSBT.from_string(content.strip())

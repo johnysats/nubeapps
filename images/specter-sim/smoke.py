@@ -274,6 +274,7 @@ def check_signature(name, original):
     from embit.script import p2pkh
 
     raw = run("docker", "exec", CONTAINER, "base64", "-w0", f"/data/sd/{name}").stdout
+    check(get(f"/api/signed?file={name}") == base64.b64decode(raw), "la pagina ofrece bajar ese archivo")
     signed = PSBT.parse(base64.b64decode(raw))
     check(signed.tx.txid() == original.tx.txid(), "el firmado es la misma transaccion")
     check(len(signed.inputs[0].partial_sigs) == 1, "trae la firma del input")
@@ -316,11 +317,11 @@ def smoke():
     # 4. El PSBT: son dos partes, o sea que prueba el QR animado de entrada.
     scan(240, 440, PSBT_NAME)
     shot("revision")
-    check(state()["saved"] == "", "todavia no hay nada firmado")
+    check(state()["signed"] == "", "todavia no hay nada firmado")
     tap(355, 735)  # Confirm
     shot("firmado")
-    wait_for(lambda: state()["saved"], "el PSBT firmado quedo en /files")
-    saved = state()["saved"]
+    wait_for(lambda: state()["signed"], "el PSBT firmado quedo en /files")
+    saved = state()["signed"]
     check(saved == "smoke.psbt-signed.psbt", f"con el nombre del original ({saved})")
 
     check_signature(saved, original)
@@ -344,7 +345,7 @@ def smoke():
     webcam_scan(240, 440, "psbt", original.to_string())
     shot("webcam-revision")
     tap(355, 735)
-    wait_for(lambda: state()["saved"] == "webcam-signed.psbt", "el PSBT de la webcam quedo en /files")
+    wait_for(lambda: state()["signed"] == "webcam-signed.psbt", "el PSBT de la webcam quedo en /files")
     check_signature("webcam-signed.psbt", original)
     print("\nEl recorrido completo funciono.")
 

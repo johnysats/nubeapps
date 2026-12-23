@@ -78,10 +78,9 @@
   [hidden] { display: none !important; } /* .row (flex) le ganaria al atributo */
   .sizes button, .source button { height: 32px; padding: 0 12px; font-weight: 500; }
   button:disabled { opacity: .45; cursor: not-allowed; }
-  .saved { color: #7fd18b; }
   .note { border: 1px dashed var(--edge); border-radius: 8px; padding: 8px 10px; }
   select {
-    flex: 1 1 240px; background: #14171c; color: var(--text);
+    flex: 1 1 240px; min-width: 0; background: #14171c; color: var(--text);
     border: 1px solid var(--edge); border-radius: 8px; padding: 8px 10px; font: inherit;
   }
   select:disabled { opacity: .5; }
@@ -114,6 +113,20 @@
     .device { padding: 14px; }
     #device { width: min(88vw, var(--device-width)); }
   }
+  /* El PSBT firmado es el resultado de todo el recorrido: arriba del panel y con su boton. */
+  .live:has(> [hidden]) { position: absolute; }
+  .signed {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 4px 0 8px;
+    padding: 12px 14px; border: 1px solid #7fd18b; border-radius: 10px; background: rgba(127,209,139,.1);
+  }
+  .signed > div { flex: 1 1 140px; min-width: 0; }
+  .signed b { display: block; color: #7fd18b; font-size: 17px; }
+  .signed span { overflow-wrap: anywhere; font-size: 15px; }
+  .signed a.download {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px;
+    border-radius: 10px; background: #7fd18b; color: #14171c; font-weight: 600; text-decoration: none;
+  }
+  .signed a.download:hover { background: #9be0a5; }
   /* Selector de idioma: las dos opciones siempre a la vista, la activa resaltada. */
   .header-right { display: flex; align-items: center; gap: 12px; }
   .langsel { display: flex; gap: 4px; }
@@ -167,6 +180,10 @@
 </div>
 
 <div class="panel">
+  <div class="live" role="status"><div class="signed" id="signed" hidden>
+    <div><b data-i18n="signed-title">✓ PSBT firmado</b><span id="signed-name"></span></div>
+    <a class="download" id="signed-download" data-i18n="signed-download">Descargar</a>
+  </div></div>
   <h2 data-i18n="h2-camera">Cámara</h2>
   <p data-i18n="camera-help">Elegí qué archivo lee el lector de QR y después tocá <em>Scan QR code</em> en el dispositivo.</p>
   <div class="row source" role="group" data-i18n-aria-label="source-group" aria-label="Fuente de la cámara">
@@ -182,7 +199,6 @@
     <select id="webcam-device" data-i18n-aria-label="webcam-device-label" aria-label="Webcam a usar"></select>
   </div>
   <p id="status" role="status">…</p>
-  <p id="saved" class="saved" role="status"></p>
   <p class="warn" id="sim-warning" data-i18n="sim-warning">⚠️ Es un simulador para aprender y probar: nunca uses una seed que tenga fondos.</p>
   <video id="webcam-video" playsinline muted hidden></video>
   <!-- La webcam del navegador solo existe en un contexto seguro: HTTPS (o localhost). -->
@@ -214,7 +230,7 @@
      Desde <b>Archivos</b> también se bajan.</p>
   <p data-i18n="howto-signed"><b>El PSBT firmado.</b> Cuando el dispositivo lo muestra como QR, queda guardado también en
      la carpeta como <code>nombre-signed.psbt</code>. Si lo abriste desde la MicroSD, el
-     propio dispositivo lo guarda como <code>nombre.signed.huella.psbt</code>.</p>
+     propio dispositivo lo guarda como <code>nombre.signed.huella.psbt</code>. De las dos formas lo bajás con <b>Descargar</b>, acá arriba.</p>
   <p data-i18n="howto-webcam"><b>Sin archivos: la webcam.</b> Con la página abierta por HTTPS también podés usar la
      <b>webcam</b> de tu computadora o la cámara del celular: mostrale al lector el QR de tu billetera o un SeedQR impreso.</p>
   <p data-i18n="howto-privacy">Los archivos quedan guardados en tu Umbrel sin cifrar y el PIN no
@@ -325,7 +341,6 @@ const select = document.getElementById("file");
 const status = document.getElementById("status");
 // Se escribe solo si cambia: el lector de pantalla volveria a anunciar el mismo texto.
 function say(el, text) { if (el.textContent !== text) el.textContent = text; }
-const saved = document.getElementById("saved");
 let lastState = null;
 
 // Por que la camara no puede mostrar el archivo elegido (el codigo lo da filecheck.py).
@@ -394,8 +409,15 @@ function render(state) {
     : state.files.length
       ? t("status-none", "El lector está tapado: elegí un archivo.")
       : t("status-empty", "No hay archivos en la carpeta todavía."));
-  say(saved, state.saved
-    ? `${t("saved", "PSBT firmado guardado en Archivos")}: ${state.saved}` : "");
+  // Se reescribe solo si cambia: es una region viva.
+  const signedName = document.getElementById("signed-name");
+  if (signedName.textContent !== state.signed) {
+    signedName.textContent = state.signed;
+    const link = document.getElementById("signed-download");
+    link.href = "api/signed?file=" + encodeURIComponent(state.signed);
+    link.download = state.signed.split("/").pop();
+  }
+  document.getElementById("signed").hidden = !state.signed;
 }
 
 function send(body) { post("api/camera", body).then(r => r.json()).then(render).catch(changeFailed); }
@@ -584,6 +606,8 @@ document.querySelectorAll(".langsel button").forEach(b => {
 });
 
 const EN = {
+  "signed-title": "✓ Signed PSBT",
+  "signed-download": "Download",
   "offline": "No connection to the simulator. Retrying…",
   "lang-group": "Language",
   "file-label": "File the QR reader reads",
@@ -624,7 +648,7 @@ const EN = {
      <b>Files</b> is also where you download them.`,
   "howto-signed": `<b>The signed PSBT.</b> When the device shows it as a QR, it's also saved to
      the folder as <code>name-signed.psbt</code>. If you opened it from the MicroSD, the
-     device itself saves it as <code>name.signed.fingerprint.psbt</code>.`,
+     device itself saves it as <code>name.signed.fingerprint.psbt</code>. Either way, <b>Download</b> it above.`,
   "howto-webcam": `<b>Without files: the webcam.</b> With the page open over HTTPS you can also use
      your computer's <b>webcam</b> or your phone's camera: show the reader your wallet's QR or a printed SeedQR.`,
   "howto-privacy": `Files are stored unencrypted on your Umbrel and
@@ -639,7 +663,6 @@ const EN = {
   "change-failed": "Couldn't change the file: try again.",
   "status-none": "The reader is covered: pick a file.",
   "status-empty": "There are no files in the folder yet.",
-  "saved": "Signed PSBT saved to Files",
   "status-restarting": "Restarting…",
   "status-resetting": "Erasing and restarting…",
   "source-group": "Camera source",

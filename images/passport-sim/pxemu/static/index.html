@@ -119,7 +119,7 @@
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .panel p { max-width: 70ch; }
   select {
-    flex: 1 1 240px; background: #14171c; color: var(--text);
+    flex: 1 1 240px; min-width: 0; background: #14171c; color: var(--text);
     border: 1px solid var(--edge); border-radius: 8px; padding: 8px 10px; font: inherit;
   }
   [hidden] { display: none !important; } /* .row (flex) le ganaria al atributo */
@@ -141,6 +141,20 @@
     .panel { gap: 6px; padding-top: 8px; }
     .device { padding: 14px; margin: 0 8px; }
   }
+  /* El PSBT firmado es el resultado de todo el recorrido: arriba del panel y con su boton. */
+  .live:has(> [hidden]) { position: absolute; }
+  .signed {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 4px 0 8px;
+    padding: 12px 14px; border: 1px solid #7fd18b; border-radius: 10px; background: rgba(127,209,139,.1);
+  }
+  .signed > div { flex: 1 1 140px; min-width: 0; }
+  .signed b { display: block; color: #7fd18b; font-size: 17px; }
+  .signed span { overflow-wrap: anywhere; font-size: 15px; }
+  .signed a.download {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px;
+    border-radius: 10px; background: #7fd18b; color: #14171c; font-weight: 600; text-decoration: none;
+  }
+  .signed a.download:hover { background: #9be0a5; }
   /* Selector de idioma: las dos opciones siempre a la vista, la activa resaltada. */
   .header-right { display: flex; align-items: center; gap: 12px; }
   .langsel { display: flex; gap: 4px; }
@@ -237,6 +251,10 @@
 </div>
 
 <div class="panel">
+  <div class="live" role="status"><div class="signed" id="signed" hidden>
+    <div><b data-i18n="signed-title">✓ PSBT firmado</b><span id="signed-name"></span></div>
+    <a class="download" id="signed-download" data-i18n="signed-download">Descargar</a>
+  </div></div>
   <h2 data-i18n="h2-camera">Cámara</h2>
   <p data-i18n="camera-help">Elegí qué archivo ve la cámara como QR y después abrí el escáner en el dispositivo.</p>
   <div class="row source" role="group" data-i18n-aria-label="source-group" aria-label="Fuente de la cámara">
@@ -280,7 +298,8 @@
      <em>Sign with microSD</em> en el dispositivo; el firmado vuelve a la misma
      carpeta como <code>nombre-signed-001.psbt</code> (el original se borra). Por
      <b>QR</b>: elegilo acá arriba y usá <em>Sign with QR Code</em>; el Passport muestra el firmado
-     en pantalla y el botón <b>‹</b> lo guarda en <code>transactions/</code>.</p>
+     en pantalla y el botón <b>‹</b> lo guarda en <code>transactions/</code>. De las dos formas lo
+     bajás con <b>Descargar</b>, acá arriba.</p>
   <p data-i18n="howto-upload"><b>Cómo los subís.</b> Abrí <b>Archivos</b> (la MicroSD del dispositivo) arriba a la derecha y arrastrá el
      archivo ahí, o usá el botón <b>+</b> → <em>New file</em> del explorador para escribir
      las palabras sin salir del navegador. Volvé acá, tocá <b>Actualizar</b> y elegilo en la
@@ -534,6 +553,15 @@ function render(state) {
     text = t("status-empty", "No hay archivos en la carpeta todavía.");
   }
   say(status, text);
+  // Se reescribe solo si cambia: es una region viva.
+  const signedName = document.getElementById("signed-name");
+  if (signedName.textContent !== state.signed) {
+    signedName.textContent = state.signed;
+    const link = document.getElementById("signed-download");
+    link.href = "api/signed?file=" + encodeURIComponent(state.signed);
+    link.download = state.signed.split("/").pop();
+  }
+  document.getElementById("signed").hidden = !state.signed;
 }
 
 function refresh() { fetch("api/state").then(r => r.json()).then(render).catch(() => {}); }
@@ -717,6 +745,8 @@ document.querySelectorAll(".langsel button").forEach(b => {
 });
 
 const EN = {
+  "signed-title": "✓ Signed PSBT",
+  "signed-download": "Download",
   "offline": "No connection to the simulator. Retrying…",
   "lang-group": "Language",
   "file-label": "File the camera sees",
@@ -771,7 +801,8 @@ const EN = {
      use <em>Sign with microSD</em> on the device; the signed one comes back to the
      same folder as <code>name-signed-001.psbt</code> (the original is deleted). Over
      <b>QR</b>: pick it above and use <em>Sign with QR Code</em>; the Passport shows the signed one on
-     screen and the <b>‹</b> button saves it under <code>transactions/</code>.`,
+     screen and the <b>‹</b> button saves it under <code>transactions/</code>. Either way,
+     <b>Download</b> it above.`,
   "howto-upload": `<b>How to upload them.</b> Open <b>Files</b> (the device's MicroSD) at the top right and
      drag the file there, or use the <b>+</b> → <em>New file</em> button in the explorer to
      type the words without leaving the browser. Come back here, tap <b>Refresh</b> and pick

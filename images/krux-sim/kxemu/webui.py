@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from kxemu import camera, filecheck, screen
+from kxemu import camera, filecheck, screen, signedfile
 from kxemu.remote import KEYS, remote
 
 logger = logging.getLogger(__name__)
@@ -66,6 +66,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send(buffer.getvalue(), "image/png")
         elif path == "/api/state":
             self._send(json.dumps(self._state()).encode(), "application/json")
+        elif path == "/api/signed":
+            data = signedfile.read(camera.source.directory, (parse_qs(urlparse(self.path).query).get("file") or [""])[0])
+            if data is None:
+                self._send(b"not found", "text/plain", status=404)
+            else:  # el nombre lo pone la pagina, con el atributo download
+                self._send(data, "application/octet-stream", headers=[("Content-Disposition", "attachment")])
         else:
             self._send(b"not found", "text/plain", status=404)
 
@@ -141,6 +147,7 @@ class Handler(BaseHTTPRequestHandler):
             "source": camera.source.source,
             "webcam_live": camera.source.webcam_live(),
             "camera_in_use": camera.source.camera_in_use(),
+            "signed": signedfile.newest(camera.source.directory),
         }
 
 

@@ -93,7 +93,7 @@
   .note { border: 1px dashed var(--edge); border-radius: 8px; padding: 8px 10px; }
   .sizes button[aria-pressed="true"], .source button[aria-pressed="true"] { background: var(--accent); color: #14171c; border-color: var(--accent); }
   select {
-    flex: 1 1 240px; background: #14171c; color: var(--text);
+    flex: 1 1 240px; min-width: 0; background: #14171c; color: var(--text);
     border: 1px solid var(--edge); border-radius: 8px; padding: 8px 10px; font: inherit;
   }
   h2 { margin: 0; font-size: 15px; }
@@ -112,6 +112,20 @@
     .keys { flex-direction: row; }
     #device { width: min(88vw, var(--device-width)); }
   }
+  /* El PSBT firmado es el resultado de todo el recorrido: arriba del panel y con su boton. */
+  .live:has(> [hidden]) { position: absolute; }
+  .signed {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 4px 0 8px;
+    padding: 12px 14px; border: 1px solid #7fd18b; border-radius: 10px; background: rgba(127,209,139,.1);
+  }
+  .signed > div { flex: 1 1 140px; min-width: 0; }
+  .signed b { display: block; color: #7fd18b; font-size: 17px; }
+  .signed span { overflow-wrap: anywhere; font-size: 15px; }
+  .signed a.download {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px;
+    border-radius: 10px; background: #7fd18b; color: #14171c; font-weight: 600; text-decoration: none;
+  }
+  .signed a.download:hover { background: #9be0a5; }
   /* Selector de idioma: las dos opciones siempre a la vista, la activa resaltada. */
   .header-right { display: flex; align-items: center; gap: 12px; }
   .langsel { display: flex; gap: 4px; }
@@ -201,6 +215,10 @@
 </div>
 
 <div class="panel">
+  <div class="live" role="status"><div class="signed" id="signed" hidden>
+    <div><b data-i18n="signed-title">✓ PSBT firmado</b><span id="signed-name"></span></div>
+    <a class="download" id="signed-download" data-i18n="signed-download">Descargar</a>
+  </div></div>
   <h2 data-i18n="h2-camera">Cámara</h2>
   <p data-i18n="camera-help">Elegí qué archivo ve la cámara como QR y entrá a <em>Scan</em> o <em>Load Mnemonic → Via Camera</em>.</p>
   <div class="row source" role="group" data-i18n-aria-label="source-group" aria-label="Fuente de la cámara">
@@ -245,7 +263,7 @@
      las palabras sin salir del navegador. Es la misma carpeta que el dispositivo ve como
      <code>/sd</code>, así que un PSBT se puede firmar por cámara o por
      <em>Sign → PSBT → Load from SD card</em>, y el firmado vuelve ahí como
-     <code>nombre-signed.psbt</code> si elegís <em>Sign to SD card</em>; con
+     <code>nombre-signed.psbt</code> si elegís <em>Sign to SD card</em>, y lo bajás con <b>Descargar</b>, acá arriba; con
      <em>Sign to QR code</em> solo se muestra en pantalla.
      Desde <b>Archivos</b> también se bajan.</p>
   <p data-i18n="howto-webcam"><b>Sin archivos: la webcam.</b> Con la página abierta por HTTPS también podés usar la
@@ -453,6 +471,15 @@ function render(state) {
       : state.files.length
         ? t("status-pick", "Elegí un archivo para mostrarle a la cámara.")
         : t("status-empty", "No hay archivos en la carpeta todavía."));
+  // Se reescribe solo si cambia: es una region viva.
+  const signedName = document.getElementById("signed-name");
+  if (signedName.textContent !== state.signed) {
+    signedName.textContent = state.signed;
+    const link = document.getElementById("signed-download");
+    link.href = "api/signed?file=" + encodeURIComponent(state.signed);
+    link.download = state.signed.split("/").pop();
+  }
+  document.getElementById("signed").hidden = !state.signed;
 }
 
 function refresh() { fetch("api/state").then(r => r.json()).then(render).catch(() => {}); }
@@ -638,6 +665,8 @@ document.querySelectorAll(".langsel button").forEach(b => {
 });
 
 const EN = {
+  "signed-title": "✓ Signed PSBT",
+  "signed-download": "Download",
   "offline": "No connection to the simulator. Retrying…",
   "lang-group": "Language",
   "file-label": "File the camera sees",
@@ -680,7 +709,7 @@ const EN = {
      type the words without leaving the browser. It's the same folder the device sees as
      <code>/sd</code>, so a PSBT can be signed via camera or via
      <em>Sign → PSBT → Load from SD card</em>, and the signed one comes back there as
-     <code>name-signed.psbt</code> if you choose <em>Sign to SD card</em>; with
+     <code>name-signed.psbt</code> if you choose <em>Sign to SD card</em>, and you <b>Download</b> it above; with
      <em>Sign to QR code</em> it's only shown on screen.
      <b>Files</b> is also where you download them.`,
   "howto-webcam": `<b>Without files: the webcam.</b> With the page open over HTTPS you can also use

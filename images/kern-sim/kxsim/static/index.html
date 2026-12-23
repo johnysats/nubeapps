@@ -80,7 +80,7 @@
   button:disabled { opacity: .45; cursor: not-allowed; }
   .note { border: 1px dashed var(--edge); border-radius: 8px; padding: 8px 10px; }
   select {
-    flex: 1 1 240px; background: #14171c; color: var(--text);
+    flex: 1 1 240px; min-width: 0; background: #14171c; color: var(--text);
     border: 1px solid var(--edge); border-radius: 8px; padding: 8px 10px; font: inherit;
   }
   select:disabled { opacity: .5; }
@@ -113,6 +113,20 @@
     .device { padding: 14px; }
     #device { width: min(88vw, var(--device-width)); }
   }
+  /* El PSBT firmado es el resultado de todo el recorrido: arriba del panel y con su boton. */
+  .live:has(> [hidden]) { position: absolute; }
+  .signed {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 4px 0 8px;
+    padding: 12px 14px; border: 1px solid #7fd18b; border-radius: 10px; background: rgba(127,209,139,.1);
+  }
+  .signed > div { flex: 1 1 140px; min-width: 0; }
+  .signed b { display: block; color: #7fd18b; font-size: 17px; }
+  .signed span { overflow-wrap: anywhere; font-size: 15px; }
+  .signed a.download {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px;
+    border-radius: 10px; background: #7fd18b; color: #14171c; font-weight: 600; text-decoration: none;
+  }
+  .signed a.download:hover { background: #9be0a5; }
   /* Selector de idioma: las dos opciones siempre a la vista, la activa resaltada. */
   .header-right { display: flex; align-items: center; gap: 12px; }
   .langsel { display: flex; gap: 4px; }
@@ -166,6 +180,10 @@
 </div>
 
 <div class="panel">
+  <div class="live" role="status"><div class="signed" id="signed" hidden>
+    <div><b data-i18n="signed-title">✓ PSBT firmado</b><span id="signed-name"></span></div>
+    <a class="download" id="signed-download" data-i18n="signed-download">Descargar</a>
+  </div></div>
   <h2 data-i18n="h2-camera">Cámara</h2>
   <p data-i18n="camera-help">Elegí qué archivo ve la cámara como QR y después entrá a <em>Scan</em> en el dispositivo.</p>
   <div class="row source" role="group" data-i18n-aria-label="source-group" aria-label="Fuente de la cámara">
@@ -221,7 +239,7 @@
      <em>Show QR code</em> lo muestra en pantalla, para escanearlo con tu billetera.
      <em>Save to SD card</em> lo guarda en la carpeta: <code>signed-1.txt</code> o
      <code>signed-1.psbt</code> si lo escaneaste, <code>signed-nombre.psbt</code> (o
-     <code>.txt</code>) si lo abriste desde la MicroSD. Lo bajás desde <b>Archivos</b>.</p>
+     <code>.txt</code>) si lo abriste desde la MicroSD. Lo bajás con <b>Descargar</b>, acá arriba, o desde <b>Archivos</b>.</p>
   <p data-i18n="howto-webcam"><b>Sin archivos: la webcam.</b> Con la página abierta por HTTPS también podés usar la
      <b>webcam</b> de tu computadora o la cámara del celular: lo que le muestres (el QR de
      tu billetera, un SeedQR impreso) es lo que ve el dispositivo.</p>
@@ -402,6 +420,15 @@ function render(state) {
       : state.files.length
         ? t("status-pick", "Elegí un archivo para mostrarle a la cámara.")
         : t("status-empty", "No hay archivos en la carpeta todavía."));
+  // Se reescribe solo si cambia: es una region viva.
+  const signedName = document.getElementById("signed-name");
+  if (signedName.textContent !== state.signed) {
+    signedName.textContent = state.signed;
+    const link = document.getElementById("signed-download");
+    link.href = "api/signed?file=" + encodeURIComponent(state.signed);
+    link.download = state.signed.split("/").pop();
+  }
+  document.getElementById("signed").hidden = !state.signed;
 }
 
 function send(prefix = "") {
@@ -598,6 +625,8 @@ document.querySelectorAll(".langsel button").forEach(b => {
 });
 
 const EN = {
+  "signed-title": "✓ Signed PSBT",
+  "signed-download": "Download",
   "offline": "No connection to the simulator. Retrying…",
   "lang-group": "Language",
   "file-label": "File the camera sees",
@@ -643,8 +672,8 @@ const EN = {
      <em>Show QR code</em> puts it on screen, for your wallet to scan.
      <em>Save to SD card</em> saves it to the folder: <code>signed-1.txt</code> or
      <code>signed-1.psbt</code> if you scanned it, <code>signed-name.psbt</code> (or
-     <code>.txt</code>) if you opened it from the MicroSD. Download it from
-     <b>Files</b>.`,
+     <code>.txt</code>) if you opened it from the MicroSD. <b>Download</b>
+     it above, or from <b>Files</b>.`,
   "howto-webcam": `<b>Without files: the webcam.</b> With the page open over HTTPS you can also use
      your computer's <b>webcam</b> or your phone's camera: whatever you show it (your
      wallet's QR, a printed SeedQR) is what the device sees.`,

@@ -255,6 +255,8 @@ def smoke():
     from embit.script import p2pkh
 
     raw = run("docker", "exec", CONTAINER, "base64", "-w0", f"/data/files/{readout['saved']}").stdout
+    check(state()["signed"] == readout["saved"]
+          and get(f"/api/signed?file={readout['saved']}") == base64.b64decode(raw), "la pagina ofrece bajar ese archivo")
     signed = PSBT.parse(base64.b64decode(raw))
     check(signed.tx.txid() == original.tx.txid(), "el firmado es la misma transaccion")
     check(len(signed.inputs[0].partial_sigs) == 1, "trae la firma del input")

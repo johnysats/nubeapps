@@ -23,7 +23,6 @@ UR_PREFIX = b"UR:CRYPTO-PSBT/"
 class Signed:
     def __init__(self, directory, source_name):
         self.directory = directory
-        self.saved = ""
         self._source_name = source_name  # funcion: de donde salio lo que se firmo
         self._decoder = None
         self._lock = threading.Lock()
@@ -54,7 +53,7 @@ class Signed:
                 # El firmware redibuja el mismo QR varias veces: ese ya esta guardado.
                 with open(path, "rb") as handle:
                     if handle.read() == data:
-                        self.saved = name
+                        os.utime(path)  # la pagina ofrece lo firmado en esta sesion
                         return
                 n += 1
                 name = f"{stem}-signed-{n}.psbt"
@@ -64,7 +63,6 @@ class Signed:
             with open(temporary, "wb") as handle:
                 handle.write(data)
             os.replace(temporary, path)
-            self.saved = name
         logger.info("spemu: PSBT firmado en /files: %s", name)
 
 

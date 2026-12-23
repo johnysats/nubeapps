@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from gfemu import camera, device, filecheck, readout, remote, screen
+from gfemu import camera, device, filecheck, readout, remote, screen, signedfile
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +72,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send(_png(image), "image/png", headers=[("X-Frame-Seq", str(seq))])
         elif url.path == "/api/state":
             self._json(self._state())
+        elif url.path == "/api/signed":
+            data = signedfile.read(camera.camera.directory, (parse_qs(url.query).get("file") or [""])[0])
+            if data is None:
+                self._send(b"not found", "text/plain", status=404)
+            else:  # el nombre lo pone la pagina, con el atributo download
+                self._send(data, "application/octet-stream", headers=[("Content-Disposition", "attachment")])
         else:
             self._send(b"not found", "text/plain", status=404)
 
@@ -147,6 +153,7 @@ class Handler(BaseHTTPRequestHandler):
             "webcam_live": camera.camera.webcam_live(),
             "camera_in_use": camera.camera.camera_in_use(),
             "readout": readout.readout.state(),
+            "signed": signedfile.newest(camera.camera.directory),
         }
 
 

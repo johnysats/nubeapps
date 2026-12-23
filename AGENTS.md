@@ -46,6 +46,11 @@ las 12 palabras: un comentario ahí rompería el parseo de la cámara.
 decir "mostrando". Es solo un aviso: la cámara no cambia. Las páginas eligen en la lista lo que dice
 el servidor, nunca lo último que tocó el usuario.
 
+**PSBT firmado con botón Descargar**: `signedfile.py` (mismo archivo en los seis shims que dejan el
+firmado en un archivo; Jade solo lo muestra como QR; lo verifica `python3 design/signedfile-test.py`)
+busca en la carpeta el último PSBT válido con "signed" en el nombre, aparecido desde que arrancó la app.
+Va en `/api/state` como `signed` y se baja por `/api/signed?file=`, que no entrega ningún otro archivo.
+
 ## Reglas duras de Umbrel (no negociables)
 
 - **Prohibido `build:`** en los compose. Imagen pública, `linux/amd64` + `linux/arm64`,

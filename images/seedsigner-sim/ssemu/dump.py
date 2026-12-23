@@ -12,8 +12,6 @@ from ssemu import camera
 
 logger = logging.getLogger(__name__)
 
-last_signed = None
-
 
 def install():
     from seedsigner.views import psbt_views
@@ -32,8 +30,6 @@ def install():
 
 
 def _write_signed(psbt):
-    global last_signed
-
     if camera.source.source == "webcam":
         stem = "webcam"  # el PSBT no salio de ningun archivo de la carpeta
     else:
@@ -49,5 +45,4 @@ def _write_signed(psbt):
         n += 1
         target = target.with_name(f"{stem}-signed-{n}.psbt")
     target.write_bytes(data)
-    last_signed = target.name
     logger.info(f"ssemu: PSBT firmado escrito en {target}")
