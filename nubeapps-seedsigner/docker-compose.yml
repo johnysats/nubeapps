@@ -23,7 +23,7 @@ services:
       - files
 
   sim:
-    image: ghcr.io/johnysats/seedsigner-sim:0.8.8-6@sha256:299fb18bf50735bd520b33826df15d9939ad8c1a609f958a02400a39f32f8232
+    image: ghcr.io/johnysats/seedsigner-sim:0.8.8-7@sha256:0d9581ca5308ada26bc7b3f43c1bee21ce4516b3cce0ac227e91a4996076bb0b
     user: "1000:1000"
     init: true
     restart: on-failure

@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-specter
 category: Bitcoin
 name: Specter DIY
-version: "1.10.5-3"
+version: "1.10.5-4"
 tagline: The Specter DIY signer in your browser, no device needed / El firmador Specter DIY en tu navegador, sin dispositivo
 description: >-
   WARNING: this is a simulator, not a hardware wallet. The seed goes through your Umbrel and

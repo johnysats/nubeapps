@@ -23,7 +23,7 @@ services:
       - files
 
   sim:
-    image: ghcr.io/johnysats/jade-sim:1.0.42-8@sha256:c9dd03c322bf0e496a4357edc2c709cc44281714acc493802058ea4e755fc687
+    image: ghcr.io/johnysats/jade-sim:1.0.42-9@sha256:4fd1336e814cb63f2244283c37616e2a6e080fc7deeb02bcb0ce82119f7d700b
     user: "1000:1000"
     init: true
     restart: on-failure
