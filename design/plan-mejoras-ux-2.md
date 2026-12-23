@@ -33,7 +33,7 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Cada ít
 - **Decisiones:** se mueve el elemento con `matchMedia` y no con `order`, para que el foco siga lo que se ve. Suben el selector, "Actualizar", la elección de webcam y la línea de estado; "Fuente" queda en el panel. A 390×664 Krux y Specter pasan de 343 a unos 310 px de ancho; las otras cinco no cambian. Con un aviso de error de dos líneas, en esas dos la pantalla pasa 13 px del borde.
 
 ### 3. [P3] No se ve la secuencia seed → PSBT → firmado
-- [x] Hecho: `HASH3`.
+- [x] Hecho: `42a160b`.
 - **Problema:** la página pide "elegí qué ve la cámara" (`seedsigner:189`, `kern:170`, `passport:241`, `krux:205`, `jadeplus:181`, `goldfish:175`, `specter:171`) sin decir que primero va la seed y después el PSBT; la seed de ejemplo solo se nombra en la ayuda cerrada (`seedsigner:218` y equivalentes).
 - **Solución:** los tres pasos numerados en el panel. Fijos: la página no sabe si el dispositivo ya cargó la seed (decidido por el usuario el 2026-12-23).
 - **Archivos:** las siete páginas; `design/shell-check.mjs`.
@@ -43,3 +43,5 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Cada ít
 ## Al terminar todo
 
 Correr de nuevo la crítica sobre el mismo target para medir la mejora contra los 28/40.
+
+**Hecho (2026-12-23): 27/40**, sobre SeedSigner: no subió (28 → 27). Snapshot en `.impeccable/critique/2026-12-23T12-18-33Z__images-seedsigner-sim-ssemu-static-index-html.md`. Bajó "Help" de 3 a 2 y ninguna subió. Para una ronda 3, los P1: en el celular el recuadro del firmado queda fuera de la vista (y = 741 en 664), así que el ítem 1 quedó resuelto a medias ahí; y `filecheck.py` da por bueno un `.psbt` que es texto cualquiera. Los P2 están en el snapshot.
