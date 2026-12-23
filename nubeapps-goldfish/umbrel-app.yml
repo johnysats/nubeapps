@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-goldfish
 category: Bitcoin
 name: Goldfish
-version: "0.5.2-4"
+version: "0.5.2-5"
 tagline: The Goldfish stateless signer in your browser, no device needed / El firmador sin memoria Goldfish en tu navegador, sin dispositivo
 description: >-
   WARNING: this is a simulator, not a hardware wallet. The real Goldfish is built so the seed
