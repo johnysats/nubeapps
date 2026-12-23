@@ -45,3 +45,5 @@ Target de la crítica: `images/seedsigner-sim/ssemu/static/index.html`. Cada ít
 Correr de nuevo la crítica sobre el mismo target para medir la mejora contra los 28/40.
 
 **Hecho (2026-12-23): 27/40**, sobre SeedSigner: no subió (28 → 27). Snapshot en `.impeccable/critique/2026-12-23T12-18-33Z__images-seedsigner-sim-ssemu-static-index-html.md`. Bajó "Help" de 3 a 2 y ninguna subió. Para una ronda 3, los P1: en el celular el recuadro del firmado queda fuera de la vista (y = 741 en 664), así que el ítem 1 quedó resuelto a medias ahí; y `filecheck.py` da por bueno un `.psbt` que es texto cualquiera. Los P2 están en el snapshot.
+
+**P1 cerrados (2026-12-23), sin volver a puntuar:** 138dacf (un `.psbt` que no es PSBT avisa) y 60f4319 (en el celular el recuadro del firmado queda entre el selector y la pantalla, los tres enteros a 390×664; la descarga acepta cualquier firmado de la sesión).
