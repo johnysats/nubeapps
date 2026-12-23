@@ -69,9 +69,9 @@ firmwares:
     # manual: el job "kern-smoke" de images.yml recorre el simulador y firma un PSBT.
     repo: odudex/Kern
     tag_filter: '^[0-9]+\.[0-9]+\.[0-9]+$'
-    tag: "0.0.23"
+    tag: "0.0.24"
     version_from: tag
-    version: "0.0.23-6"
+    version: "0.0.24"
     app: nubeapps-kern
     dockerfile: images/kern-sim/Dockerfile
     build_arg: KERN_TAG
@@ -90,9 +90,9 @@ firmwares:
   seedtool:
     repo: BitcoinQnA/seedtool
     tag_filter: '^[0-9]+\.[0-9]+\.[0-9]+$'
-    tag: "2.4.1"
+    tag: "2.4.2"
     version_from: tag
-    version: "2.4.1"
+    version: "2.4.2"
     app: nubeapps-seedtool
     dockerfile: images/seedtool/Dockerfile
     build_arg: SEEDTOOL_TAG
