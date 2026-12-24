@@ -824,8 +824,8 @@ app, el `ARG` del Dockerfile y las imágenes de GHCR que se tagean con esa versi
 3. En ese commit van también las `releaseNotes`: "Upstream update to X" con el link al release, en
    inglés y español. Si las notas ya nombran la versión nueva (escritas a mano), quedan como están.
 4. **Una app cuyo build o smoke falla no se publica, y no frena a las demás**: sigue en su versión
-   anterior y el job `alert` abre un issue. Se reintenta en cada corrida siguiente, porque no hubo
-   una verde. `seedsigner`, `jade`, `passport` y `seedtool` no tienen smoke: ahí un bump sale con
+   anterior y el job `alert` abre un issue. El chequeo diario la
+   reintenta: dispara el build mientras algún manifest no tenga la versión de `versions.yml`. `seedsigner`, `jade`, `passport` y `seedtool` no tienen smoke: ahí un bump sale con
    que compile.
 
    **Al probar a mano, el smoke solo vale si el build anduvo**: corre contra `<img>:test`, así que con un build

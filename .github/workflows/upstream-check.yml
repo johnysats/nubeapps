@@ -77,10 +77,8 @@ jobs:
           fi
           echo "has_bump=true" >> "$GITHUB_OUTPUT"
 
-      - name: Commitear el bump y disparar el build
+      - name: Commitear el bump
         if: steps.bump.outputs.has_bump == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           cat /tmp/body.md >> "$GITHUB_STEP_SUMMARY"
@@ -88,5 +86,19 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "Bump del firmware upstream" -m "$(cat /tmp/body.md)"
           git push || { git pull --rebase origin "$GITHUB_REF_NAME"; git push; }
+
+      # Mira lo que falta publicar y no si hubo bump hoy: asi tambien se reintenta el que ayer fallo
+      # por un problema pasajero, o el que se commiteo sin llegar a disparar el build.
+      - name: Disparar el build si queda algo sin publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          pending=$(yq '.firmwares[] | select(.app) | .app + " " + (.app_version // .version)' versions.yml |
+            while read -r app version; do
+              [ "$(yq '.version' "${app}/umbrel-app.yml")" = "$version" ] || echo "${app} ${version}"
+            done)
+          if [ -z "$pending" ]; then echo "Todo publicado."; exit 0; fi
+          echo "$pending"
           # Un push hecho con GITHUB_TOKEN no dispara workflows; un workflow_dispatch si.
           gh workflow run images.yml --ref "$GITHUB_REF_NAME"

@@ -1066,7 +1066,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           TITLE: Fallo una actualizacion automatica
-          BODY: "La app que fallo sigue en su version anterior; las demas se publicaron. Corrida: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          BODY: "Lo que fallo no se publico y sigue en su version anterior. El chequeo diario lo reintenta. Corrida: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
         run: |
           set -euo pipefail
           n=$(gh issue list --state open --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
