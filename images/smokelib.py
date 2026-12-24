@@ -82,8 +82,10 @@ class Sim:
         return json.loads(self.get("/api/state"))
 
     def exec(self, *command, data=b""):
-        return subprocess.run(["docker", "exec", "-i", self.name, *command], input=data,
-                              check=True, capture_output=True).stdout
+        result = subprocess.run(["docker", "exec", "-i", self.name, *command], input=data, capture_output=True)
+        if result.returncode:
+            self.fail(f"docker exec {command[0]}: {result.stderr.decode(errors='replace')}")
+        return result.stdout
 
     def put_file(self, name, content):
         """Sin volumen: el uid del runner de GitHub no es 1000."""
@@ -127,6 +129,7 @@ class Sim:
             elif time.monotonic() - since >= quiet:
                 return
             time.sleep(0.1)
+        print(f"aviso: la pantalla no se quedo quieta en {timeout}s, sigo igual")
 
     def press(self, *keys, timeout=8):
         """Aprieta cada tecla y espera a que la pantalla reaccione y se asiente.

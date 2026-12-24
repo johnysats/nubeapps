@@ -59,6 +59,7 @@ def smoke(page, errors):
 
     words_tab.click()
     boxes = page.locator("input:visible")
+    boxes.nth(11).wait_for()
     check(boxes.count() == 12, "hay 12 casillas para las palabras")
     for index, word in enumerate(SEED.split()):
         boxes.nth(index).fill(word)
@@ -88,11 +89,15 @@ def main():
                 smoke(page, errors)
             finally:
                 if arguments.shots:
-                    page.screenshot(path=f"{arguments.shots}/final.png")
+                    try:
+                        page.screenshot(path=f"{arguments.shots}/final.png")
+                    except Exception as error:  # noqa: BLE001 -- que no tape el fallo de verdad
+                        print(f"aviso: sin captura: {error}")
                 browser.close()
         print("\nEl recorrido completo funciono.")
     except Exception as error:  # noqa: BLE001
-        sys.exit(f"FALLO: {error}")
+        logs = subprocess.run(["docker", "logs", "--tail", "40", CONTAINER], capture_output=True, text=True)
+        sys.exit(f"FALLO: {error}\n{logs.stdout}{logs.stderr}")
     finally:
         subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True)
 
