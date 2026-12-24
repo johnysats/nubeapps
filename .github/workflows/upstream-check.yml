@@ -2,9 +2,9 @@ name: Check upstream releases
 
 # Mira una vez por dia si alguno de los firmwares de versions.yml tiene release nueva upstream.
 # Es generico: para cubrir una app nueva alcanza con agregarle su entrada a versions.yml.
-# Si hay novedad abre un PR que bumpea versions.yml y el ARG del Dockerfile. Mergear ese PR
-# dispara el build, y el job "pin" de images.yml escribe los digests y el "version:" del
-# manifest en un mismo commit (el PR no toca el manifest: ver ese job).
+# Si hay novedad commitea el bump (versions.yml y el ARG del Dockerfile) directo en main y dispara
+# images.yml. No espera a nadie: lo que decide si se publica es ese build y sus smokes, y el job
+# "pin" escribe los digests, el "version:" y las notas del manifest en un mismo commit.
 on:
   schedule:
     - cron: "17 6 * * *"
@@ -15,13 +15,11 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-      pull-requests: write
+      actions: write  # para disparar images.yml
     steps:
       - uses: actions/checkout@v4
         with:
-          # Con el clon superficial, "origin/main..rama" listaba commits viejos de main como si
-          # alguien los hubiera hecho a mano en la rama del bump, y el PR no se actualizaba mas.
-          fetch-depth: 0
+          fetch-depth: 0  # el rebase de abajo necesita la historia
 
       - name: Buscar tags nuevos y armar el bump
         id: bump
@@ -77,49 +75,18 @@ jobs:
             echo "has_bump=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Rama fija: cada corrida la pisa con el bump de hoy y actualiza el mismo PR. Con una
-          # rama por dia se acumulaba un PR abierto por dia, todos con el mismo bump.
-          {
-            echo "has_bump=true"
-            echo "branch=upstream-bump"
-          } >> "$GITHUB_OUTPUT"
+          echo "has_bump=true" >> "$GITHUB_OUTPUT"
 
-      - name: Abrir el PR
+      - name: Commitear el bump y disparar el build
         if: steps.bump.outputs.has_bump == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BRANCH: ${{ steps.bump.outputs.branch }}
         run: |
           set -euo pipefail
+          cat /tmp/body.md >> "$GITHUB_STEP_SUMMARY"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # La rama se pisa con push -f, asi que si alguien ya le sumo commits a mano (los
-          # releaseNotes, un arreglo para el firmware nuevo) no se toca: se perderian.
-          if git fetch -q origin "$BRANCH" 2>/dev/null \
-             && git log --format=%ae "origin/${GITHUB_REF_NAME}..FETCH_HEAD" \
-                | grep -qv '^41898282+github-actions\[bot\]@users.noreply.github.com$'; then
-            echo "::warning::${BRANCH} tiene commits a mano: no se actualiza. Mergear o cerrar ese PR."
-            exit 0
-          fi
-          git checkout -b "$BRANCH"
-          git commit -am "Bump del firmware upstream"
-          git push -f origin "$BRANCH"
-          {
-            echo "Firmware nuevo upstream:"
-            echo
-            cat /tmp/body.md
-            echo
-            echo "Al mergear, el CI reconstruye las imagenes y pinnea los digests nuevos en los compose,"
-            echo "junto con el \`version:\` de cada manifest (umbrelOS ofrece el update recien ahi)."
-            echo "Antes de mergear conviene: revisar el changelog upstream, escribir \`releaseNotes\` en el"
-            echo "manifest (en ingles y espanol) y probar el simulador con la imagen nueva."
-          } > /tmp/pr.md
-          # Si el PR de la rama sigue abierto, el push -f ya le cambio el diff: falta el cuerpo,
-          # que lista las versiones y puede haber cambiado.
-          pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
-          if [ -n "$pr" ]; then
-            gh pr edit "$pr" --body-file /tmp/pr.md
-          else
-            gh pr create --title "Bump del firmware upstream" --body-file /tmp/pr.md \
-              --base "${GITHUB_REF_NAME}" --head "$BRANCH"
-          fi
+          git commit -am "Bump del firmware upstream" -m "$(cat /tmp/body.md)"
+          git push || { git pull --rebase origin "$GITHUB_REF_NAME"; git push; }
+          # Un push hecho con GITHUB_TOKEN no dispara workflows; un workflow_dispatch si.
+          gh workflow run images.yml --ref "$GITHUB_REF_NAME"

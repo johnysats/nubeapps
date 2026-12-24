@@ -32,7 +32,8 @@ una app instalable. `id` del store: `nubeapps` (prefija obligatoriamente cada ap
 | `images/*/help/` | `LEEME.txt` + `ejemplo-seed-publica.txt`, sembrados en la carpeta compartida |
 | `versions.yml` | tags upstream que se empaquetan (fuente única de verdad) |
 | `.github/workflows/images.yml` | build multi-arch en runners nativos → GHCR + pin de digests |
-| `.github/workflows/upstream-check.yml` | chequeo diario de releases upstream → PR de bump |
+| `.github/workflows/upstream-check.yml` | chequeo diario de releases upstream → bump en `main` + build, sin intervención |
+| `scripts/release-notes.py` | notas de versión de un bump automático (lo corre el `pin`) |
 
 **De dónde saca el usuario los PSBT y las seeds**: cada carcasa web tiene un `<details>`
 "¿De dónde saco estos archivos?" al pie del panel de la cámara,
@@ -811,18 +812,23 @@ app, el `ARG` del Dockerfile y las imágenes de GHCR que se tagean con esa versi
 
 1. `.github/workflows/upstream-check.yml` (cron diario) recorre **todas** las entradas de
    `versions.yml`, compara contra el último tag upstream que pasa el filtro y, si hay novedad,
-   abre un PR que bumpea `versions.yml` y el `ARG` del Dockerfile (el manifest no: ver el paso 2).
-   Es **un solo PR** sobre la rama fija `upstream-bump`, que se reescribe cada día con todo lo
-   pendiente. Si los bumps se hacen a mano en `main`, ese PR queda viejo (y hasta puede volver
-   atrás lo ya hecho): se cierra y se borra la rama; el chequeo la recrea cuando haya novedad.
-2. Al mergear, `images.yml` reconstruye las imágenes y el job `pin` recorre otra vez
+   commitea el bump de `versions.yml` y del `ARG` del Dockerfile **directo en `main`** y dispara
+   `images.yml` con `gh workflow run` (un push hecho con `GITHUB_TOKEN` no dispara workflows). El
+   manifest no lo toca: ver el paso 2. Es decisión del usuario (2026-12-24): los upstream son de
+   confianza y no quiere pasos manuales; antes se abría un PR.
+2. `images.yml` reconstruye las imágenes que cambiaron y el job `pin` recorre otra vez
    `versions.yml` para escribir el digest del índice multi-arch en los `docker-compose.yml`
    (el sed toca `nubeapps-*`, así `sim-web` queda igual en todas las apps que lo usan) **y el
    `version:` de cada manifest** (`app_version` de `versions.yml`, o si no hay, `version`), todo
    en un mismo commit. Ver "la carrera" abajo: por eso el `version:` **no se edita a mano**.
-3. Queda manual a propósito: changelog upstream, `releaseNotes` (EN/ES) y probar el simulador.
-   umbrelOS ofrece la actualización cuando el pin cambia el `version:` del manifest.
-   **El smoke solo vale si el build anduvo**: corre contra `<img>:test`, así que con un build
+3. En ese commit van también las `releaseNotes`: "Upstream update to X" con el link al release, en
+   inglés y español. Si las notas ya nombran la versión nueva (escritas a mano), quedan como están.
+4. **Una app cuyo build o smoke falla no se publica, y no frena a las demás**: sigue en su versión
+   anterior y el job `alert` abre un issue. Se reintenta en cada corrida siguiente, porque no hubo
+   una verde. `seedsigner`, `jade`, `passport` y `seedtool` no tienen smoke: ahí un bump sale con
+   que compile.
+
+   **Al probar a mano, el smoke solo vale si el build anduvo**: corre contra `<img>:test`, así que con un build
    fallido prueba la imagen del build anterior y da verde. Chequear el exit de `docker build`
    (`if docker build ...; then echo BUILD_OK`), nunca el de un `| tail`. Al terminar, borrar las
    `:test` y `docker builder prune -af`: la caché de build llegó a 93 GB en un ciclo de bumps.
@@ -844,13 +850,13 @@ ofrece el update apenas ve un `version:` distinto al instalado (comparación de 
 el `version:` se subía en el mismo push que disparaba el build, un Umbrel que sincronizaba
 durante el build (hasta ~1 h) se actualizaba con la imagen vieja, y el pin que llegaba después
 ya no generaba otro aviso porque la versión no cambiaba. Le pasó a jadeplus 1.0.42-1 (lo
-arregló 1.0.42-2, solo manifest). Si un build falla, el pin no corre y el `version:` no cambia:
+arregló 1.0.42-2, solo manifest). Si un build falla, el pin saltea esa app y su `version:` no cambia:
 nadie recibe un update a medias.
 
 **Cambio solo del paquete** (sin firmware nuevo): umbrelOS solo ofrece actualizar cuando cambia
 `version:` del manifest, así que se publica con sufijo `-N` (`6.6.0QX-2`) en el `version` de
 `versions.yml` — el sufijo también es el tag de la imagen en GHCR. Si la imagen no cambia (solo
-hay que republicar el manifest), el `-N` va en `app_version`. El PR del chequeo diario lo
+hay que republicar el manifest), el `-N` va en `app_version`. El bump del chequeo diario lo
 reemplaza por la versión limpia en el próximo bump upstream.
 
 **App nueva:** agregarle su entrada a `versions.yml` (con eso ya entra al chequeo diario y al pin
@@ -859,7 +865,9 @@ define contexto, plataformas y si compila nativo o alcanza QEMU — más su lín
 `changed` del job `versions` (contexto + clave de `versions.yml` + **los nombres de sus jobs**),
 que es lo que decide si esa imagen se reconstruye en cada push. Sin esa línea el job nunca corre.
 Y **todos** sus jobs (build, manifest, smoke) van en el `needs` del `pin`: si falla el build, los
-que dependen de él quedan *skipped*, no *failure*, y el `pin` solo mira sus `needs` directos.
+que dependen de él quedan *skipped*, no *failure*, y el `pin` solo mira sus `needs` directos. Se
+tienen que llamar `<clave>`, `<clave>-manifest` y `<clave>-smoke`: por el nombre sabe de qué app es
+el que falló.
 Y sumar su fila a la tabla "Apps" del `README.md` (logo en `assets/`, link a la carpeta,
 descripción y puerto): es el listado que ve cualquiera que entra al repo, y se olvida siempre.
 
@@ -870,13 +878,13 @@ comparan uno por uno con `yq` contra la versión anterior del workflow, no el ar
 "Anterior" es la última corrida **verde** de la rama, no el push previo: la imagen llega a GHCR
 antes que su smoke, y comparando con el push previo una imagen con el smoke roto se salteaba en
 el siguiente y el `pin` la publicaba. Cuenta cualquier commit que haya tocado el contexto desde
-entonces, aunque después se haya revertido: el tag de GHCR quedó apuntando a la imagen rota. Por eso
-una app rota frena el `pin` de todas hasta arreglarla. De ahí también que agregar una app sume
+entonces, aunque después se haya revertido: el tag de GHCR quedó apuntando a la imagen rota. Por eso,
+mientras haya una app rota, cada corrida la reconstruye. De ahí también que agregar una app sume
 jobs nuevos sin tocar los viejos y no reconstruya lo que ya estaba (antes sí lo hacía, y el `pin`
 dejaba a las otras apps con imágenes que nadie había probado en ese ciclo). Se reconstruye
 **todo** cuando cambia lo global —`on:`, `env:`, que lleva el `REGISTRY`
-destino de todas— o cuando no hay contra qué comparar: `workflow_dispatch`, rama nueva, workflow
-recién creado. Ojo con dispararlo a mano sobre una rama: reconstruye todas las imágenes y mueve los
+destino de todas— o cuando no hay contra qué comparar: `workflow_dispatch` a mano (el del
+bot, que es el bump diario, se compara como un push), rama nueva, workflow recién creado. Ojo con dispararlo a mano sobre una rama: reconstruye todas las imágenes y mueve los
 tags flotantes de GHCR, así que el `pin` de esa rama va a repinnear apps que no tocaste.
 
 ## Probar
@@ -911,7 +919,7 @@ curl -XPOST localhost:6080/api/camera -d file=seed.txt  # a qué archivo apunta 
 curl -s localhost:6080/frame.png -o /tmp/shot.png       # la pantalla, para inspeccionarla
 ```
 
-En un bump de Jade el PR solo cambia `JADE_VERSION`: el default de `JADE_BUILDER` del
+En un bump de Jade el chequeo diario solo cambia `JADE_VERSION`: el default de `JADE_BUILDER` del
 Dockerfile queda con la toolchain vieja. El CI no lo usa (saca el digest del tag), pero un build
 local sí, así que hay que actualizarlo a mano con el `FROM` del `Dockerfile.qemu` del tag nuevo.
 

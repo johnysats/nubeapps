@@ -98,7 +98,8 @@ jobs:
       # cambio aditivo -jobs nuevos, los viejos intactos- y no tiene por que reconstruir lo
       # que ya estaba. Lo global sigue reconstruyendo todo: `on:` y `env:` (REGISTRY es el
       # destino de todas las imagenes), un push sin historial contra que comparar, o un
-      # workflow_dispatch.
+      # workflow_dispatch hecho a mano (el del bot es el bump diario de upstream-check.yml, y
+      # se compara igual que un push).
       #
       # Se compara contra la ultima corrida VERDE de la rama, no contra el push anterior: la
       # imagen llega a GHCR antes que su smoke, y si el smoke fallaba, el push siguiente no la
@@ -119,7 +120,7 @@ jobs:
             if git merge-base --is-ancestor "$sha" HEAD 2>/dev/null; then BEFORE=$sha; break; fi
           done
           echo "comparando contra: ${BEFORE:-nada, se reconstruye todo}" >&2
-          if [ "$GITHUB_EVENT_NAME" != "push" ] || [ -z "$BEFORE" ]; then
+          if [ -z "$BEFORE" ] || { [ "$GITHUB_EVENT_NAME" != "push" ] && [ "$GITHUB_ACTOR" != "github-actions[bot]" ]; }; then
             all=true
           elif ! git show "${BEFORE}:${WORKFLOW}" > /tmp/images-before.yml 2>/dev/null; then
             all=true  # el workflow es nuevo: no hay con que comparar los jobs
@@ -945,16 +946,17 @@ jobs:
 
   pin:
     # Cada eslabon de cada cadena va explicito: si un build falla, los jobs que dependen de
-    # el quedan "skipped", no "failure", y el chequeo de abajo solo mira los needs directos.
-    # Con solo el smoke en la lista, un build roto dejaba correr el pin.
+    # el quedan "skipped", no "failure", y el paso "Elegir" solo ve los needs directos.
+    # Con solo el smoke en la lista, un build roto se publicaba.
     needs: [versions, web, seedsigner, krux, krux-smoke, jade, seedtool, kern, kern-manifest,
             kern-smoke, passport, passport-manifest, donate, goldfish, goldfish-manifest,
             goldfish-smoke, specter, specter-manifest, specter-smoke, dove, dove-manifest,
             dove-smoke]
     # Corre aunque se hayan salteado builds (los jobs que no cambiaron quedan "skipped"),
-    # pero no si alguno fallo. El sed es idempotente: para una imagen que no se reconstruyo,
-    # su tag en GHCR sigue apuntando al digest que ya esta en el compose.
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
+    # y tambien si fallo una app: esa no se publica (paso "Elegir") y no frena a las demas. La
+    # imagen "web" es de todas, asi que si falla no se publica nada. El sed es idempotente: para
+    # una imagen que no se reconstruyo, su tag en GHCR sigue apuntando al digest del compose.
+    if: ${{ !cancelled() && needs.versions.result == 'success' && !contains(fromJSON('["failure","cancelled"]'), needs.web.result) }}
     # Serializa solo el pin, no los builds (que tardan ~1 h): dos corridas escribiendo
     # los mismos docker-compose.yml se pisaban y la segunda fallaba al pushear.
     concurrency:
@@ -975,13 +977,40 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Los jobs de una app se llaman <clave>, <clave>-manifest y <clave>-smoke.
+      - name: Elegir que apps publicar
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          git fetch -q --depth 1 origin "$GITHUB_SHA"
+          git show "${GITHUB_SHA}:versions.yml" > /tmp/run-versions.yml
+          : > /tmp/keys
+          for key in $(yq '.firmwares | keys | .[]' versions.yml); do
+            if jq -e --arg k "$key" '[.[$k, $k + "-manifest", $k + "-smoke"].result?]
+                 | any(. == "failure" or . == "cancelled")' <<< "$NEEDS" > /dev/null; then
+              echo "::warning::${key}: fallo su build o su smoke, no se publica"
+              continue
+            fi
+            # La rama pudo avanzar durante el build: una version que esta corrida no construyo
+            # la publica la corrida que la esta probando.
+            q=".firmwares.${key} | [.tag, .version] | join(\" \")"
+            if [ "$(yq "$q" versions.yml)" != "$(yq "$q" /tmp/run-versions.yml)" ]; then
+              echo "${key}: cambio de version durante el build, la publica otra corrida"
+              continue
+            fi
+            echo "$key" >> /tmp/keys
+          done
+
       - name: Pin digests in docker-compose.yml
         env:
           OWNER: ${{ needs.versions.outputs.owner }}
         run: |
           set -euo pipefail
           # Recorre todas las imagenes de versions.yml, asi una app nueva no necesita tocar esto.
-          yq '.firmwares[] | .version as $v | .images[] | $v + " " + .' versions.yml |
+          while read -r key; do
+            yq ".firmwares.${key} | .version as \$v | .images[] | \$v + \" \" + ." versions.yml
+          done < /tmp/keys |
           while read -r tag repo; do
             image="${REGISTRY}/${OWNER}/${repo}"
             digest=$(docker buildx imagetools inspect "${image}:${tag}" --format '{{.Manifest.Digest}}')
@@ -999,9 +1028,12 @@ jobs:
         run: |
           set -euo pipefail
           # select(.app): la entrada "web" es una imagen compartida, sin manifest propio.
-          yq '.firmwares[] | select(.app) | .app + " " + (.app_version // .version)' versions.yml |
-          while read -r app version; do
+          while read -r key; do
+            yq ".firmwares.${key} | select(.app) | .app + \" \" + (.app_version // .version) + \" \" + .repo + \" \" + .tag" versions.yml
+          done < /tmp/keys |
+          while read -r app version repo tag; do
             grep -q '^version: ' "${app}/umbrel-app.yml" || { echo "${app}: sin version:" >&2; exit 1; }
+            python3 scripts/release-notes.py "${app}/umbrel-app.yml" "$version" "$repo" "$tag"
             sed -i -E "s#^(version: ).*#\\1\"${version}\"#" "${app}/umbrel-app.yml"
             echo "${app} ${version}"
           done
@@ -1021,3 +1053,21 @@ jobs:
             git pull --rebase origin "${{ github.ref_name }}"
           done
           git push
+
+  # Los bumps diarios no los mira nadie: si algo falla, que quede un issue avisando.
+  alert:
+    needs: pin
+    if: ${{ failure() && github.actor == 'github-actions[bot]' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Fallo una actualizacion automatica
+          BODY: "La app que fallo sigue en su version anterior; las demas se publicaron. Corrida: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          set -euo pipefail
+          n=$(gh issue list --state open --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$BODY"; else gh issue create --title "$TITLE" --body "$BODY"; fi

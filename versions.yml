@@ -1,7 +1,7 @@
 # Fuente unica de verdad de los firmwares upstream que empaquetamos.
 # Una entrada por app. Al cambiar un "tag" aca, el workflow "Build app images" reconstruye
-# las imagenes y repinnea sus digests en los docker-compose.yml. El bump lo suele proponer
-# el workflow "Check upstream releases" con un pull request.
+# las imagenes y repinnea sus digests en los docker-compose.yml. El bump lo hace solo
+# el workflow "Check upstream releases", una vez por dia.
 #
 # Campos:
 #   repo         repositorio upstream en GitHub
@@ -65,7 +65,7 @@ firmwares:
     build_arg: JADE_VERSION
     images: [jade-sim]
   kern:
-    # Kern publica seguido (0.0.x cada pocos dias). El PR del chequeo diario no pide prueba
+    # Kern publica seguido (0.0.x cada pocos dias). El bump del chequeo diario no pide prueba
     # manual: el job "kern-smoke" de images.yml recorre el simulador y firma un PSBT.
     repo: odudex/Kern
     tag_filter: '^[0-9]+\.[0-9]+\.[0-9]+$'
@@ -99,7 +99,7 @@ firmwares:
     images: [seedtool]
   goldfish:
     # Los tags dove-v* son de la app companion (Dove), que tiene su propia entrada: el filtro los
-    # deja afuera. El PR del chequeo diario no pide prueba manual: el job "goldfish-smoke" de
+    # deja afuera. El bump del chequeo diario no pide prueba manual: el job "goldfish-smoke" de
     # images.yml carga la seed por SeedQR, firma un PSBT y verifica la firma.
     repo: getAlby/goldfish
     tag_filter: '^v[0-9]+\.[0-9]+\.[0-9]+$'
@@ -111,7 +111,7 @@ firmwares:
     build_arg: GOLDFISH_TAG
     images: [goldfish-sim]
   specter:
-    # El PR del chequeo diario no pide prueba manual: el job "specter-smoke" de images.yml
+    # El bump del chequeo diario no pide prueba manual: el job "specter-smoke" de images.yml
     # carga la seed por el lector de QR, firma un PSBT y verifica la firma. El filtro deja
     # afuera los -rc.
     repo: cryptoadvance/specter-diy
@@ -124,7 +124,7 @@ firmwares:
     build_arg: SPECTER_TAG
     images: [specter-sim]
   dove:
-    # La billetera companion de Goldfish: mismo repo, tags propios. El PR del chequeo diario no
+    # La billetera companion de Goldfish: mismo repo, tags propios. El bump del chequeo diario no
     # pide prueba manual: el job "dove-smoke" vincula una clave, firma con el simulador de
     # Goldfish y transmite a un nodo de prueba.
     repo: getAlby/goldfish
