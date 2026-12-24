@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-kern
 category: Bitcoin
 name: Kern
-version: "0.0.23-6"
+version: "0.0.24"
 tagline: Experimental Kern signer in your browser, no ESP32-P4 / El firmador experimental Kern en tu navegador, sin ESP32-P4
 description: >-
   WARNING: Kern is a research and development project, not a product. Its own author publishes
@@ -100,98 +100,14 @@ description: >-
   viviría en el eFuse del chip acá es una constante fija (así que las palabras anti-phishing
   tampoco son las que te mostraría un dispositivo de verdad).
 releaseNotes: >-
-  New: the signed PSBT shows up on the page with its own Download button.
-
-
-  New: the steps to sign (seed, PSBT, signed) are always visible on the page.
-
-
-  New: the page says so when it loses the connection with the simulator, and when the file you
-  picked can't be shown to the camera (a broken PSBT, for example).
-
-
-  Better on phones: the file picker and the device's screen fit together without scrolling,
-  buttons are bigger, and the controls are labelled for screen readers.
-
-
-  Change: the camera no longer picks a file by itself. It starts with none until you choose one.
-
-
-  Fix: if the internal display server stopped, the screen stayed frozen. The app now restarts by
-  itself.
-
-
-  Fix: replacing a file with another of the same name now updates what the camera sees, a huge
-  image no longer disables the camera, and quick taps are no longer lost.
-
-
-  New: with the app open over umbrelOS HTTPS, the camera can use your own webcam (it turns off
-  by itself when the device stops scanning). Over HTTP nothing changes.
-
-
-  Three upstream firmware updates (0.0.21 to 0.0.23):
-
-
-  - Faster everything: BIP-39 seeds derive on the SHA accelerator, and PSBT review, signing and
-  address checks are much quicker (large batch PSBTs no longer freeze the screen).
-
-  - Fix: a BIP-322 message request could be signed as a transaction without showing the message.
-  Owned outputs are now recognised up to address index 1000.
-
-  - Self Test in the pre-login settings, and the address beside its QR can be shown in 4 or 6
-  character blocks.
-
-  - Secure Boot can be enabled from Settings on real hardware. It does nothing in this
-  simulator.
+  Upstream update to 0.0.24. What changed: https://github.com/odudex/Kern/releases/tag/0.0.24
 
 
   --- En español ---
 
 
-  Nuevo: el PSBT firmado aparece en la página con su propio botón Descargar.
+  Actualización a 0.0.24. Qué cambió: https://github.com/odudex/Kern/releases/tag/0.0.24
 
-
-  Nuevo: los pasos para firmar (seed, PSBT, firmado) están siempre a la vista en la página.
-
-
-  Nuevo: la página avisa cuando pierde la conexión con el simulador, y cuando el archivo que
-  elegiste no se le puede mostrar a la cámara (un PSBT roto, por ejemplo).
-
-
-  Mejor en el celular: la lista de archivos y la pantalla del dispositivo entran juntas sin
-  desplazarse, los botones son más grandes y los controles tienen nombre para los lectores de
-  pantalla.
-
-
-  Cambio: la cámara ya no elige un archivo sola. Arranca sin ninguno hasta que elijas uno.
-
-
-  Arreglo: si se caía el servidor gráfico interno, la pantalla quedaba congelada. Ahora la app se
-  reinicia sola.
-
-
-  Arreglo: al reemplazar un archivo por otro con el mismo nombre, la cámara ahora ve el nuevo; una
-  imagen gigante ya no la deja sin funcionar, y no se pierden los toques rápidos.
-
-
-  Nuevo: con la app abierta por el HTTPS de umbrelOS, la cámara puede usar tu propia webcam (se
-  apaga sola cuando el dispositivo deja de escanear). Por HTTP no cambia nada.
-
-
-  Tres actualizaciones del firmware (0.0.21 a 0.0.23):
-
-
-  - Todo más rápido: la seed BIP-39 se deriva en el acelerador SHA, y revisar y firmar PSBTs y
-  chequear direcciones es mucho más rápido (los PSBT grandes ya no congelan la pantalla).
-
-  - Corrección: un pedido de mensaje BIP-322 podía firmarse como transacción sin mostrar el
-  mensaje. Las salidas propias se reconocen hasta el índice de dirección 1000.
-
-  - Self Test en los ajustes previos al login, y la dirección junto a su QR se puede ver en
-  bloques de 4 o 6 caracteres.
-
-  - En el dispositivo real se puede activar Secure Boot desde los ajustes. En este simulador no
-  tiene efecto.
 developer: odudex (firmware) / NubeApps (paquete)
 website: https://github.com/odudex/Kern
 dependencies: []

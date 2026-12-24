@@ -23,7 +23,7 @@ services:
       - files
 
   sim:
-    image: ghcr.io/johnysats/kern-sim:0.0.23-6@sha256:b03252f64c5d576b8e978f56b51377b1b4b61b8e068a517e444ff27c6a7db387
+    image: ghcr.io/johnysats/kern-sim:0.0.24@sha256:d13cc305db776af00cc91d1201f83a125b05036bc612a00e99917782904b70fe
     user: "1000:1000"
     init: true
     restart: on-failure

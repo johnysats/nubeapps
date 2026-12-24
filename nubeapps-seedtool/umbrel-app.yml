@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-seedtool
 category: Bitcoin
 name: Bitcoin Seed Tool en Español
-version: "2.4.1"
+version: "2.4.2"
 tagline: Learn how seeds, entropy and derivation work / Aprendé cómo funcionan las seeds, la entropía y la derivación
 description: >-
   WARNING: this is a learning and verification tool that runs in your browser. It is not a
@@ -96,28 +96,14 @@ description: >-
   - Dos funciones sí tocan la red desde tu navegador: los avatares PayNym (con un checkbox que
   hay que marcar) y el resolver DNS de BIP-353. Todo lo demás es local.
 releaseNotes: >-
-  Upstream update to 2.4.1: mobile layout fixes and one SeedQR button. No changes to how seeds,
-  keys or addresses are generated.
-
-
-  - A single SeedQR button, with a switch between SeedQR and Compact SeedQR that remembers your
-  choice (also for BIP-85 child seeds and Seed XOR shares).
-
-  - On phones: word boxes, seed cards, dropdowns and text boxes no longer overflow or get cut.
+  Upstream update to 2.4.2. What changed: https://github.com/BitcoinQnA/seedtool/releases/tag/2.4.2
 
 
   --- En español ---
 
 
-  Actualización a 2.4.1: arreglos de diseño en el celular y un solo botón de SeedQR. No cambia
-  cómo se generan las seeds, las claves ni las direcciones.
+  Actualización a 2.4.2. Qué cambió: https://github.com/BitcoinQnA/seedtool/releases/tag/2.4.2
 
-
-  - Un solo botón SeedQR, con un selector entre SeedQR y Compact SeedQR que recuerda tu elección
-  (también para seeds hijas BIP-85 y partes de Seed XOR).
-
-  - En el celular: las casillas de palabras, las tarjetas de seed, los desplegables y los
-  cuadros de texto ya no se desbordan ni se cortan.
 developer: Bitcoin QnA / SuperPhatArrow (herramienta) / NubeApps (paquete)
 website: https://bitcoiner.guide/seed
 dependencies: []
