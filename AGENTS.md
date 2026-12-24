@@ -30,6 +30,7 @@ una app instalable. `id` del store: `nubeapps` (prefija obligatoriamente cada ap
 | `nubeapps-donate/` | app: página para donar al mantenedor del store (widget de Blink) |
 | `images/donate/` | nginx + el widget de Blink vendorizado y despojado de sus llamadas externas |
 | `images/*/help/` | `LEEME.txt` + `ejemplo-seed-publica.txt`, sembrados en la carpeta compartida |
+| `images/smokelib.py` | lo común de los smoke de seedsigner, jade y passport |
 | `versions.yml` | tags upstream que se empaquetan (fuente única de verdad) |
 | `.github/workflows/images.yml` | build multi-arch en runners nativos → GHCR + pin de digests |
 | `.github/workflows/upstream-check.yml` | chequeo diario de releases upstream → bump en `main` + build, sin intervención |
@@ -825,8 +826,11 @@ app, el `ARG` del Dockerfile y las imágenes de GHCR que se tagean con esa versi
    inglés y español. Si las notas ya nombran la versión nueva (escritas a mano), quedan como están.
 4. **Una app cuyo build o smoke falla no se publica, y no frena a las demás**: sigue en su versión
    anterior y el job `alert` abre un issue. El chequeo diario la
-   reintenta: dispara el build mientras algún manifest no tenga la versión de `versions.yml`. `seedsigner`, `jade`, `passport` y `seedtool` no tienen smoke: ahí un bump sale con
-   que compile.
+   reintenta: dispara el build mientras algún manifest no tenga la versión de `versions.yml`. Todas las apps con bump automático tienen smoke
+   (`images/<img>/smoke.py`): los siete simuladores firman un PSBT y se verifica la firma, Dove firma y
+   transmite, y Seed Tool carga la seed pública y tiene que derivar la dirección de la BIP-84. Los de
+   seedsigner, jade y passport comparten `images/smokelib.py`; los demás son autocontenidos. Si un
+   bump cambia un menú, el smoke falla y hay que ajustar sus teclas mirando las capturas.
 
    **Al probar a mano, el smoke solo vale si el build anduvo**: corre contra `<img>:test`, así que con un build
    fallido prueba la imagen del build anterior y da verde. Chequear el exit de `docker build`

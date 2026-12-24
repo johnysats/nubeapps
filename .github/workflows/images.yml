@@ -154,12 +154,12 @@ jobs:
 
           {
             echo "web=$(changed images/sim-web web web)"
-            echo "seedsigner=$(changed images/seedsigner-sim seedsigner seedsigner)"
+            echo "seedsigner=$(changed images/seedsigner-sim seedsigner seedsigner seedsigner-smoke)"
             echo "krux=$(changed images/krux-sim krux krux krux-smoke)"
-            echo "jade=$(changed images/jade-sim jade jade)"
-            echo "seedtool=$(changed images/seedtool seedtool seedtool)"
+            echo "jade=$(changed images/jade-sim jade jade jade-smoke)"
+            echo "seedtool=$(changed images/seedtool seedtool seedtool seedtool-smoke)"
             echo "kern=$(changed images/kern-sim kern kern kern-manifest kern-smoke)"
-            echo "passport=$(changed images/passport-sim passport passport passport-manifest)"
+            echo "passport=$(changed images/passport-sim passport passport passport-manifest passport-smoke)"
             echo "donate=$(changed images/donate donate donate)"
             echo "goldfish=$(changed images/goldfish-sim goldfish goldfish goldfish-manifest goldfish-smoke)"
             echo "specter=$(changed images/specter-sim specter specter specter-manifest specter-smoke)"
@@ -223,6 +223,40 @@ jobs:
           cache-to: type=gha,mode=max,scope=seedsigner
           push: true
           tags: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/seedsigner-sim:${{ needs.versions.outputs.seedsigner_version }}
+
+  # Carga la seed, firma un PSBT y verifica la firma: lo que habilita publicar un bump solo.
+  seedsigner-smoke:
+    needs: [versions, seedsigner]
+    if: needs.versions.outputs.build_seedsigner == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pillow embit
+
+      - env:
+          IMAGE: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/seedsigner-sim:${{ needs.versions.outputs.seedsigner_version }}
+        run: |
+          mkdir -p /tmp/seedsigner-shots
+          python3 images/seedsigner-sim/smoke.py "$IMAGE" --shots /tmp/seedsigner-shots
+
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seedsigner-smoke-capturas
+          path: /tmp/seedsigner-shots
+          retention-days: 7
 
   # Simulador de Krux: los mocks de upstream son python puro y lo unico nativo es el modulo
   # uUR (un .c chico), asi que QEMU alcanza igual que con seedsigner.
@@ -341,6 +375,40 @@ jobs:
           push: true
           tags: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/jade-sim:${{ needs.versions.outputs.jade_version }}
 
+  # Como seedsigner-smoke, leyendo el firmado del QR de la pantalla.
+  jade-smoke:
+    needs: [versions, jade]
+    if: needs.versions.outputs.build_jade == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pillow embit
+
+      - env:
+          IMAGE: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/jade-sim:${{ needs.versions.outputs.jade_version }}
+        run: |
+          mkdir -p /tmp/jade-shots
+          python3 images/jade-sim/smoke.py "$IMAGE" --shots /tmp/jade-shots
+
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jade-smoke-capturas
+          path: /tmp/jade-shots
+          retention-days: 7
+
   # Bitcoin Seed Tool: la imagen es nginx + un HTML descargado y verificado por firma.
   # Nada compila, asi que no hace falta QEMU: el stage que descarga corre en la plataforma
   # del builder y el resto es COPY.
@@ -369,6 +437,40 @@ jobs:
           build-args: SEEDTOOL_TAG=${{ needs.versions.outputs.seedtool_tag }}
           push: true
           tags: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/seedtool:${{ needs.versions.outputs.seedtool_version }}
+
+  # Carga la seed publica en un navegador, por HTTP como en Umbrel, y mira la direccion derivada.
+  seedtool-smoke:
+    needs: [versions, seedtool]
+    if: needs.versions.outputs.build_seedtool == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet playwright && playwright install --with-deps chromium-headless-shell
+
+      - env:
+          IMAGE: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/seedtool:${{ needs.versions.outputs.seedtool_version }}
+        run: |
+          mkdir -p /tmp/seedtool-shots
+          python3 images/seedtool/smoke.py "$IMAGE" --shots /tmp/seedtool-shots
+
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seedtool-smoke-capturas
+          path: /tmp/seedtool-shots
+          retention-days: 7
 
   # Pagina de donacion: nginx + el widget de Blink descargado por commit pinneado. Nada
   # compila, igual que seedtool.
@@ -596,6 +698,40 @@ jobs:
           docker buildx imagetools create -t "${IMAGE}:${PASSPORT_VERSION}" \
             $(printf "${IMAGE}@sha256:%s " *)
           docker buildx imagetools inspect "${IMAGE}:${PASSPORT_VERSION}"
+
+  # Como seedsigner-smoke, con el PIN y el onboarding.
+  passport-smoke:
+    needs: [versions, passport-manifest]
+    if: needs.versions.outputs.build_passport == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pillow embit
+
+      - env:
+          IMAGE: ${{ env.REGISTRY }}/${{ needs.versions.outputs.owner }}/passport-sim:${{ needs.versions.outputs.passport_version }}
+        run: |
+          mkdir -p /tmp/passport-shots
+          python3 images/passport-sim/smoke.py "$IMAGE" --shots /tmp/passport-shots
+
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: passport-smoke-capturas
+          path: /tmp/passport-shots
+          retention-days: 7
 
   # Umbrel exige el digest del indice multi-arch pinneado en el compose. Lo escribe el CI
   # para que no haya que copiarlo a mano ni se desincronicen las apps (comparten sim-web).
@@ -948,10 +1084,10 @@ jobs:
     # Cada eslabon de cada cadena va explicito: si un build falla, los jobs que dependen de
     # el quedan "skipped", no "failure", y el paso "Elegir" solo ve los needs directos.
     # Con solo el smoke en la lista, un build roto se publicaba.
-    needs: [versions, web, seedsigner, krux, krux-smoke, jade, seedtool, kern, kern-manifest,
-            kern-smoke, passport, passport-manifest, donate, goldfish, goldfish-manifest,
-            goldfish-smoke, specter, specter-manifest, specter-smoke, dove, dove-manifest,
-            dove-smoke]
+    needs: [versions, web, seedsigner, seedsigner-smoke, krux, krux-smoke, jade, jade-smoke,
+            seedtool, seedtool-smoke, kern, kern-manifest, kern-smoke, passport, passport-manifest,
+            passport-smoke, donate, goldfish, goldfish-manifest, goldfish-smoke, specter,
+            specter-manifest, specter-smoke, dove, dove-manifest, dove-smoke]
     # Corre aunque se hayan salteado builds (los jobs que no cambiaron quedan "skipped"),
     # y tambien si fallo una app: esa no se publica (paso "Elegir") y no frena a las demas. La
     # imagen "web" es de todas, asi que si falla no se publica nada. El sed es idempotente: para
