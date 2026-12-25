@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-goldfish
 category: Bitcoin
 name: Goldfish
-version: "0.5.2-6"
+version: "0.6.0"
 tagline: The Goldfish stateless signer in your browser, no device needed / El firmador sin memoria Goldfish en tu navegador, sin dispositivo
 description: >-
   WARNING: this is a simulator, not a hardware wallet. The real Goldfish is built so the seed
@@ -84,67 +84,14 @@ description: >-
   recepción, crea seeds nuevas con dados, monedas o palabras sorteadas y deriva seeds hijas
   BIP-85.
 releaseNotes: >-
-  New: the signed PSBT shows up on the page with its own Download button.
-
-
-  New: the steps to sign (seed, PSBT, signed) are always visible on the page.
-
-
-  New: the page says so when it loses the connection with the simulator, and when the file you
-  picked can't be shown to the camera (a broken PSBT, for example).
-
-
-  Better on phones: the file picker and the device's screen fit together without scrolling,
-  buttons are bigger, and the controls are labelled for screen readers.
-
-
-  Fix: if the internal display server stopped, the screen stayed frozen. The app now restarts by
-  itself.
-
-
-  Fix: a stalled connection no longer blocks the taps that come after it.
-
-
-  Fix: replacing a file with another of the same name now updates what the camera sees, and a PSBT
-  read by the webcam is no longer saved with the name of another file.
-
-
-  The browser webcam now turns off by itself when the device stops scanning (the camera light no
-  longer stays on), and turns back on when you open a scan screen again.
+  Upstream update to 0.6.0. What changed: https://github.com/getAlby/goldfish/releases/tag/v0.6.0
 
 
   --- En español ---
 
 
-  Nuevo: el PSBT firmado aparece en la página con su propio botón Descargar.
+  Actualización a 0.6.0. Qué cambió: https://github.com/getAlby/goldfish/releases/tag/v0.6.0
 
-
-  Nuevo: los pasos para firmar (seed, PSBT, firmado) están siempre a la vista en la página.
-
-
-  Nuevo: la página avisa cuando pierde la conexión con el simulador, y cuando el archivo que
-  elegiste no se le puede mostrar a la cámara (un PSBT roto, por ejemplo).
-
-
-  Mejor en el celular: la lista de archivos y la pantalla del dispositivo entran juntas sin
-  desplazarse, los botones son más grandes y los controles tienen nombre para los lectores de
-  pantalla.
-
-
-  Arreglo: si se caía el servidor gráfico interno, la pantalla quedaba congelada. Ahora la app se
-  reinicia sola.
-
-
-  Arreglo: una conexión trabada ya no frena los toques siguientes.
-
-
-  Arreglo: al reemplazar un archivo por otro con el mismo nombre, la cámara ahora ve el nuevo, y un
-  PSBT leído por la webcam ya no se guarda con el nombre de otro archivo.
-
-
-  La webcam del navegador ahora se apaga sola cuando el dispositivo deja de escanear (ya no
-  queda la luz de la cámara prendida) y se vuelve a prender cuando abrís otra pantalla de
-  escaneo.
 developer: Alby (firmware) / NubeApps (paquete)
 website: https://goldfish.getalby.com
 dependencies: []

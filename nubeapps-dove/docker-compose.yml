@@ -10,7 +10,7 @@ services:
   # Un solo contenedor: la app sirve su propia pagina, y los archivos entran y salen por el
   # navegador (no hay carpeta /files).
   web:
-    image: ghcr.io/johnysats/dove:0.4.0@sha256:fa4fb9569faf5c737889fe4d77783ed1c1e49bdc68c5d983c249bf5fe4c9d529
+    image: ghcr.io/johnysats/dove:0.5.0@sha256:72cc7159a6c2571b4d06e7673104903edb19d49f6982c8b31a67677e5e143c8d
     user: "1000:1000"
     init: true
     restart: on-failure

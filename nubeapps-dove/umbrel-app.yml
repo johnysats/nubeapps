@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-dove
 category: Bitcoin
 name: Dove
-version: "0.4.0-1"
+version: "0.5.0"
 tagline: The watch-only wallet for Goldfish and SeedSigner, on your Umbrel / La billetera watch-only para Goldfish y SeedSigner, en tu Umbrel
 description: >-
   WARNING: unlike the simulators in this store, this is a real wallet, and a very new one (its
@@ -87,15 +87,14 @@ description: >-
 
   La app está solo en inglés.
 releaseNotes: >-
-  You can now connect to your Umbrel's Electrs with the address it shows, with tcp:// in front:
-  tcp://umbrel.local:50001. Before, only its internal IP worked. Dove itself is still 0.4.0.
+  Upstream update to 0.5.0. What changed: https://github.com/getAlby/goldfish/releases/tag/dove-v0.5.0
 
 
   --- En español ---
 
 
-  Ahora podés conectarte al Electrs de tu Umbrel con la dirección que muestra, con tcp://
-  adelante: tcp://umbrel.local:50001. Antes solo andaba su IP interna. Dove sigue siendo la 0.4.0.
+  Actualización a 0.5.0. Qué cambió: https://github.com/getAlby/goldfish/releases/tag/dove-v0.5.0
+
 developer: Alby (app) / NubeApps (paquete)
 website: https://goldfish.getalby.com/wallet
 dependencies: []
