@@ -2,7 +2,7 @@
 # Umbrel no permite `build:` en los compose: la imagen tiene que venir hecha y multi-arch.
 # El simulador es C++ nativo (LVGL + libwally) y compila en un par de minutos, asi que se
 # construye nativo en cada arquitectura.
-ARG GOLDFISH_TAG=v0.5.2
+ARG GOLDFISH_TAG=v0.6.0
 
 FROM python:3.12-slim-bookworm AS builder
 ARG GOLDFISH_TAG

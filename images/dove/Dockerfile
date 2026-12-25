@@ -5,7 +5,7 @@
 # misma interfaz por HTTP y toman la camara del navegador. No queda WebKit ni GTK en la imagen.
 
 FROM rust:1.100.1-slim-bookworm AS build
-ARG DOVE_TAG=dove-v0.4.0
+ARG DOVE_TAG=dove-v0.5.0
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates build-essential cmake perl pkg-config \
  && rm -rf /var/lib/apt/lists/*
 RUN git clone --quiet --depth 1 --branch "$DOVE_TAG" https://github.com/getAlby/goldfish /src
