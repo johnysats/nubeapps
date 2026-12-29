@@ -9,6 +9,8 @@ docker build -t anonpdf .
 docker run -d --init --read-only --tmpfs /tmp --cap-drop ALL --memory 4g -p 127.0.0.1:8002:8002 anonpdf
 ```
 
+`ANONPDF_MAX_JOBS` es cuántos PDFs procesa a la vez (2 por defecto); cada uno puede usar hasta 1,3 GB.
+
 AnonPDF no tiene login: no publiques el puerto en una red que no controles.
 
 ## Instalación sin Docker

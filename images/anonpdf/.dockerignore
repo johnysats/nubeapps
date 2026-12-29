@@ -10,3 +10,4 @@
 !job_warmup.py
 !healthcheck.py
 !templates/
+!LICENSE

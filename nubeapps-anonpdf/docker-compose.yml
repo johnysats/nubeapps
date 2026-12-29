@@ -1,0 +1,29 @@
+version: "3.7"
+
+services:
+
+  app_proxy:
+    environment:
+      APP_HOST: nubeapps-anonpdf_web_1
+      APP_PORT: 8002
+
+  # Un unico servicio, sin bind mounts: los PDF viven solo en memoria y nada se escribe a disco.
+  web:
+    image: ghcr.io/johnysats/anonpdf:1.0.0
+    # healthcheck.py mata un servidor colgado: sale con error y Docker lo vuelve a levantar.
+    # Necesita init: desde adentro no se le puede mandar una senal al PID 1.
+    restart: on-failure
+    init: true
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 3g
+    pids_limit: 128
+    environment:
+      # Un PDF por vez: cada analisis puede usar hasta 1,3 GB y hay Umbrel con 4 GB en total.
+      ANONPDF_MAX_JOBS: "1"

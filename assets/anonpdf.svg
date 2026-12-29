@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <rect width="256" height="256" rx="56" fill="#16181d"/>
+  <!-- la marca de la app: una pagina con un renglon tachado -->
+  <path d="M80 36h64l48 48v120a16 16 0 0 1-16 16H80a16 16 0 0 1-16-16V52a16 16 0 0 1 16-16z" fill="#3d68e6"/>
+  <path d="M144 36l48 48h-36a12 12 0 0 1-12-12z" fill="#8fa8ff"/>
+  <path d="M92 100h48M92 180h72" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+  <rect x="84" y="122" width="88" height="34" rx="4" fill="#0f1115"/>
+</svg>

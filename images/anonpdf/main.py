@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
 import threading
 import time
 import uuid
@@ -53,7 +54,7 @@ MultiPartParser.spool_max_size = MAX_UPLOAD_BYTES + 1024 * 1024
 # Heavy jobs (analysis, redaction) peak at hundreds of MB each; the container
 # is capped at 4 GB. A job over its limits is killed alone (see jobs.py).
 # Reverse proxies often give up at 100 s, so waiting plus working must stay below that.
-MAX_CONCURRENT_JOBS = 2
+MAX_CONCURRENT_JOBS = int(os.environ.get("ANONPDF_MAX_JOBS", "2"))
 JOB_WAIT_SECONDS = 20
 JOB_SECONDS = 75
 JOB_MEMORY_BYTES = 1280 * 1024 * 1024

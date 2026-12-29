@@ -29,6 +29,8 @@ una app instalable. `id` del store: `nubeapps` (prefija obligatoriamente cada ap
 | `images/dove/` | Dove (Rust/Tauri) sin parchear + los crates falsos de `shim/` que la sirven por web |
 | `nubeapps-donate/` | app: página para donar al mantenedor del store (widget de Blink) |
 | `images/donate/` | nginx + el widget de Blink vendorizado y despojado de sus llamadas externas |
+| `nubeapps-anonpdf/` | app: AnonPDF, borra los datos personales de un PDF |
+| `images/anonpdf/` | el código de AnonPDF (propio, no hay upstream), con sus tests y su licencia AGPL |
 | `images/*/help/` | `LEEME.txt` + `ejemplo-seed-publica.txt`, sembrados en la carpeta compartida |
 | `images/smokelib.py` | lo común de los smoke de seedsigner, jade y passport |
 | `versions.yml` | tags upstream que se empaquetan (fuente única de verdad) |
@@ -804,6 +806,53 @@ python3 images/dove/smoke.py dove:test ghcr.io/johnysats/goldfish-sim:0.5.2-1 --
 docker run -d --name dvtest --user 1000:1000 -p 127.0.0.1:18622:8080 \
   --tmpfs /run/dove:uid=1000,gid=1000 dove:test
 curl -XPOST -H "X-Dove: 1" localhost:18622/api/invoke/startup -d '{}'   # cualquier comando
+```
+
+## nubeapps-anonpdf
+
+```
+app_proxy → web (FastAPI, :8002)   sin bind mounts: los PDF viven solo en memoria
+```
+
+El código es nuestro y **esta carpeta es el único lugar donde se edita**: cualquier otra instalación
+usa la imagen publicada. `images/anonpdf/` tiene licencia propia (AGPL-3.0, la piden PyMuPDF y el
+modelo de español), por eso la página de inicio enlaza al código.
+
+| Archivo | Responsabilidad |
+|---|---|
+| `main.py` | FastAPI y el store en memoria; nunca abre un PDF |
+| `jobs.py` | un proceso descartable por PDF, con límite de tiempo y memoria |
+| `redactor.py` | texto → cajas, borrado real y control final que falla cerrado |
+| `pii.py`, `ner.py` | detección por regex y por modelos de lenguaje |
+| `statement.py` | extractos de tarjeta: qué dejar visible y el CSV |
+| `i18n.py` | el texto en español es la clave; un test falla si falta la traducción |
+
+Decisiones que no son obvias:
+
+- **Nada de datos reales ni nombres de bancos, comercios o empresas** en código, tests o commits. Los
+  formatos de extracto se llaman layout A, B, C y D. Lo que no se reconoce se tacha: tachar de más
+  es el error seguro.
+- **Publicar una versión**: subir `tag` y `version` juntos en `versions.yml` y escribir a mano las
+  `releaseNotes` nombrando esa versión. Si no la nombran, el `pin` las reemplaza por un link a un
+  release que no existe.
+- **Un PDF por vez** (`ANONPDF_MAX_JOBS=1` en el compose): cada análisis puede sumar 1,3 GB a los
+  740 MB que ocupan los modelos en reposo.
+- **`init: true` y `restart: on-failure`** van juntos: `healthcheck.py` mata un servidor colgado y
+  Docker lo vuelve a levantar.
+- **La red de Umbrel tiene salida a internet** y es compartida con las demás apps: la app no hace
+  conexiones, pero el contenedor no está aislado. No prometerlo en los textos.
+- El smoke saltea las fuentes incrustadas al buscar restos: su tabla de caracteres siempre contiene
+  `0123456789`.
+
+Corre en CI como `anonpdf-smoke` (~1 min): los tests dentro de la imagen y un contrato anonimizado
+desde el navegador. `test_ui.py` no corre en CI: correrlo a mano al tocar `templates/`.
+
+```sh
+cd images/anonpdf && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m spacy download es_core_news_md && .venv/bin/python -m spacy download en_core_web_md
+.venv/bin/python -m playwright install chromium
+.venv/bin/python test_anonpdf.py; .venv/bin/python test_statements.py; .venv/bin/python test_ui.py
+docker build -t anonpdf:test . && .venv/bin/python smoke.py anonpdf:test --shots /tmp/shots
 ```
 
 ## Actualizar el firmware

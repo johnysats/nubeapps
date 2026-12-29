@@ -153,3 +153,15 @@ firmwares:
     dockerfile: images/donate/Dockerfile
     build_arg: DONATE_JS_COMMIT
     images: [donate]
+  anonpdf:
+    # El codigo es nuestro y vive en images/anonpdf: no hay upstream que mirar. Una version nueva
+    # se publica subiendo "tag" y "version" juntos, con las releaseNotes del manifest escritas a
+    # mano y nombrando esa version (si no, el pin las reemplaza por un link que no existe).
+    repo: johnysats/nubeapps
+    auto_bump: false
+    tag: "1.0.0"
+    version_from: tag
+    version: "1.0.0"
+    app: nubeapps-anonpdf
+    dockerfile: images/anonpdf/Dockerfile
+    images: [anonpdf]

@@ -10,9 +10,9 @@ App store comunitario para [umbrelOS](https://umbrel.com). Cada subcarpeta `nube
 app instalable desde Umbrel.
 
 > **Nota:** este store no es oficial ni está afiliado a Umbrel. Lo mantengo yo solo,
-> independiente del store oficial. Por ahora las apps son simuladores de hardware de Bitcoin,
-> pensados para aprender y probar sin tocar fondos ni seeds reales, pero la idea es ir sumando
-> también otras herramientas y utilidades sin relación con Bitcoin.
+> independiente del store oficial. La mayoría de las apps son simuladores de hardware de Bitcoin,
+> pensados para aprender y probar sin tocar fondos ni seeds reales, y de a poco se suman otras
+> herramientas y utilidades sin relación con Bitcoin.
 
 ## Instalar el store
 
@@ -32,6 +32,7 @@ En umbrelOS: **App Store → Community App Store → Add** y pegar la URL de est
 | <img height="30" src="assets/goldfish.svg" /> | [Goldfish Simulator](nubeapps-goldfish/) | Simulador Goldfish (Alby): el firmador sin memoria, todo táctil, con el PSBT firmado guardado desde la pantalla; escanea con tu webcam (por HTTPS) o desde los archivos de `/files` | 8620 |
 | <img height="30" src="assets/specter.svg" /> | [Specter DIY Simulator](nubeapps-specter/) | Simulador Specter DIY en el navegador: pantalla táctil, MicroSD en `/files` y lector de QR que lee tu webcam (por HTTPS) o esos archivos | 8621 |
 | <img height="30" src="assets/dove.svg" /> | [Dove](nubeapps-dove/) | Billetera watch-only de Alby para Goldfish y SeedSigner: tu nodo, un servidor o la red Bitcoin por Tor, y firma por QR con la webcam. No es un simulador | 8622 |
+| <img height="30" src="assets/anonpdf.svg" /> | [AnonPDF](nubeapps-anonpdf/) | Encuentra los datos personales de un PDF, te deja revisarlos y los borra del archivo. Corre entero en tu Umbrel, en español e inglés | 8623 |
 
 **Webcam:** el navegador solo la habilita por HTTPS. Abrí la app en `https://umbrel.local:PUERTO`
 y, si aparece una advertencia de privacidad, continuá: es tu propio Umbrel. Instalar el certificado

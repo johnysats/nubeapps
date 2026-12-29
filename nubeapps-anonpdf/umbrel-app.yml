@@ -1,0 +1,121 @@
+manifestVersion: 1
+id: nubeapps-anonpdf
+category: files
+name: AnonPDF
+version: "1.0.0"
+tagline: Remove personal data from your PDFs / Quitá los datos personales de tus PDFs
+description: >-
+  AnonPDF finds personal data in a PDF, lets you review every finding on the page and gives you a
+  copy without it. The data is deleted from the file, not covered with a black box. Everything runs
+  on your Umbrel: your documents are not sent to any outside service.
+
+
+  How it works:
+
+
+  - Upload a PDF of up to 50 MB. It finds names, places, organizations, emails, phone numbers,
+  cards, bank accounts, ID and tax numbers, IP addresses and dates of birth
+
+  - Review: keep what is not sensitive, draw a box over anything it missed and choose which images
+  to remove
+
+  - Download the new PDF. Metadata, links, attachments, scripts and hidden text are always cleaned
+
+  - For Spanish credit card statements in guaraníes, it can also export the movements to CSV
+
+
+  Please read before you trust the result:
+
+
+  - Detection helps, it does not guarantee. Some data can be missed: always read the PDF before you
+  share it
+
+  - There is no OCR. In a scanned PDF nothing is found automatically: draw the boxes by hand or
+  remove the images
+
+  - It works with documents in Spanish and English, with number formats from Paraguay and the
+  United States. The interface is in both languages
+
+
+  Privacy: documents are kept only in memory, never on disk, and are deleted 15 minutes after the
+  last use or as soon as you press the delete button.
+
+
+  Requirements: it uses about 750 MB of RAM when idle and up to 3 GB with a heavy PDF. On an Umbrel
+  with 4 GB in total and many apps it may not be enough. It processes one PDF at a time.
+
+
+  Free software under the AGPL 3.0 license.
+
+
+  --- En español ---
+
+
+  AnonPDF encuentra los datos personales de un PDF, te deja revisar cada hallazgo sobre la página y
+  te da una copia sin ellos. Los datos se borran del archivo, no quedan tapados con un recuadro
+  negro. Todo corre en tu Umbrel: tus documentos no se envían a ningún servicio externo.
+
+
+  Cómo funciona:
+
+
+  - Subí un PDF de hasta 50 MB. Encuentra nombres, lugares, organizaciones, emails, teléfonos,
+  tarjetas, cuentas bancarias, números de documento e impositivos, direcciones IP y fechas de
+  nacimiento
+
+  - Revisá: conservá lo que no sea sensible, dibujá un recuadro sobre lo que falte y elegí qué
+  imágenes eliminar
+
+  - Descargá el PDF nuevo. Los metadatos, enlaces, adjuntos, scripts y texto oculto se limpian
+  siempre
+
+  - Con extractos de tarjeta de crédito en español y en guaraníes, también exporta los movimientos
+  a CSV
+
+
+  Leé esto antes de confiar en el resultado:
+
+
+  - La detección ayuda, no garantiza. Algún dato puede escaparse: leé siempre el PDF antes de
+  compartirlo
+
+  - No tiene OCR. En un PDF escaneado no encuentra nada automáticamente: dibujá los recuadros a mano
+  o eliminá las imágenes
+
+  - Funciona con documentos en español e inglés, con formatos de números de Paraguay y Estados
+  Unidos. La interfaz está en los dos idiomas
+
+
+  Privacidad: los documentos se guardan solo en memoria, nunca en disco, y se borran 15 minutos
+  después del último uso o apenas tocás el botón de borrar.
+
+
+  Requisitos: usa unos 750 MB de RAM en reposo y hasta 3 GB con un PDF pesado. En un Umbrel con 4 GB
+  en total y muchas apps puede no alcanzar. Procesa un PDF por vez.
+
+
+  Software libre con licencia AGPL 3.0.
+releaseNotes: >-
+  First version, 1.0.0.
+
+
+  --- En español ---
+
+
+  Primera versión, 1.0.0.
+developer: johnysats / NubeApps
+website: https://github.com/johnysats/nubeapps/tree/main/images/anonpdf
+dependencies: []
+repo: https://github.com/johnysats/nubeapps
+support: https://github.com/johnysats/nubeapps/issues
+
+port: 8623
+icon: https://raw.githubusercontent.com/johnysats/nubeapps/main/assets/anonpdf.svg
+gallery: []
+path: ""
+
+defaultUsername: ""
+defaultPassword: ""
+
+submitter: NubeApps
+submission: ""

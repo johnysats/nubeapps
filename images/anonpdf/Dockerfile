@@ -14,6 +14,7 @@ RUN pip install -r requirements.txt \
 
 COPY main.py i18n.py pii.py ner.py redactor.py statement.py jobs.py job_warmup.py healthcheck.py ./
 COPY templates ./templates
+COPY LICENSE ./
 
 RUN useradd --system --uid 10001 anonpdf
 USER anonpdf
