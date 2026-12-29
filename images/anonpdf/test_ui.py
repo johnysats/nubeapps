@@ -939,7 +939,7 @@ def index_checks(ctx, base: str) -> None:
     body = page.locator("body").inner_text()
     sub = page.locator("p.sub").inner_text()
     check("ux1: landing page does not claim local processing", "computadora" not in body and "local" not in body.lower())
-    check("ux1: landing page states where the PDF is processed and for how long it is kept", "en el servidor de AnonPDF" in sub and "solo en memoria" in sub and "15 minutos después del último uso" in sub)
+    check("ux1: landing page states where the PDF is processed and for how long it is kept", "en tu propio servidor" in sub and "solo en memoria" in sub and "15 minutos después del último uso" in sub)
     password = page.get_by_label("Contraseña del PDF")
     check("pw: the password field is masked and optional", password.get_attribute("type") == "password" and password.get_attribute("required") is None)
     page.close()

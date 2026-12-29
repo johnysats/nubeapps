@@ -67,7 +67,7 @@ EN = {
     # Upload page
     "AnonPDF — Anonimizá tus PDFs localmente": "AnonPDF — Anonymize your PDFs locally",
     "Anonimizá tus PDFs": "Anonymize your PDFs",
-    "El archivo se procesa en el servidor de AnonPDF, se guarda solo en memoria y se borra 15 minutos después del último uso.": "The file is processed on the AnonPDF server, kept only in memory and deleted 15 minutes after its last use.",
+    "El archivo se procesa en tu propio servidor, se guarda solo en memoria y se borra 15 minutos después del último uso.": "The file is processed on your own server, kept only in memory and deleted 15 minutes after its last use.",
     "Borramos del servidor el PDF que subiste y el resultado.": "The PDF you uploaded and the result were deleted from the server.",
     "Borrar ahora del servidor": "Delete from the server now",
     "Borra el PDF que subiste y el resultado. Si no lo hacés, se borran solos 15 minutos después del último uso.": "Deletes the PDF you uploaded and the result. Otherwise they are deleted automatically 15 minutes after their last use.",
