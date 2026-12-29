@@ -83,9 +83,12 @@ def browser_run(page):
     check(not left, f"none of them is left anywhere in the downloaded file {left or ''}")
     lost = [i["value"] for i in manifest["keep"] if squash(i["value"]) not in text]
     check(not lost, f"the text that is not sensitive is still there {lost or ''}")
+    status = "url => fetch(url).then(response => response.status)"
+    before = page.evaluate(status, download.value.url)
     page.locator("form.delete button").click()
     page.wait_for_url(lambda url: "/result/" not in url)
-    print("ok: the document is deleted from the server")
+    after = page.evaluate(status, download.value.url)
+    check((before, after) == (200, 404), f"the server no longer has the document after deleting it ({before}, {after})")
 
 
 def main():
