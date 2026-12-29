@@ -81,6 +81,7 @@ _PHONE_RE = re.compile(
     r"|\(\d{3}\)\s?\d{3}[\s.-]?\d{4}"  # US (xxx) xxx-xxxx
     r"|(?<![\d.-])(?:1[.-])?[2-9]\d{2}([.-])[2-9]\d{2}\1\d{4}(?![.-]?\d)"  # US xxx-xxx-xxxx or 1-xxx-xxx-xxxx, same separator twice
     r"|\(0\d{2,3}\)\s?\d{3}[\s.-]?\d{3,4}"  # Paraguay landline (021) 445 678
+    r"|(?<!\d)(?<!\d[.,/-])0[2-8]\d{1,2}[ .-][2-9]\d{2}[ .-]?\d{3,4}(?![.,/-]?\d)"  # Paraguay landline 021 445 678
     r")"
 )
 
@@ -136,6 +137,8 @@ def _labelled(label: str, value: str) -> re.Pattern:
 
 
 _LABELLED_RES = [
+    # Paraguay landline with no separators: the label tells it from any other reference number.
+    ("Teléfono", _labelled(r"(?i:tel(?:[eé]f(?:ono)?)?|fax|l[ií]nea baja)", r"0[2-8]\d{1,2}[2-9]\d{5,6}")),
     ("Teléfono", _labelled(r"(?i:(?:tele)?phone|tel|cell|mobile|fax)", r"(?:1 ?)?[2-9]\d{2} ?[2-9]\d{2} ?\d{4}")),
     ("SSN", _labelled(r"(?i:ssn|social security)", r"\d{3}[ -]?\d{2}[ -]?\d{4}")),
     ("Cuenta bancaria", _labelled(r"(?i:account|acct|routing|aba)", r"\d{6,17}")),

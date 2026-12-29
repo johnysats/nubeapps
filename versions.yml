@@ -159,9 +159,9 @@ firmwares:
     # mano y nombrando esa version (si no, el pin las reemplaza por un link que no existe).
     repo: johnysats/nubeapps
     auto_bump: false
-    tag: "1.0.0"
+    tag: "1.0.1"
     version_from: tag
-    version: "1.0.0"
+    version: "1.0.1"
     app: nubeapps-anonpdf
     dockerfile: images/anonpdf/Dockerfile
     images: [anonpdf]

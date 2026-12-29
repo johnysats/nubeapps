@@ -96,13 +96,15 @@ description: >-
 
   Software libre con licencia AGPL 3.0.
 releaseNotes: >-
-  First version, 1.0.0.
+  1.0.1: Paraguayan landline numbers written without parentheses, such as
+  021 445 678, are now detected.
 
 
   --- En español ---
 
 
-  Primera versión, 1.0.0.
+  1.0.1: ahora se detectan los teléfonos fijos de Paraguay escritos sin
+  paréntesis, como 021 445 678.
 developer: johnysats / NubeApps
 website: https://github.com/johnysats/nubeapps/tree/main/images/anonpdf
 dependencies: []

@@ -850,6 +850,13 @@ def detection_quality_checks(check) -> None:
     check("d7: ZIP+4", pii("Austin, TX 78701-1234", "Dirección") == ["78701-1234"])
     check("d7: bare 5-digit number is not a ZIP", pii("Pedido 78701 enviado", "Dirección") == [])
     check("d7: Paraguayan landline in parentheses", pii("Tel. (021) 445 678", "Teléfono") == ["(021) 445 678"])
+    for number in ("021 445 678", "021-445-678", "021.445.678", "021 445678", "021 4456789", "0336 272 123"):
+        check(f"landline without parentheses: {number}", pii(f"Llamar al {number} de mañana", "Teléfono") == [number])
+    for label in ("Teléfono", "Telefono", "TELÉFONO", "Tel.", "Teléf.", "Fax", "Línea baja"):
+        check(f"landline with no separators after {label}", pii(f"{label}: 021445678", "Teléfono") == ["021445678"])
+    for other in ("Factura 021-001-0004567", "Factura 021-445-0004567", "Referencia 021445678", "Monto 1.021.445.678",
+                  "Comprobante 99-021-445-678", "Código 021 445 678-9", "Total 021 145 678"):
+        check(f"not a landline: {other}", pii(other, "Teléfono") == [])
 
     # Barcode fonts: the bars are characters, so the card number they encode stays in the text layer.
     def code128(digits: str, name: str) -> str:
