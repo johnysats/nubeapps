@@ -1,0 +1,100 @@
+{
+  "document": "factura.pdf",
+  "title": "Invoice (factura) with RUC and amounts table",
+  "description": "Dotted amounts that look like cédulas, a card, an account and a client block.",
+  "unextractable": false,
+  "redact": [
+    {
+      "value": "80045678-3",
+      "type": "ruc",
+      "note": "issuer RUC"
+    },
+    {
+      "value": "Avda. Aviadores del Chaco 1850",
+      "type": "address",
+      "note": "company address"
+    },
+    {
+      "value": "María Fernanda Ortigoza Duarte",
+      "type": "name"
+    },
+    {
+      "value": "3876214-5",
+      "type": "ruc",
+      "note": "individual RUC derived from the CI"
+    },
+    {
+      "value": "Calle Itapúa 567 esq. Brasil",
+      "type": "address",
+      "probe": "D4",
+      "note": "address line after the 'Domicilio:' label"
+    },
+    {
+      "value": "0991 222 333",
+      "type": "phone"
+    },
+    {
+      "value": "mf.ortigoza@example.com",
+      "type": "email"
+    },
+    {
+      "value": "4111 1111 1111 1111",
+      "type": "card"
+    },
+    {
+      "value": "0987654321",
+      "type": "account"
+    },
+    {
+      "value": "Ricardo Alcaraz Villalba",
+      "type": "name"
+    }
+  ],
+  "keep": [
+    {
+      "value": "Timbrado N° 12345678",
+      "category": "fiscal"
+    },
+    {
+      "value": "001-001-0004567",
+      "category": "fiscal"
+    },
+    {
+      "value": "20/03/2024",
+      "category": "date",
+      "note": "invoice date, not a birthdate"
+    },
+    {
+      "value": "1.500.000",
+      "category": "amount"
+    },
+    {
+      "value": "450.000",
+      "category": "amount"
+    },
+    {
+      "value": "4.500.000",
+      "category": "amount"
+    },
+    {
+      "value": "Gs. 4.950.000",
+      "category": "amount"
+    },
+    {
+      "value": "Servicio de mantenimiento mensual",
+      "category": "boilerplate"
+    },
+    {
+      "value": "Licencia anual de software",
+      "category": "boilerplate"
+    },
+    {
+      "value": "Banco Modelo",
+      "category": "organization"
+    },
+    {
+      "value": "Condición: Contado",
+      "category": "boilerplate"
+    }
+  ]
+}

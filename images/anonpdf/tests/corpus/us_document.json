@@ -1,0 +1,97 @@
+{
+  "document": "us_document.pdf",
+  "title": "US-style English employment offer",
+  "description": "SSN, US phone/address, card, account, IP; English only.",
+  "unextractable": false,
+  "redact": [
+    {
+      "value": "Jennifer L. Whitaker",
+      "type": "name"
+    },
+    {
+      "value": "Whitaker",
+      "type": "name",
+      "note": "surname alone in the salutation"
+    },
+    {
+      "value": "512-44-9087",
+      "type": "ssn"
+    },
+    {
+      "value": "July 4, 1985",
+      "type": "birthdate"
+    },
+    {
+      "value": "2847 Maple Grove Lane, Springfield, IL 62704",
+      "type": "address"
+    },
+    {
+      "value": "(415) 555-0132",
+      "type": "phone"
+    },
+    {
+      "value": "jennifer.whitaker@example.com",
+      "type": "email"
+    },
+    {
+      "value": "5500 0000 0000 0004",
+      "type": "card"
+    },
+    {
+      "value": "000123456789",
+      "type": "account"
+    },
+    {
+      "value": "203.0.113.42",
+      "type": "ip"
+    },
+    {
+      "value": "Robert T. Hammond",
+      "type": "name"
+    }
+  ],
+  "keep": [
+    {
+      "value": "Acme Widgets, Inc.",
+      "category": "organization"
+    },
+    {
+      "value": "100 Market Street, Suite 400, Chicago, IL 60601",
+      "category": "address",
+      "note": "company address"
+    },
+    {
+      "value": "January 2, 2025",
+      "category": "date"
+    },
+    {
+      "value": "$85,000",
+      "category": "amount"
+    },
+    {
+      "value": "January 15, 2025",
+      "category": "date",
+      "note": "start date, not a birthdate"
+    },
+    {
+      "value": "January 10, 2025",
+      "category": "date"
+    },
+    {
+      "value": "401(k)",
+      "category": "boilerplate"
+    },
+    {
+      "value": "Section 4.2",
+      "category": "boilerplate"
+    },
+    {
+      "value": "Senior Accountant",
+      "category": "profession"
+    },
+    {
+      "value": "Director of Human Resources",
+      "category": "profession"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "document": "actualtext.pdf",
+  "title": "Text inside /ActualText marked content",
+  "description": "Visible text wrapped in /Span BDC with /ActualText (UTF-16BE) in the content stream.",
+  "unextractable": false,
+  "redact": [
+    {
+      "value": "Ana Beatriz Cabrera",
+      "type": "name",
+      "probe": "R3",
+      "note": "also inside /ActualText"
+    },
+    {
+      "value": "3.201.456",
+      "type": "ci",
+      "probe": "R3",
+      "note": "also inside /ActualText"
+    },
+    {
+      "value": "ana.cabrera@example.com",
+      "type": "email",
+      "probe": "R3",
+      "note": "also inside /ActualText"
+    }
+  ],
+  "keep": [
+    {
+      "value": "Documento sin otros datos personales.",
+      "category": "boilerplate"
+    },
+    {
+      "value": "Referencias",
+      "category": "boilerplate"
+    }
+  ]
+}

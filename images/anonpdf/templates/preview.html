@@ -1,0 +1,897 @@
+{% import "_brand.html" as brand %}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ _('AnonPDF — Revisar qué se elimina') }}</title>
+  {{ brand.head() }}
+  <style>
+    :root {
+      color-scheme: dark; --header-h: 4.5rem;
+      /* Type scale: four sizes, controls unified upwards. */
+      --fs-xs: .8rem; --fs-sm: .9rem; --fs-md: 1rem; --fs-lg: 1.35rem;
+    }
+    * { box-sizing: border-box; }
+    /* Focus and jumps stop clear of the sticky header (and, on one column, of the fixed apply bar). */
+    html { scroll-padding-top: calc(var(--header-h) + .5rem); }
+    body {
+      margin: 0; min-height: 100vh;
+      background: #0f1115; color: #e6e6e6;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20; height: var(--header-h);
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      background: #171a21; border-bottom: 1px solid #262b36; padding: 0 1.25rem;
+    }
+    header .doc { flex: 1; min-width: 0; padding-left: 1rem; border-left: 1px solid #262b36; }
+    header h1 { font-size: var(--fs-lg); margin: 0 0 .15rem; }
+    header p { margin: 0; color: #9aa0aa; font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .steps { display: flex; gap: .4rem; font-size: var(--fs-xs); color: #7d838e; white-space: nowrap; }
+    .steps .current { color: #e6e6e6; font-weight: 600; }
+    .step-compact { display: none; font-size: var(--fs-xs); color: #e6e6e6; font-weight: 600; white-space: nowrap; }
+    .layout { display: grid; grid-template-columns: 380px 1fr; gap: 1.5rem; padding: 1.5rem; }
+    aside {
+      position: sticky; top: calc(var(--header-h) + 1.5rem); align-self: start;
+      max-height: calc(100vh - var(--header-h) - 3rem); overflow-y: auto;
+      background: #171a21; border: 1px solid #262b36; border-radius: 12px; padding: 1rem;
+    }
+    .skip-doc { display: none; align-items: center; min-height: 44px; color: #8fa8ff; font-size: var(--fs-sm); }
+    #pages:focus { outline: none; }
+    @media (max-width: 900px) {
+      html { scroll-padding-bottom: calc(var(--apply-h, 6.5rem) + .5rem); }
+      .layout { grid-template-columns: 1fr; padding: 1rem 1rem 7rem; }
+      aside { position: static; max-height: none; }
+      /* Phones: the logo stands for the name and the step shares the file line, so the title keeps one line. */
+      header { gap: .5rem; padding: 0 1rem; }
+      header .brand { justify-content: center; gap: 0; margin-left: -.5rem; }
+      header .doc { padding-left: 0; border-left: 0; }
+      .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .steps { display: none; }
+      .step-compact { display: inline; }
+      .step-compact::after { content: ' · '; }
+      .skip-doc { display: flex; }
+      header .lang { display: none; } /* no room next to the title: the panel has its own */
+      .apply-box {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+        padding: .75rem 1rem; background: #171a21; border-top: 1px solid #262b36;
+      }
+    }
+    @media (pointer: coarse) {
+      button, .list label { min-height: 44px; }
+      .goto { min-width: 44px; }
+      .kbd-only { display: none; }
+    }
+    h2 { font-size: var(--fs-md); margin: 1.25rem 0 .5rem; display: flex; justify-content: space-between; align-items: baseline; }
+    h2 small { color: #9aa0aa; font-weight: 400; font-size: var(--fs-xs); }
+    .hint { color: #9aa0aa; font-size: var(--fs-sm); margin: 0 0 .5rem; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+    button {
+      padding: .5rem .8rem; border: 0; border-radius: 8px; cursor: pointer;
+      background: #2e3440; color: #e6e6e6; font: inherit; font-size: var(--fs-sm); font-weight: 500;
+    }
+    button:hover { background: #3a4150; }
+    button:focus-visible, input:focus-visible, a:focus-visible, .overlay:focus-visible { outline: 2px solid #8fa8ff; outline-offset: 2px; }
+    button:disabled { opacity: .6; cursor: progress; }
+    button.primary { background: #3d68e6; color: #fff; width: 100%; padding: .75rem; font-size: var(--fs-md); font-weight: 600; }
+    button.primary:hover:not(:disabled) { background: #3358cc; }
+    /* Two columns: the action stays at the top of the panel while the list scrolls under it.
+       Sticky offsets start inside the panel's padding: -1rem closes that gap. */
+    aside .lang { float: right; }
+    @media (min-width: 901px) {
+      aside .lang { display: none; }
+      aside { scroll-padding-top: calc(var(--apply-h, 6.5rem) + .5rem); }
+      .apply-box {
+        position: sticky; top: -1rem; z-index: 1; margin: 0 -1rem; padding: .75rem 1rem;
+        background: #171a21; border-bottom: 1px solid #262b36;
+      }
+    }
+    .apply-summary { color: #c4c9d1; font-size: var(--fs-sm); margin: .45rem 0 0; text-align: center; }
+    .legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; color: #c4c9d1; font-size: var(--fs-xs); margin-bottom: .25rem; }
+    .legend span { display: inline-flex; align-items: center; gap: .35rem; }
+    .swatch { width: 1.4rem; height: .8rem; border-radius: 2px; display: inline-block; }
+    .swatch.on { background: hsla(200, 70%, 55%, .6); border: 1px solid rgba(0,0,0,.35); }
+    .swatch.off { border: 1px dashed #c4c9d1; }
+    .swatch.man { background: repeating-linear-gradient(45deg, #000 0 4px, #444 4px 8px); }
+    #finishDraw { position: fixed; right: 1rem; bottom: 1rem; z-index: 30; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+    /* After the base rule so it wins: lift above the fixed apply bar on narrow screens, however tall it gets. */
+    @media (max-width: 900px) { #finishDraw { bottom: calc(var(--apply-h, 6.5rem) + .5rem); } }
+    /* One column only: the way back from the document to the row whose "Ver" was pressed. */
+    #backToList {
+      position: fixed; right: 1rem; bottom: calc(var(--apply-h, 6.5rem) + .5rem); z-index: 30;
+      min-height: 44px; box-shadow: 0 4px 16px rgba(0,0,0,.5);
+    }
+    #finishDraw:not([hidden]) + #backToList { bottom: calc(var(--apply-h, 6.5rem) + 4.25rem); }
+    @media (min-width: 901px) { #backToList { display: none; } }
+    .pages section { scroll-margin-top: .5rem; }
+    button.active { background: #8fd0a0; color: #0f1115; }
+    .error { background: #3a1d22; border: 1px solid #7a2e3a; color: #ffb3bd; border-radius: 8px; padding: .6rem .8rem; margin-top: .75rem; font-size: var(--fs-sm); }
+    .warning { background: #3a321d; border: 1px solid #7a6a2e; color: #ffe2a3; border-radius: 8px; padding: .6rem .8rem; margin-bottom: .75rem; font-size: var(--fs-sm); }
+    .info { background: #1c2130; border: 1px solid #3a4152; color: #c4c9d1; border-radius: 8px; padding: .6rem .8rem; margin: 0 0 .75rem; font-size: var(--fs-sm); }
+    .list { list-style: none; padding: 0; margin: 0; }
+    .list li { display: flex; align-items: center; gap: .25rem; border-bottom: 1px solid #262b36; }
+    .list li.highlight { background: #1e2a44; }
+    .list li.group { display: block; }
+    .group-head { display: flex; align-items: center; gap: .25rem; }
+    .list li.type-group { display: block; border-bottom: 0; }
+    .type-head { display: flex; align-items: center; gap: .25rem; background: #1e232b; border-bottom: 1px solid #262b36; }
+    .type-head label { align-items: center; }
+    #undoBulk { white-space: nowrap; }
+    .list .type-head input[type=checkbox] { margin-top: 0; }
+    .type-head .chip { align-self: center; }
+    .type-rows { list-style: none; margin: 0 0 .5rem; padding: 0 0 0 .5rem; }
+    .group-head label { flex: 1; min-width: 0; }
+    .count { color: #c4c9d1; font-size: var(--fs-xs); font-weight: 600; margin-left: .4rem; }
+    .toggle-occ { padding: .3rem .5rem; font-size: var(--fs-xs); background: transparent; color: #8fa8ff; white-space: nowrap; }
+    .toggle-occ:hover { background: #262b36; }
+    .occurrences { list-style: none; margin: 0 0 .4rem 1.4rem; padding: 0; border-left: 2px solid #262b36; }
+    .occurrences li:last-child { border-bottom: 0; }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .list li.disabled .text { color: #8a909b; }
+    /* Hollow like the "Se conserva" swatch; !important beats the inline hue set by paintChip. */
+    .list li.disabled .chip { background: transparent !important; color: #9aa0aa; outline: 1px dashed #6b7280; outline-offset: -1px; }
+    .list label { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: .6rem; padding: .55rem .4rem; cursor: pointer; }
+    .list label:hover { background: #1e232b; }
+    .list input[type=checkbox] { margin-top: .2rem; flex-shrink: 0; width: 1rem; height: 1rem; }
+    /* After the base rule so it wins. */
+    @media (pointer: coarse) { .list input[type=checkbox] { width: 1.3rem; height: 1.3rem; } }
+    .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+    .chip { align-self: flex-start; font-size: var(--fs-xs); font-weight: 600; padding: .12rem .4rem; border-radius: 4px; background: #2e3440; color: #fff; }
+    .text { color: #c4c9d1; font-size: var(--fs-sm); word-break: break-word; }
+    .page { color: #a3a9b4; font-size: var(--fs-xs); }
+    .goto { padding: .3rem .5rem; font-size: var(--fs-xs); background: transparent; color: #8fa8ff; }
+    .goto:hover { background: #262b36; }
+    .list .remove { padding: .3rem .5rem; font-size: var(--fs-xs); background: #5c2b2b; color: #ffb3bd; }
+    .list .manual-row { padding: .45rem .4rem; justify-content: space-between; font-size: var(--fs-sm); }
+    .empty { color: #9aa0aa; font-size: var(--fs-sm); }
+    .pages { display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; min-width: 0; }
+    .page-label { color: #9aa0aa; font-size: var(--fs-xs); margin-bottom: .35rem; }
+    .page-wrap {
+      position: relative; width: fit-content; max-width: 100%; line-height: 0;
+      background: #fff; border: 1px solid #262b36; border-radius: 4px; overflow: hidden;
+    }
+    .page-wrap img { display: block; max-width: 100%; height: auto; user-select: none; }
+    /* Hidden (and unfocusable) until the page image has loaded or failed, so boxes never sit on a blank page. */
+    /* Not visibility: hidden — a box must stay focusable so Tab can reach (and scroll in) a lazy page. */
+    .page-wrap:not(.loaded) .overlay { opacity: 0; pointer-events: none; }
+    .overlay { position: absolute; border: 1px solid rgba(0,0,0,.35); cursor: pointer; }
+    .overlay:hover { filter: brightness(1.15); }
+    .overlay:focus-visible { outline: 3px solid #ffcc00; outline-offset: 2px; z-index: 2; }
+    .overlay.disabled { background: transparent !important; border: 1px dashed rgba(80, 80, 80, .8); }
+    .overlay.manual { background: repeating-linear-gradient(45deg, rgba(0,0,0,.8) 0 6px, rgba(60,60,60,.7) 6px 12px); border-color: #000; }
+    .overlay.flash, .overlay.goto-flash { outline: 3px solid #ffcc00; outline-offset: 2px; }
+    .drawing { cursor: crosshair; touch-action: none; }
+    .drawing .overlay { pointer-events: none; }
+    .draw-box:focus-visible { outline: 3px solid #ffcc00; outline-offset: 2px; }
+    .draw-box { position: absolute; border: 1px dashed #ff6464; background: rgba(255, 100, 100, .2); pointer-events: none; }
+  </style>
+</head>
+<body>
+  <header>
+    {{ brand.link() }}
+    <div class="doc">
+      <h1>{{ _('Revisar qué se elimina') }}</h1>
+      <p><span class="step-compact" aria-current="step">{{ _('Paso 2 de 3') }}</span>{{ filename }}</p>
+    </div>
+    <nav class="steps" aria-label="{{ _('Progreso') }}">
+      <span>{{ _('1. Subir') }}</span><span>›</span><span class="current" aria-current="step">{{ _('2. Revisar') }}</span><span>›</span><span>{{ _('3. Descargar') }}</span>
+    </nav>
+    {{ brand.lang_switch(lang) }}
+  </header>
+
+  {% set text_findings = findings | selectattr('kind', 'equalto', 'text') | list %}
+  {% set image_findings = findings | selectattr('kind', 'equalto', 'image') | list %}
+  {% set no_text_pages = pages | rejectattr('has_text') | map(attribute='page_num') | list %}
+  {% set unreadable_pages = pages | selectattr('unreadable') | map(attribute='page_num') | list %}
+
+  {% macro row(f) %}
+  <li data-id="{{ f.id }}">
+    <label>
+      <input type="checkbox" aria-label="{{ _('Eliminar {label}: {text} (página {page})', label=_(f.label), text=f.matched_text, page=f.page_num) }}" {% if f.enabled %}checked{% endif %}>
+      <span class="meta">
+        <span class="chip" data-label="{{ f.label }}">{{ _(f.label) }}</span>
+        <span class="text">{{ f.matched_text }}</span>
+        <span class="page">{{ _('Página {page}', page=f.page_num) }}</span>
+      </span>
+    </label>
+    <button type="button" class="goto" data-id="{{ f.id }}" aria-label="{{ _('Ver {label}: {text} en la página {page}', label=_(f.label), text=f.matched_text, page=f.page_num) }}">{{ _('Ver') }}</button>
+  </li>
+  {% endmacro %}
+
+  {# Same type + same value (case-insensitive) collapse into one expandable group. #}
+  {% set groups = {} %}
+  {% for f in text_findings %}
+    {% set _ = groups.setdefault(f.label ~ '|' ~ (f.matched_text | lower), []).append(f) %}
+  {% endfor %}
+
+  {% macro group(fs, n) %}
+  {% set f = fs[0] %}
+  <li class="group" data-group="{{ n }}" data-ids="{{ fs | map(attribute='id') | join(' ') }}">
+    <div class="group-head">
+      <label>
+        <input type="checkbox" class="group-check" aria-label="{{ _('Eliminar las {n} apariciones de {label}: {text}', n=fs | length, label=_(f.label), text=f.matched_text) }}">
+        <span class="meta">
+          <span class="chip" data-label="{{ f.label }}">{{ _(f.label) }}</span>
+          <span class="text">{{ f.matched_text }}<span class="count">×{{ fs | length }}</span></span>
+          <span class="page">{{ _('{n} apariciones', n=fs | length) }}</span>
+        </span>
+      </label>
+      <button type="button" class="toggle-occ" aria-expanded="false" aria-controls="occ-{{ n }}">{{ _('Ver todas') }}</button>
+    </div>
+    <ul class="occurrences" id="occ-{{ n }}" aria-label="{{ _('Apariciones de {text}', text=f.matched_text) }}" hidden>
+      {% for o in fs %}{{ row(o) }}{% endfor %}
+    </ul>
+  </li>
+  {% endmacro %}
+
+  <div class="layout">
+    <aside>
+      <a class="skip-doc" href="#pages">{{ _('Ir al documento') }}</a>
+      {{ brand.lang_switch(lang) }}
+      <div id="restoredNote" role="status"></div>
+      {% if statement %}
+      <p class="info" role="status">{{ _('Detectamos un extracto de tarjeta de crédito: los montos, fechas y comercios quedan visibles, y de la tarjeta solo los últimos 4 dígitos.') }}</p>
+      {% endif %}
+      {% if no_text_pages %}
+      <div class="warning" role="status">
+        {% if no_text_pages | length == pages | length %}
+        {{ _('Este PDF está sin capa de texto (¿escaneado?): no se pudo detectar nada automáticamente.') }}
+        {% else %}
+        {{ _('La página {pages} está sin capa de texto.', pages=no_text_pages[0]) if no_text_pages | length == 1 else _('Las páginas {pages} están sin capa de texto.', pages=no_text_pages | join(', ')) }}
+        {% endif %}
+        {{ _('Tachá a mano lo sensible o marcá las imágenes para eliminarlas.') }}
+      </div>
+      {% endif %}
+      {% if unreadable_pages %}
+      <div class="warning" role="status">
+        {{ _('La página {pages} tiene texto ilegible (fuente sin mapa de caracteres): no se pudo detectar nada ahí. Revisalas y tachá a mano lo sensible.', pages=unreadable_pages[0]) if unreadable_pages | length == 1
+           else _('Las páginas {pages} tienen texto ilegible (fuente sin mapa de caracteres): no se pudo detectar nada ahí. Revisalas y tachá a mano lo sensible.', pages=unreadable_pages | join(', ')) }}
+      </div>
+      {% endif %}
+
+      <div class="apply-box">
+        <button type="button" id="apply" class="primary">{{ _('Eliminar los datos marcados') }}</button>
+        <p class="apply-summary" id="applySummary" aria-live="polite"></p>
+        <div class="error" id="applyError" role="alert" hidden></div>
+      </div>
+
+      <h2>{{ _('Tachaduras manuales') }}</h2>
+      <div class="toolbar">
+        <button type="button" id="manualMode" aria-pressed="false">{{ _('Dibujar tachadura') }}</button>
+      </div>
+      <div id="manualHint" hidden>
+        <p class="hint">{{ _('Arrastrá sobre la página para cubrir un área. Terminá con el botón «Terminar de dibujar»') }}<span class="kbd-only">{{ _(' o <kbd>Esc</kbd>') | safe }}</span>.</p>
+        <p class="hint kbd-only">{{ _('Con teclado: Tab hasta una página y <kbd>Enter</kbd> para crear un recuadro; flechas para moverlo (<kbd>Alt</kbd> para ir más rápido), <kbd>Shift</kbd> + flechas para cambiar el tamaño, <kbd>Enter</kbd> para confirmar y <kbd>Esc</kbd> para cancelar.') | safe }}</p>
+      </div>
+      <ul class="list" id="manualList" aria-label="{{ _('Tachaduras manuales') }}"></ul>
+
+      <h2>{{ _('Detectados') }} <small id="selCount"></small></h2>
+      {% if text_findings %}
+      <p class="hint">{{ _('Marcado = se elimina. Desmarcá lo que no sea sensible; con «Ver» lo encontrás en la página.') }}</p>
+      <div class="toolbar">
+        <button type="button" id="selectAll">{{ _('Marcar todo') }}</button>
+        <button type="button" id="deselectAll">{{ _('Desmarcar todo') }}</button>
+        <button type="button" id="undoBulk" hidden>{{ _('Deshacer') }}</button>
+      </div>
+      <ul class="list" id="findingsList" aria-label="{{ _('Datos detectados') }}">
+        {% for key, fs in groups.items() %}{% if fs | length > 1 %}{{ group(fs, loop.index) }}{% else %}{{ row(fs[0]) }}{% endif %}{% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">{{ _('No se detectaron datos sensibles en el texto.') }}</p>
+      {% endif %}
+
+      {% if image_findings %}
+      <h2>{{ _('Imágenes') }} <small>{{ image_findings | length }}</small></h2>
+      <p class="hint">{{ _('Las imágenes se conservan salvo que las marques. Pueden contener firmas, fotos o texto escaneado.') }}</p>
+      <ul class="list" id="imagesList" aria-label="{{ _('Imágenes detectadas') }}">
+        {% for f in image_findings %}{{ row(f) }}{% endfor %}
+      </ul>
+      {% endif %}
+    </aside>
+
+    <main class="pages" id="pages" tabindex="-1">
+      <div class="legend" aria-label="{{ _('Referencias') }}">
+        <span><i class="swatch on"></i>{{ _('Se elimina') }}</span>
+        <span><i class="swatch off"></i>{{ _('Se conserva') }}</span>
+        <span><i class="swatch man"></i>{{ _('Tachadura manual') }}</span>
+        <span>{{ _('Clic en un recuadro para cambiarlo; con teclado, Tab hasta la página, flechas para moverte entre sus recuadros y Espacio o Enter para cambiarlo.') }}</span>
+      </div>
+      {% for page in pages %}
+      <section>
+        <div class="page-label">{{ _('Página {page} de {total}', page=page.page_num, total=pages | length) }}</div>
+        <div class="page-wrap" data-page="{{ page.page_num }}">
+          <img src="/page/{{ token }}/{{ page.page_num }}" width="{{ page.width }}" height="{{ page.height }}"
+               loading="lazy" alt="{{ _('Página {page}', page=page.page_num) }}" draggable="false">
+        </div>
+      </section>
+      {% endfor %}
+    </main>
+  </div>
+
+  <div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <button type="button" id="finishDraw" class="primary" style="width:auto" hidden>{{ _('Terminar de dibujar') }}</button>
+  <button type="button" id="backToList" hidden>{{ _('Volver a la lista') }}</button>
+
+  <script id="findings-data" type="application/json">{{ findings | tojson }}</script>
+  <script id="manual-data" type="application/json">{{ manual | tojson }}</script>
+  <script>
+    // Same lookup as the server: the Spanish text is the key, and an empty catalog means Spanish.
+    const messages = {{ messages | tojson }};
+    function t(text, params = {}) {
+      return (Object.hasOwn(messages, text) ? messages[text] : text).replace(/\{(\w+)\}/g, (m, name) => name in params ? params[name] : m);
+    }
+    const token = {{ token | tojson }};
+    const fileDigest = {{ digest | tojson }};
+    const findings = JSON.parse(document.getElementById('findings-data').textContent);
+    const manual = JSON.parse(document.getElementById('manual-data').textContent);
+    const disabledIds = new Set(findings.filter(f => !f.enabled).map(f => f.id));
+    const textIds = findings.filter(f => f.kind === 'text').map(f => f.id);
+    const pageMap = {};
+    document.querySelectorAll('.page-wrap').forEach(w => { pageMap[+w.dataset.page] = w; });
+    // `complete` is also true for a broken image: on error the boxes show anyway so the findings stay reachable.
+    Object.values(pageMap).forEach(w => {
+      const img = w.querySelector('img');
+      const show = () => w.classList.add('loaded');
+      if (img.complete) show();
+      else { img.addEventListener('load', show, { once: true }); img.addEventListener('error', show, { once: true }); }
+    });
+    let manualMode = false;
+    let drag = null;
+
+    // One fixed hue per data type, 20 degrees apart, so boxes and chips can be told apart by colour.
+    // Covers every label pii.py, ner.py and redactor.py emit; an unknown label stays neutral grey.
+    const LABEL_HUES = new Map([
+      ['Tarjeta de crédito', 0], ['Email', 20], ['Fecha de nacimiento', 40], ['Cédula de identidad', 60], ['RUC', 80],
+      ['Teléfono', 100], ['SSN', 120], ['Ubicación', 140], ['Nombre', 160], ['IBAN', 180],
+      ['Cuenta bancaria', 200], ['Dirección', 220], ['Dirección IP', 240], ['Organización', 260], ['Imagen', 280],
+      ['Código de barras', 300], ['EIN', 320], ['Licencia o pasaporte', 340],
+    ]);
+    function labelHue(label) { return LABEL_HUES.get(label); }
+    function paintChip(c) {
+      const hue = labelHue(c.dataset.label);
+      if (hue !== undefined) c.style.background = `hsl(${hue}, 55%, 30%)`;
+    }
+    // Group the server-rendered rows by data type, in order of first appearance: one header per type
+    // with its subtotal and a checkbox for the whole type. Groups stay expanded so nothing is hidden.
+    const findingsList = document.getElementById('findingsList');
+    if (findingsList) {
+      const typeRows = new Map();
+      [...findingsList.children].forEach(li => {
+        const type = li.querySelector('.chip').dataset.label;
+        if (!typeRows.has(type)) {
+          const ids = findings.filter(f => f.kind === 'text' && f.label === type).map(f => f.id);
+          const n = typeRows.size;
+          const g = document.createElement('li');
+          g.className = 'type-group';
+          g.dataset.type = type;
+          g.dataset.ids = ids.join(' ');
+          g.innerHTML = `<div role="group" aria-labelledby="type-${n}">
+            <div class="type-head"><label><input type="checkbox" class="type-check">
+              <span class="chip" id="type-${n}"></span><span class="count subtotal"></span></label></div>
+            <ul class="type-rows"></ul></div>`;
+          g.querySelector('input').setAttribute('aria-label', `${t(type)}, ${ids.length === 1 ? t('{n} dato', { n: 1 }) : t('{n} datos', { n: ids.length })}`);
+          const chip = g.querySelector('.chip');
+          chip.dataset.label = type;
+          chip.textContent = t(type);
+          findingsList.appendChild(g);
+          typeRows.set(type, g.querySelector('.type-rows'));
+        }
+        typeRows.get(type).appendChild(li);
+      });
+    }
+    document.querySelectorAll('.chip').forEach(paintChip);
+
+    function placeBox(el, r) {
+      el.style.left = (r.x * 100) + '%';
+      el.style.top = (r.y * 100) + '%';
+      el.style.width = (r.width * 100) + '%';
+      el.style.height = (r.height * 100) + '%';
+    }
+
+    // Click, Enter and Space all activate a box; the overlays are rebuilt on every render, so keep focus.
+    function onActivate(el, fn) {
+      el.addEventListener('click', fn);
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); }
+      });
+    }
+    const announcer = document.getElementById('announcer');
+    function announce(msg) { announcer.textContent = ''; setTimeout(() => { announcer.textContent = msg; }, 50); }
+    function countText() {
+      const texts = findings.filter(f => f.kind === 'text');
+      return t('{n} de {total} marcados', { n: texts.filter(f => !disabledIds.has(f.id)).length, total: texts.length }) + '.';
+    }
+    function announceFinding(f) {
+      const on = !disabledIds.has(f.id);
+      const item = `${t(f.label)} ${f.matched_text}`;
+      announce(`${on ? t('{item}: se eliminará.', { item }) : t('{item}: se conservará.', { item })} ${countText()}`);
+    }
+
+    function renderOverlays() {
+      const focusKey = document.activeElement?.classList.contains('overlay') ? document.activeElement.dataset.key : null;
+      document.querySelectorAll('.overlay').forEach(el => el.remove());
+      findings.forEach(f => {
+        const wrap = pageMap[f.page_num];
+        if (!wrap) return;
+        const enabled = !disabledIds.has(f.id);
+        f.rects.forEach((r, ri) => {
+          const el = document.createElement('div');
+          el.className = 'overlay' + (enabled ? '' : ' disabled');
+          el.dataset.id = f.id;
+          placeBox(el, r);
+          if (enabled) {
+            const hue = labelHue(f.label);
+            el.style.background = hue === undefined ? 'hsla(0, 0%, 60%, .4)' : `hsla(${hue}, 70%, 55%, .4)`;
+          }
+          const item = `${t(f.label)}: ${f.matched_text}`;
+          el.title = enabled ? t('{item} — clic para conservar', { item }) : t('{item} — clic para eliminar', { item });
+          el.tabIndex = -1;
+          el.setAttribute('role', 'checkbox');
+          el.setAttribute('aria-checked', enabled);
+          el.setAttribute('aria-label', t('{item}, página {page}', { item, page: f.page_num }));
+          el.dataset.key = `${f.id}:${ri}`;
+          onActivate(el, () => { toggle(f.id); announceFinding(f); });
+          el.addEventListener('mouseenter', () => highlightRow(f.id, true));
+          el.addEventListener('mouseleave', () => highlightRow(f.id, false));
+          wrap.appendChild(el);
+        });
+      });
+      manual.forEach((box, idx) => {
+        const wrap = pageMap[box.page_num];
+        if (!wrap) return;
+        const el = document.createElement('div');
+        el.className = 'overlay manual';
+        placeBox(el, box);
+        el.title = t('Tachadura manual — clic para quitarla');
+        el.tabIndex = -1;
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', t('Tachadura manual en la página {page}: quitar', { page: box.page_num }));
+        el.dataset.key = `m:${idx}`;
+        onActivate(el, () => { removeManual(idx); announce(t('Tachadura manual quitada.')); manualBtn.focus(); });
+        wrap.appendChild(el);
+      });
+      // Roving tabindex: one Tab stop per page. It stays on the box last focused there, or falls back to
+      // the first box when that one is gone (e.g. a removed manual box), so a page never becomes unreachable.
+      Object.values(pageMap).forEach(wrap => {
+        const stop = wrap.querySelector(`.overlay[data-key="${rovingKey[wrap.dataset.page]}"]`) || wrap.querySelector('.overlay');
+        if (stop) stop.tabIndex = 0;
+      });
+      if (focusKey) document.querySelector(`.overlay[data-key="${focusKey}"]`)?.focus();
+    }
+
+    // Arrows move between the boxes of a page (Home/End: first/last); Tab leaves the page.
+    const rovingKey = {};
+    Object.values(pageMap).forEach(wrap => {
+      wrap.addEventListener('focusin', e => {
+        if (!e.target.classList.contains('overlay')) return;
+        wrap.querySelectorAll('.overlay').forEach(o => { o.tabIndex = o === e.target ? 0 : -1; });
+        rovingKey[wrap.dataset.page] = e.target.dataset.key;
+      });
+      wrap.addEventListener('keydown', e => {
+        if (!e.target.classList.contains('overlay') || e.altKey || e.ctrlKey || e.metaKey) return;
+        const boxes = [...wrap.querySelectorAll('.overlay')];
+        const i = boxes.indexOf(e.target);
+        const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: boxes.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        boxes[Math.min(boxes.length - 1, Math.max(0, to))].focus();
+      });
+    });
+
+    function renderLists() {
+      document.querySelectorAll('li[data-id]').forEach(li => {
+        const enabled = !disabledIds.has(li.dataset.id);
+        li.querySelector('input').checked = enabled;
+        li.classList.toggle('disabled', !enabled);
+      });
+      document.querySelectorAll('li.group, li.type-group').forEach(g => {
+        const ids = g.dataset.ids.split(' ');
+        const n = ids.filter(id => !disabledIds.has(id)).length;
+        const box = g.querySelector('.group-check, .type-check'); // its own checkbox comes first in document order
+        box.checked = n === ids.length;
+        box.indeterminate = n > 0 && n < ids.length;
+        if (g.dataset.type) g.querySelector('.subtotal').textContent = t('{n} de {total}', { n, total: ids.length });
+        else g.classList.toggle('disabled', n === 0);
+      });
+      const on = f => !disabledIds.has(f.id);
+      const texts = findings.filter(f => f.kind === 'text');
+      const nText = texts.filter(on).length;
+      const nImg = findings.filter(f => f.kind === 'image' && on(f)).length;
+      document.getElementById('selCount').textContent = texts.length ? t('{n} de {total} marcados', { n: nText, total: texts.length }) : '';
+      const parts = [];
+      if (nText) parts.push(nText === 1 ? t('{n} dato', { n: 1 }) : t('{n} datos', { n: nText }));
+      if (nImg) parts.push(nImg === 1 ? t('{n} imagen', { n: 1 }) : t('{n} imágenes', { n: nImg }));
+      if (manual.length) parts.push(manual.length === 1 ? t('{n} área manual', { n: 1 }) : t('{n} áreas manuales', { n: manual.length }));
+      const items = parts.length > 1 ? parts.slice(0, -1).join(', ') + t(' y ') + parts.at(-1) : parts[0];
+      document.getElementById('applySummary').textContent = parts.length
+        ? (nText + nImg + manual.length === 1 ? t('Se eliminará {items}.', { items }) : t('Se eliminarán {items}.', { items }))
+        : t('No hay nada marcado: solo se limpiarán los metadatos.');
+      if (!applyBtn.disabled) setApplyLabel(); // while busy the button shows the progress
+
+      const list = document.getElementById('manualList');
+      list.innerHTML = '';
+      if (manual.length === 0) {
+        list.innerHTML = `<li class="empty" style="border:0">${t('Ninguna')}</li>`;
+      }
+      manual.forEach((box, idx) => {
+        const li = document.createElement('li');
+        li.className = 'manual-row';
+        const span = document.createElement('span');
+        span.textContent = t('Página {page} — área {w}% × {h}%', { page: box.page_num, w: Math.round(box.width * 100), h: Math.round(box.height * 100) });
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'remove';
+        btn.textContent = t('Quitar');
+        btn.addEventListener('click', () => removeManual(idx));
+        li.append(span, btn);
+        list.appendChild(li);
+      });
+    }
+
+    // Every change of the review goes through here, so it is saved as it happens: an expiry or a redeploy
+    // at any point is covered, not only a failed apply.
+    function render() { renderLists(); renderOverlays(); saveReview(); }
+
+    // --- Review kept across an expired session ----------------------------
+    // The decisions live in sessionStorage and come back when the same file (same content digest) is uploaded again
+    // in this tab. Finding ids are new on every upload, so a finding is keyed by page, type and position
+    // rounded to 0.1 % of the page (detection is deterministic for the same bytes). Only positions, types
+    // and the file digest are stored: never the text of a finding nor the PDF. One entry, the last file.
+    const REVIEW_KEY = 'anonpdf.review';
+    const findingKey = f => [f.page_num, f.label,
+      ...f.rects.flatMap(r => [r.x, r.y, r.width, r.height].map(v => v.toFixed(3)))].join('|');
+    function saveReview() {
+      try {
+        sessionStorage.setItem(REVIEW_KEY, JSON.stringify({
+          digest: fileDigest,
+          off: findings.filter(f => disabledIds.has(f.id)).map(findingKey), manual,
+        }));
+        return true;
+      } catch { return false; } // storage blocked or full: the review works the same, it just is not kept
+    }
+    function restoreReview() {
+      let saved;
+      try { saved = JSON.parse(sessionStorage.getItem(REVIEW_KEY)); } catch { return; }
+      if (saved?.digest !== fileDigest
+        || !Array.isArray(saved.off) || !Array.isArray(saved.manual)) return;
+      const off = new Set(saved.off);
+      const inPage = v => Number.isFinite(v) && v >= 0 && v <= 1;
+      const boxes = saved.manual
+        .filter(b => b && pageMap[b.page_num] && [b.x, b.y, b.width, b.height].every(inPage) && b.width > 0 && b.height > 0)
+        .map(b => ({ page_num: b.page_num, x: b.x, y: b.y, width: b.width, height: b.height }));
+      const state = () => JSON.stringify([findings.filter(f => disabledIds.has(f.id)).map(f => f.id), manual]);
+      const before = state();
+      disabledIds.clear();
+      findings.forEach(f => { if (off.has(findingKey(f))) disabledIds.add(f.id); });
+      manual.splice(0, manual.length, ...boxes);
+      if (state() === before) return;
+      const note = document.getElementById('restoredNote');
+      note.className = 'warning';
+      note.textContent = t('Recuperamos la revisión que habías hecho de este archivo. Repasala antes de eliminar los datos.');
+    }
+
+    // --- Bulk changes and their undo --------------------------------------
+    // One entry per bulk change: the ids it flipped and the control that made it. A finding decided on its own
+    // afterwards leaves every entry, so an undo never overrides a later decision.
+    const undoBtn = document.getElementById('undoBulk');
+    const undoStack = [];
+    // The button sits right after the control that was used: in view, and the next Tab stop.
+    function offerUndo() {
+      while (undoStack.length && !undoStack.at(-1).ids.size) undoStack.pop();
+      const last = undoStack.at(-1);
+      if (undoBtn) undoBtn.hidden = !last;
+      if (last) last.origin.closest('.type-head, .group-head, .toolbar').append(undoBtn);
+    }
+    function setMany(ids, on, origin) {
+      const flipped = ids.filter(id => disabledIds.has(id) === on);
+      flipped.forEach(id => on ? disabledIds.delete(id) : disabledIds.add(id));
+      if (flipped.length) undoStack.push({ ids: new Set(flipped), origin });
+      offerUndo();
+      render();
+    }
+    undoBtn?.addEventListener('click', () => {
+      const { ids, origin } = undoStack.pop();
+      ids.forEach(id => disabledIds.has(id) ? disabledIds.delete(id) : disabledIds.add(id));
+      offerUndo();
+      render();
+      origin.focus();
+      announce(`${t('Cambio deshecho.')} ${countText()}`);
+    });
+
+    function toggle(id) {
+      undoStack.forEach(entry => entry.ids.delete(id));
+      offerUndo();
+      if (disabledIds.has(id)) disabledIds.delete(id); else disabledIds.add(id);
+      render();
+    }
+
+    function removeManual(idx) { manual.splice(idx, 1); render(); }
+
+    function highlightRow(id, on) {
+      document.querySelector(`li[data-id="${id}"]`)?.classList.toggle('highlight', on);
+    }
+
+    function highlightOverlays(id, on) {
+      document.querySelectorAll(`.overlay[data-id="${id}"]`).forEach(el => el.classList.toggle('flash', on));
+    }
+
+    document.querySelectorAll('#findingsList, #imagesList').forEach(list => {
+      list.addEventListener('change', e => {
+        if (e.target.matches('.group-check, .type-check')) {
+          const g = e.target.closest('li.group, li.type-group');
+          const ids = g.dataset.ids.split(' ');
+          // All on -> turn all off; mixed or all off -> turn all on.
+          const allOn = ids.every(id => !disabledIds.has(id));
+          setMany(ids, !allOn, e.target);
+          announce(g.dataset.type
+            ? `${allOn ? t('{type}: todo el tipo se conservará.', { type: t(g.dataset.type) }) : t('{type}: todo el tipo se eliminará.', { type: t(g.dataset.type) })} ${countText()}`
+            : `${allOn ? t('{n} apariciones se conservarán.', { n: ids.length }) : t('{n} apariciones se eliminarán.', { n: ids.length })} ${countText()}`);
+          return;
+        }
+        const li = e.target.closest('li[data-id]');
+        if (li) {
+          toggle(li.dataset.id);
+          announceFinding(findings.find(f => f.id === li.dataset.id));
+        }
+      });
+      const hover = (e, on) => {
+        const li = e.target.closest('li[data-id], li.group');
+        if (!li) return;
+        (li.dataset.ids ? li.dataset.ids.split(' ') : [li.dataset.id]).forEach(id => highlightOverlays(id, on));
+      };
+      list.addEventListener('mouseover', e => hover(e, true));
+      list.addEventListener('mouseout', e => hover(e, false));
+      list.addEventListener('click', e => {
+        const tog = e.target.closest('.toggle-occ');
+        if (tog) {
+          const open = tog.getAttribute('aria-expanded') !== 'true';
+          tog.setAttribute('aria-expanded', open);
+          tog.textContent = open ? t('Ocultar') : t('Ver todas');
+          document.getElementById(tog.getAttribute('aria-controls')).hidden = !open;
+          return;
+        }
+        const btn = e.target.closest('.goto');
+        if (!btn) return;
+        const target = document.querySelector(`.overlay[data-id="${btn.dataset.id}"]`);
+        if (!target) return;
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        // Own class + timer: a mouseout fired by the scroll must not cancel it.
+        const els = document.querySelectorAll(`.overlay[data-id="${btn.dataset.id}"]`);
+        els.forEach(el => el.classList.add('goto-flash'));
+        setTimeout(() => els.forEach(el => el.classList.remove('goto-flash')), 1500);
+        offerWayBack(btn);
+      });
+    });
+
+    // --- Way back from the document (one column; hidden by CSS on two) -----
+    // Offered while the "Ver" that was pressed is out of view, and dropped once it is seen again.
+    const backBtn = document.getElementById('backToList');
+    let backOrigin = null;
+    let backObserver = null;
+    function dropWayBack() { backObserver?.disconnect(); backBtn.hidden = true; }
+    function offerWayBack(btn) {
+      dropWayBack();
+      backOrigin = btn;
+      // What sits under the sticky header or the fixed apply bar does not count as in view.
+      const header = document.querySelector('header').offsetHeight;
+      backObserver = new IntersectionObserver(entries => {
+        const inView = entries[entries.length - 1].intersectionRatio >= 0.99; // half covered is not in view
+        if (!inView) backBtn.hidden = false;
+        else if (!backBtn.hidden) dropWayBack();
+      }, { rootMargin: `-${header}px 0px -${applyBox.offsetHeight}px 0px`, threshold: [0, 0.99] });
+      backObserver.observe(btn);
+    }
+    backBtn.addEventListener('click', () => {
+      dropWayBack();
+      backOrigin.focus({ preventScroll: true });
+      backOrigin.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const { id } = backOrigin.dataset;
+      highlightRow(id, true);
+      setTimeout(() => highlightRow(id, false), 1500);
+    });
+
+    document.getElementById('selectAll')?.addEventListener('click', e => {
+      setMany(textIds, true, e.currentTarget);
+      announce(`${t('Todos los datos se eliminarán.')} ${countText()}`);
+    });
+    document.getElementById('deselectAll')?.addEventListener('click', e => {
+      setMany(textIds, false, e.currentTarget);
+      announce(`${t('Todos los datos se conservarán.')} ${countText()}`);
+    });
+
+    // --- Manual redaction (pointer events: mouse, touch and pen) ----------
+    const manualBtn = document.getElementById('manualMode');
+    function setManualMode(on) {
+      manualMode = on;
+      manualBtn.classList.toggle('active', on);
+      manualBtn.setAttribute('aria-pressed', on);
+      announce(on ? t('Modo dibujo activado. Arrastrá con el mouse o el dedo, o con teclado enfocá una página y apretá Enter para crear un recuadro; Esc para terminar.') : t('Modo dibujo terminado.'));
+      manualBtn.textContent = on ? t('Terminar de dibujar') : t('Dibujar tachadura');
+      document.getElementById('manualHint').hidden = !on;
+      document.getElementById('finishDraw').hidden = !on;
+      Object.values(pageMap).forEach(w => {
+        w.classList.toggle('drawing', on);
+        if (on) w.setAttribute('aria-label', t('Página {page}: Enter para crear un recuadro', { page: w.dataset.page }));
+        else w.removeAttribute('aria-label');
+        w.tabIndex = on ? 0 : -1;
+        if (on) w.setAttribute('role', 'group'); else w.removeAttribute('role');
+      });
+    }
+    // On one column the pages sit below the whole list: bring the first one into view, unless one already is.
+    function showPageToDraw() {
+      if (!matchMedia('(max-width: 900px)').matches) return;
+      const top = document.querySelector('header').offsetHeight;
+      const bottom = applyBox.getBoundingClientRect().top;
+      const wraps = Object.values(pageMap);
+      const inView = wraps.some(w => {
+        const r = w.getBoundingClientRect();
+        return Math.min(r.bottom, bottom) - Math.max(r.top, top) >= 100; // a thin strip is not enough to draw on
+      });
+      if (!inView) wraps[0]?.closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    manualBtn.addEventListener('click', () => {
+      setManualMode(!manualMode);
+      if (manualMode) showPageToDraw();
+    });
+    document.getElementById('finishDraw').addEventListener('click', () => { setManualMode(false); manualBtn.focus(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && manualMode) setManualMode(false); });
+
+    const clamp = v => Math.min(1, Math.max(0, v));
+    function point(wrap, e) {
+      const r = wrap.querySelector('img').getBoundingClientRect();
+      return { x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) };
+    }
+    function boxFrom(a, b) {
+      return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) };
+    }
+
+    // Keyboard box: Enter on a page drops a centred box; arrows move it, Shift+arrows resize it
+    // (Alt = bigger step), Enter confirms, Esc cancels. Coordinates are the same page fractions as the pointer flow.
+    let kbd = null;
+    function startKeyboardBox(wrap) {
+      if (kbd) return;
+      const el = document.createElement('div');
+      el.className = 'draw-box';
+      el.tabIndex = 0;
+      el.setAttribute('role', 'group');
+      el.setAttribute('aria-label', t('Recuadro nuevo: flechas para mover, Shift y flechas para cambiar el tamaño, Enter para confirmar, Esc para cancelar'));
+      wrap.appendChild(el);
+      kbd = { wrap, el, box: { x: 0.35, y: 0.46, width: 0.3, height: 0.08 } };
+      placeBox(el, kbd.box);
+      el.addEventListener('keydown', onKeyboardBox);
+      el.addEventListener('blur', () => endKeyboardBox(false));
+      el.focus();
+      announce(t('Recuadro creado en el centro de la página {page}. Flechas para moverlo, Shift y flechas para cambiar el tamaño, Enter para confirmar, Esc para cancelar.', { page: wrap.dataset.page }));
+    }
+    function endKeyboardBox(keep) {
+      if (!kbd) return;
+      const { wrap, el, box } = kbd;
+      kbd = null;
+      el.remove();
+      if (keep) {
+        manual.push({ page_num: +wrap.dataset.page, ...box });
+        render();
+        announce(`${t('Tachadura manual agregada en la página {page}.', { page: wrap.dataset.page })} ${countText()}`);
+      } else announce(t('Recuadro cancelado.'));
+      wrap.focus();
+    }
+    function onKeyboardBox(e) {
+      const b = kbd.box;
+      const step = e.altKey ? 0.05 : 0.01;
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (e.key === 'Enter') endKeyboardBox(true);
+      else if (e.key === 'Escape') endKeyboardBox(false); // must not also leave draw mode
+      else if (!d) return;
+      else if (e.shiftKey) {
+        b.width = Math.min(1 - b.x, Math.max(0.01, b.width + d[0] * step));
+        b.height = Math.min(1 - b.y, Math.max(0.01, b.height + d[1] * step));
+      } else {
+        b.x = Math.min(1 - b.width, Math.max(0, b.x + d[0] * step));
+        b.y = Math.min(1 - b.height, Math.max(0, b.y + d[1] * step));
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      if (!kbd) return;
+      placeBox(kbd.el, b);
+      const position = t('{x}% desde la izquierda, {y}% desde arriba, {w}% de ancho, {h}% de alto.',
+        { x: Math.round(b.x * 100), y: Math.round(b.y * 100), w: Math.round(b.width * 100), h: Math.round(b.height * 100) });
+      announce(e.shiftKey ? t('Tamaño: {position}', { position }) : t('Posición: {position}', { position }));
+    }
+
+    Object.values(pageMap).forEach(wrap => {
+      wrap.addEventListener('pointerdown', e => {
+        if (!manualMode || e.button !== 0) return;
+        e.preventDefault();
+        wrap.setPointerCapture(e.pointerId);
+        const el = document.createElement('div');
+        el.className = 'draw-box';
+        wrap.appendChild(el);
+        drag = { wrap, start: point(wrap, e), el };
+      });
+      wrap.addEventListener('pointermove', e => {
+        if (drag?.wrap === wrap) placeBox(drag.el, boxFrom(drag.start, point(wrap, e)));
+      });
+      const finish = (e, keep) => {
+        if (drag?.wrap !== wrap) return;
+        const box = boxFrom(drag.start, point(wrap, e));
+        drag.el.remove();
+        drag = null;
+        if (keep && box.width > 0.005 && box.height > 0.005) {
+          manual.push({ page_num: +wrap.dataset.page, ...box });
+          render();
+        }
+      };
+      wrap.addEventListener('pointerup', e => finish(e, true));
+      wrap.addEventListener('pointercancel', e => finish(e, false));
+      wrap.addEventListener('keydown', e => {
+        if (manualMode && e.key === 'Enter' && e.target === wrap) { e.preventDefault(); startKeyboardBox(wrap); }
+      });
+    });
+
+    // --- Apply ------------------------------------------------------------
+    const applyBtn = document.getElementById('apply');
+    const applyError = document.getElementById('applyError');
+    const applyBox = document.querySelector('.apply-box');
+    // The bar grows with an error or a longer summary: #finishDraw floats above its real height.
+    new ResizeObserver(() => document.documentElement.style.setProperty('--apply-h', `${applyBox.offsetHeight}px`)).observe(applyBox);
+    function nothingMarked() { return manual.length === 0 && findings.every(f => disabledIds.has(f.id)); }
+    function setApplyLabel() {
+      applyBtn.textContent = nothingMarked() ? t('Descargar sin eliminar datos') : t('Eliminar los datos marcados');
+    }
+    applyBtn.addEventListener('click', async () => {
+      applyBtn.disabled = true;
+      applyBtn.textContent = nothingMarked() ? t('Preparando…') : t('Eliminando…');
+      announce(nothingMarked() ? t('Preparando el PDF…') : t('Eliminando los datos marcados…'));
+      applyError.hidden = true;
+      try {
+        const res = await fetch(`/redact/${token}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ disabled_ids: [...disabledIds], manual }),
+        });
+        if (res.ok && res.redirected) {
+          // Applied: drop the saved review, so a later upload of the same file starts from the detection.
+          try { sessionStorage.removeItem(REVIEW_KEY); } catch {}
+          window.location.href = res.url;
+          return;
+        }
+        const detail = await res.json().then(d => typeof d.detail === 'string' ? d.detail : null, () => null);
+        throw new Error(res.status === 404
+          ? (saveReview() // only promise the restore when the review really is in storage
+            ? t('La sesión expiró. Volvé a subir el mismo PDF en esta pestaña y recuperás tu revisión.')
+            : t('La sesión expiró. Volvé a subir el PDF.'))
+          : detail || t('No se pudieron eliminar los datos. Probá de nuevo.'));
+      } catch (err) {
+        applyError.textContent = err instanceof TypeError
+          ? t('No se pudo conectar con el servidor. ¿Sigue corriendo AnonPDF?')
+          : err.message;
+        applyError.hidden = false;
+        applyBtn.disabled = false;
+        setApplyLabel();
+      }
+    });
+    // Coming back with the browser's Back button must not leave it stuck.
+    window.addEventListener('pageshow', () => {
+      applyBtn.disabled = false;
+      setApplyLabel();
+    });
+
+    // Reviewing makes no requests, so activity renews the document on the server. An abandoned tab still expires.
+    const KEEPALIVE_MS = 60 * 1000;
+    let lastKeepalive = Date.now();
+    function keepAlive() {
+      if (Date.now() - lastKeepalive < KEEPALIVE_MS) return;
+      lastKeepalive = Date.now();
+      fetch(`/keepalive/${token}`, { method: 'POST' }).catch(() => {}); // a real expiry is reported on apply
+    }
+    for (const type of ['pointerdown', 'pointermove', 'keydown', 'scroll']) {
+      document.addEventListener(type, keepAlive, { passive: true, capture: true });
+    }
+
+    restoreReview();
+    renderLists();
+    renderOverlays(); // not render(): opening a preview must not overwrite the review saved for another file
+  </script>
+</body>
+</html>

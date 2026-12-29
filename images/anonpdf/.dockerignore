@@ -1,0 +1,12 @@
+*
+!requirements.txt
+!main.py
+!i18n.py
+!pii.py
+!ner.py
+!redactor.py
+!statement.py
+!jobs.py
+!job_warmup.py
+!healthcheck.py
+!templates/

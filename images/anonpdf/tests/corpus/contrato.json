@@ -1,0 +1,111 @@
+{
+  "document": "contrato.pdf",
+  "title": "Paraguayan service contract (Spanish, tagged PDF)",
+  "description": "Writer-style contract with parties, CI, RUC, bank data, signature table.",
+  "unextractable": false,
+  "redact": [
+    {
+      "value": "80045678-3",
+      "type": "ruc"
+    },
+    {
+      "value": "María Fernanda Ortigoza Duarte",
+      "type": "name"
+    },
+    {
+      "value": "3.876.214",
+      "type": "ci"
+    },
+    {
+      "value": "Calle Itapúa 567",
+      "type": "address"
+    },
+    {
+      "value": "Ricardo Alcaraz Villalba",
+      "type": "name"
+    },
+    {
+      "value": "2.654.321",
+      "type": "ci"
+    },
+    {
+      "value": "2654321-7",
+      "type": "ruc",
+      "note": "individual RUC = CI + check digit"
+    },
+    {
+      "value": "Avda. España 2210",
+      "type": "address"
+    },
+    {
+      "value": "0981 765 432",
+      "type": "phone"
+    },
+    {
+      "value": "ricardo.alcaraz@example.com",
+      "type": "email"
+    },
+    {
+      "value": "0123456789",
+      "type": "account"
+    },
+    {
+      "value": "GB82 WEST 1234 5698 7654 32",
+      "type": "iban"
+    },
+    {
+      "value": "Gustavo Adolfo Páez Cardozo",
+      "type": "name"
+    },
+    {
+      "value": "1.987.654",
+      "type": "ci"
+    }
+  ],
+  "keep": [
+    {
+      "value": "TECNODEMO S.A.",
+      "category": "organization"
+    },
+    {
+      "value": "15 días del mes de marzo de 2024",
+      "category": "date"
+    },
+    {
+      "value": "Ley N° 1183/85",
+      "category": "law"
+    },
+    {
+      "value": "Código Civil Paraguayo",
+      "category": "law"
+    },
+    {
+      "value": "Gs. 12.000.000",
+      "category": "amount"
+    },
+    {
+      "value": "doce meses",
+      "category": "boilerplate"
+    },
+    {
+      "value": "1 de abril de 2024",
+      "category": "date"
+    },
+    {
+      "value": "Banco Ejemplo",
+      "category": "organization"
+    },
+    {
+      "value": "Gerente General",
+      "category": "boilerplate"
+    },
+    {
+      "value": "consultoría informática",
+      "category": "boilerplate"
+    },
+    {
+      "value": "EL PRESTADOR",
+      "category": "boilerplate"
+    }
+  ]
+}

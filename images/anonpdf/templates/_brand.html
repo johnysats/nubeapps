@@ -1,0 +1,29 @@
+{# Shared brand: a page with one line struck out. head() goes inside <head>, link() and lang_switch() inside a <header>. #}
+{% macro mark() %}<svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M8 3h11l7 7v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#3d68e6"/><path d="M10 12h8M10 24h9" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M9 15.5h14v5H9z" fill="#0f1115"/></svg>{% endmacro %}
+
+{% macro head() %}
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M8 3h11l7 7v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z' fill='%233d68e6'/%3E%3Cpath d='M10 12h8M10 24h9' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M9 15.5h14v5H9z' fill='%230f1115'/%3E%3C/svg%3E">
+  <style>
+    .mark { width: 1.75rem; height: 1.75rem; flex: none; }
+    .brand {
+      display: inline-flex; align-items: center; gap: .5rem; min-width: 44px; min-height: 44px; flex: none;
+      color: #e6e6e6; font-size: 1.1rem; font-weight: 700; text-decoration: none;
+    }
+    .brand:hover { color: #fff; }
+    .lang {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; flex: none;
+      color: #8fa8ff; font-size: .9rem; font-weight: 600; text-decoration: none;
+    }
+    .lang:hover { text-decoration: underline; }
+    .lang:focus-visible { outline: 2px solid #8fa8ff; outline-offset: 2px; border-radius: 4px; }
+    .brand:focus-visible { outline: 2px solid #8fa8ff; outline-offset: 2px; border-radius: 4px; }
+  </style>
+{% endmacro %}
+
+{% macro link() %}<a class="brand" href="/">{{ mark() }}<span class="brand-name">AnonPDF</span></a>{% endmacro %}
+
+{# The link to the other language, named in that language. *error* is a known error code, so the message survives. #}
+{% macro lang_switch(lang, path='', error='') %}
+{% set code, name = ('es', 'Español') if lang == 'en' else ('en', 'English') %}
+<a class="lang" href="{{ path }}?lang={{ code }}{% if error %}&amp;error={{ error }}{% endif %}" lang="{{ code }}" hreflang="{{ code }}" aria-label="{{ name }} ({{ code | upper }})">{{ code | upper }}</a>
+{% endmacro %}

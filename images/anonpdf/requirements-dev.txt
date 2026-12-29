@@ -1,0 +1,3 @@
+-r requirements.txt
+# Browser UI tests (test_ui.py); .venv/bin/python -m playwright install chromium
+playwright==1.63.0

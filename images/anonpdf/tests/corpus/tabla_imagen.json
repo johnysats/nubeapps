@@ -1,0 +1,78 @@
+{
+  "document": "tabla_imagen.pdf",
+  "title": "Table with repeated values and an embedded signature image",
+  "description": "Same names/CI/phones repeated across rows, salary amounts, a PNG signature.",
+  "unextractable": false,
+  "redact": [
+    {
+      "value": "Rosa Elena Villalba Samudio",
+      "type": "name",
+      "note": "repeated twice in the table"
+    },
+    {
+      "value": "1.234.567",
+      "type": "ci",
+      "note": "repeated twice"
+    },
+    {
+      "value": "0981 111 222",
+      "type": "phone",
+      "note": "repeated 4 times"
+    },
+    {
+      "value": "Pedro Pablo Samudio Báez",
+      "type": "name",
+      "note": "repeated twice"
+    },
+    {
+      "value": "2.222.333",
+      "type": "ci",
+      "note": "repeated twice"
+    },
+    {
+      "value": "Elvira Mabel Gómez Ayala",
+      "type": "name",
+      "note": "table + signature block"
+    },
+    {
+      "value": "3.444.555",
+      "type": "ci"
+    },
+    {
+      "value": "0982 333 444",
+      "type": "phone",
+      "note": "repeated twice"
+    },
+    {
+      "value": "handwritten signature",
+      "type": "image",
+      "note": "embedded PNG; must be blanked"
+    }
+  ],
+  "keep": [
+    {
+      "value": "Planilla de personal - Departamento de Ventas",
+      "category": "boilerplate"
+    },
+    {
+      "value": "Gs. 3.200.000",
+      "category": "amount"
+    },
+    {
+      "value": "Gs. 4.100.000",
+      "category": "amount"
+    },
+    {
+      "value": "Total de empleados: 4",
+      "category": "boilerplate"
+    },
+    {
+      "value": "Jefa de Recursos Humanos",
+      "category": "profession"
+    },
+    {
+      "value": "Aprobado por la Gerencia",
+      "category": "boilerplate"
+    }
+  ]
+}

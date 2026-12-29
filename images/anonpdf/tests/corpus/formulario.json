@@ -1,0 +1,77 @@
+{
+  "document": "formulario.pdf",
+  "title": "Fillable AcroForm with filled text widgets",
+  "description": "PyMuPDF AcroForm; values live in widget /V and appearance streams, not in page text.",
+  "unextractable": false,
+  "redact": [
+    {
+      "value": "Lourdes Concepción Benítez Rojas",
+      "type": "name",
+      "probe": "D4",
+      "note": "AcroForm widget value"
+    },
+    {
+      "value": "2.345.678",
+      "type": "ci",
+      "note": "AcroForm widget value"
+    },
+    {
+      "value": "03/09/1991",
+      "type": "birthdate",
+      "note": "AcroForm widget value"
+    },
+    {
+      "value": "0971 555 123",
+      "type": "phone",
+      "note": "AcroForm widget value"
+    },
+    {
+      "value": "lourdes.benitez@example.com",
+      "type": "email",
+      "note": "AcroForm widget value"
+    },
+    {
+      "value": "Calle Yegros 890 c/ Cerro Corá",
+      "type": "address",
+      "note": "AcroForm widget value"
+    },
+    {
+      "value": "Mateo Benítez Rojas",
+      "type": "name",
+      "note": "AcroForm widget value"
+    }
+  ],
+  "keep": [
+    {
+      "value": "Formulario de Solicitud de Beca",
+      "category": "boilerplate"
+    },
+    {
+      "value": "Programa Nacional de Educación",
+      "category": "boilerplate"
+    },
+    {
+      "value": "Solicitante",
+      "category": "label",
+      "probe": "D4"
+    },
+    {
+      "value": "Beneficiario",
+      "category": "label",
+      "probe": "D4"
+    },
+    {
+      "value": "Distrito",
+      "category": "label",
+      "probe": "D4"
+    },
+    {
+      "value": "Ocupación",
+      "category": "label"
+    },
+    {
+      "value": "Declaro que los datos son verdaderos.",
+      "category": "boilerplate"
+    }
+  ]
+}

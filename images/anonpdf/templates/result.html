@@ -1,0 +1,156 @@
+{% import "_brand.html" as brand %}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ _('AnonPDF — Resultado') }}</title>
+  {{ brand.head() }}
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: #0f1115; color: #e6e6e6;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    html { scroll-padding-top: 5rem; }
+    header {
+      position: sticky; top: 0; z-index: 20; min-height: 4.5rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      background: #171a21; border-bottom: 1px solid #262b36; padding: .5rem 1.25rem;
+    }
+    .steps { display: flex; gap: .4rem; font-size: .8rem; color: #9aa0aa; white-space: nowrap; }
+    .steps .current { color: #e6e6e6; font-weight: 600; }
+    a.again {
+      display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .9rem; white-space: nowrap;
+      border: 1px solid #3a4152; border-radius: 8px; color: #8fa8ff; font-weight: 600; text-decoration: none;
+    }
+    a.again:hover { background: #1e2a44; }
+    @media (max-width: 720px) {
+      header { gap: .25rem; padding: .5rem 1rem; }
+      a.again { padding: .5rem .6rem; }
+      .steps, .again .long { display: none; }
+      .again .short::first-letter { text-transform: uppercase; }
+      .again .short { display: inline-block; }
+    }
+    main { width: 100%; max-width: 640px; margin: 0 auto; padding: 2rem 1.25rem; }
+    h2 { font-size: 1rem; margin: 0 0 .75rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+    p.sub { color: #9aa0aa; margin: 0 0 1.5rem; }
+    p.verify, p.verify-note { color: #9aa0aa; font-size: .9rem; margin: 0 0 .25rem; }
+    details.verify-detail { color: #9aa0aa; font-size: .9rem; margin: 0; }
+    details.verify-detail summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: #8fa8ff; }
+    details.verify-detail p { margin: 0 0 .5rem; }
+    p.kept { margin: 0 0 .75rem; }
+    p.kept.warning { background: #3a321d; border: 1px solid #7a6a2e; color: #ffe2a3; border-radius: 8px; padding: .6rem .8rem; }
+    p.kept.warning a { color: inherit; text-decoration: underline; }
+    p.file { margin: 0 0 .35rem; font-weight: 600; overflow-wrap: anywhere; }
+    .card {
+      background: #171a21; border: 1px solid #262b36; border-radius: 12px; padding: 1.5rem;
+    }
+    .removed-box { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid #262b36; }
+    ul.removed { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; padding: 0; margin: 0; }
+    ul.removed li { background: #10131a; border: 1px solid #262b36; border-radius: 6px; padding: .3rem .65rem; }
+    .count { color: #8fd0a0; font-weight: 600; margin-left: .4rem; }
+    .none { color: #9aa0aa; margin: 0 0 .75rem; }
+    .check { margin-top: 1.5rem; }
+    a.btn {
+      display: block; text-align: center; text-decoration: none;
+      padding: .8rem .75rem; border-radius: 8px; background: #3d68e6; color: #fff;
+      font-weight: 600; margin-bottom: .75rem;
+    }
+    a.btn:hover { background: #3358cc; }
+    .sheets { margin: 1.25rem 0; }
+    .sheets p { margin: 0 0 .5rem; color: #9aa0aa; font-size: .9rem; }
+    .sheets div { display: flex; flex-wrap: wrap; gap: .75rem; }
+    a.btn-secondary {
+      flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: 44px;
+      padding: .5rem .75rem; border: 1px solid #3a4152; border-radius: 8px; color: #8fa8ff; text-decoration: none;
+    }
+    a.btn-secondary:hover { background: #1e2a44; }
+    a.link { color: #8fa8ff; text-decoration: none; font-size: .9rem; }
+    a.link:hover { text-decoration: underline; }
+    @media (pointer: coarse) { a.link { display: inline-flex; align-items: center; min-height: 44px; } }
+    a:focus-visible, summary:focus-visible { outline: 2px solid #8fa8ff; outline-offset: 2px; }
+    .delete { margin-top: 1.5rem; }
+    .delete button {
+      width: 100%; min-height: 44px; padding: .5rem .75rem; border: 1px solid #7a2e3a; border-radius: 8px;
+      background: transparent; color: #ffb3bd; font: inherit; cursor: pointer;
+    }
+    .delete button:hover { background: #3a1d22; }
+    .delete button:focus-visible { outline: 2px solid #8fa8ff; outline-offset: 2px; }
+    .delete p { margin: .5rem 0 0; color: #9aa0aa; font-size: .9rem; }
+    #pagesTitle { margin-top: 1.5rem; }
+    .pages { display: grid; gap: 1rem; }
+    .pages img { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    {{ brand.link() }}
+    <nav class="steps" aria-label="{{ _('Progreso') }}">
+      <span>{{ _('1. Subir') }}</span><span aria-hidden="true">›</span><span>{{ _('2. Revisar') }}</span><span aria-hidden="true">›</span><span class="current" aria-current="step">{{ _('3. Descargar') }}</span>
+    </nav>
+    {{ brand.lang_switch(lang) }}
+    <a class="again" href="/" aria-label="{{ _('Analizar otro PDF') }}"><span class="long">{{ _('Analizar') }}&nbsp;</span><span class="short">{{ _('otro PDF') }}</span></a>
+  </header>
+  <main>
+    {% set page_count = summary.page_count %}{% set total = summary.total %}{% set partial = total and summary.kept %}
+    <h1>{% if partial %}{{ _('Se eliminó solo una parte de los datos') }}{% elif total %}<span aria-hidden="true">✔ </span>{{ _('Listo, tu PDF está anonimizado') }}{% else %}{{ _('No se eliminó ningún dato') }}{% endif %}</h1>
+    <p class="file">{{ filename }}</p>
+    <p class="sub">{{ _('{n} página procesada', n=page_count) if page_count == 1 else _('{n} páginas procesadas', n=page_count) }} · {{ _('{n} elemento eliminado', n=total) if total == 1 else _('{n} elementos eliminados', n=total) }}</p>
+    {% if summary.kept %}
+    <p class="kept{{ ' warning' if partial }}">{{ _('{n} dato detectado se conservó.', n=1) if summary.kept == 1 else _('{n} datos detectados se conservaron.', n=summary.kept) }} <a class="link" href="/preview/{{ token }}">{{ _('Revisarlo') if summary.kept == 1 else _('Revisarlos') }}</a></p>
+    {% endif %}
+    <div class="card">
+      <a class="btn" href="/download/{{ token }}">{% if partial %}{{ _('Descargar con {n} dato conservado', n=1) if summary.kept == 1 else _('Descargar con {n} datos conservados', n=summary.kept) }}{% else %}{{ _('Descargar PDF anonimizado') if total else _('Descargar sin eliminar datos') }}{% endif %}</a>
+      {% if csv_count is not none %}
+      <div class="sheets" role="group" aria-labelledby="sheetsLabel">
+        <p id="sheetsLabel">{{ _('Para planilla de cálculo') }}</p>
+        <div>
+          <a class="btn-secondary" href="/download/{{ token }}/movimientos.csv">{{ _('Movimientos ({n})', n=csv_count) }}</a>
+          <a class="btn-secondary" href="/download/{{ token }}/resumen.csv">{{ _('Resumen') }}</a>
+        </div>
+      </div>
+      {% endif %}
+      {% if not summary.findings %}
+      <p class="none">{{ _('El PDF igual se descarga con los metadatos limpios.') }}</p>
+      {% endif %}
+      <a class="link" href="/preview/{{ token }}">← {{ _('Volver a revisar') }}</a>
+      {% if summary.findings %}
+      <div class="removed-box">
+        <h2>{{ _('Qué se eliminó') }}</h2>
+        <ul class="removed">
+          {% for pattern, count in summary.findings.items() %}
+          <li>{{ _(pattern) }}<span class="count">{{ count }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+    <form class="delete" method="post" action="/delete/{{ token }}">
+      <button type="submit" aria-describedby="deleteNote">{{ _('Borrar ahora del servidor') }}</button>
+      <p id="deleteNote">{{ _('Borra el PDF que subiste y el resultado. Si no lo hacés, se borran solos 15 minutos después del último uso.') }}</p>
+    </form>
+    {% if summary.verified %}
+    <section class="check" aria-labelledby="checkTitle">
+    <h2 id="checkTitle">{{ _('Comprobación del resultado') }}</h2>
+    <p class="verify">{{ _('Se volvió a leer el PDF resultante para comprobar que no quedaran datos eliminados.') }}</p>
+    <p class="verify-note">{{ _('Esta comprobación no revisa el texto que haya dentro de las imágenes.') }}</p>
+    <details class="verify-detail">
+      <summary>{{ _('Qué se comprobó') }}</summary>
+      <p>{{ _('Los textos eliminados de 4 caracteres o más no quedaron en el texto de las páginas; los de 6 o más también se buscaron en la estructura interna del archivo. Esta comprobación no analiza el contenido de las imágenes.') }}</p>
+    </details>
+    </section>
+    {% endif %}
+    <h2 id="pagesTitle">{{ _('Así quedó') }}</h2>
+    <div class="pages" role="group" aria-label="{{ _('Páginas del PDF resultante') }}">
+      {% for page in pages %}
+      <img src="/redacted/{{ token }}/{{ page.page_num }}" width="{{ page.width }}" height="{{ page.height }}"
+           loading="lazy" alt="{{ _('Página {page} de {total} del PDF resultante', page=page.page_num, total=pages | length) }}">
+      {% endfor %}
+    </div>
+  </main>
+</body>
+</html>

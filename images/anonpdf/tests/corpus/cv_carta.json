@@ -1,0 +1,83 @@
+{
+  "document": "cv_carta.pdf",
+  "title": "Word-style CV and cover letter (tagged PDF)",
+  "description": "LibreOffice tagged PDF: letter with personal header, body and signature.",
+  "unextractable": false,
+  "redact": [
+    {
+      "value": "Juan Carlos Giménez Benítez",
+      "type": "name"
+    },
+    {
+      "value": "4.512.873",
+      "type": "ci"
+    },
+    {
+      "value": "14 de mayo de 1987",
+      "type": "birthdate"
+    },
+    {
+      "value": "Avda. Mariscal López 1234 c/ Perú",
+      "type": "address"
+    },
+    {
+      "value": "+595 981 234 567",
+      "type": "phone"
+    },
+    {
+      "value": "(021) 445 678",
+      "type": "phone"
+    },
+    {
+      "value": "juan.gimenez@example.com",
+      "type": "email"
+    },
+    {
+      "value": "Ricardo Alcaraz",
+      "type": "name"
+    }
+  ],
+  "keep": [
+    {
+      "value": "Postulación 2024-0153",
+      "category": "reference"
+    },
+    {
+      "value": "Gs. 8.500.000",
+      "category": "amount"
+    },
+    {
+      "value": "marzo de 2015 a diciembre de 2019",
+      "category": "date"
+    },
+    {
+      "value": "enero de 2020 a la fecha",
+      "category": "date"
+    },
+    {
+      "value": "Tecnodemo S.A.",
+      "category": "organization"
+    },
+    {
+      "value": "Soluciones Digitales S.R.L.",
+      "category": "organization"
+    },
+    {
+      "value": "Universidad Modelo de Asunción",
+      "category": "organization"
+    },
+    {
+      "value": "Ingeniero en Informática",
+      "category": "profession"
+    },
+    {
+      "value": "Analista de Sistemas",
+      "category": "profession"
+    },
+    {
+      "value": "8 de abril de 2024",
+      "category": "date",
+      "note": "letter date, not a birthdate"
+    }
+  ]
+}

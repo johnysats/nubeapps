@@ -1,0 +1,100 @@
+{
+  "document": "mixto.pdf",
+  "title": "Mixed Spanish/English client report",
+  "description": "Spanish majority with English paragraph (and the reverse name/language pairing).",
+  "unextractable": false,
+  "redact": [
+    {
+      "value": "Sofía Esperanza Domínguez Acosta",
+      "type": "name"
+    },
+    {
+      "value": "5.123.456",
+      "type": "ci"
+    },
+    {
+      "value": "22 de noviembre de 1979",
+      "type": "birthdate"
+    },
+    {
+      "value": "Calle Mcal. Estigarribia 1500",
+      "type": "address"
+    },
+    {
+      "value": "0983 456 789",
+      "type": "phone"
+    },
+    {
+      "value": "sofia.dominguez@example.com",
+      "type": "email"
+    },
+    {
+      "value": "Michael Jonathan Brewster",
+      "type": "name",
+      "probe": "D3",
+      "note": "English minority language"
+    },
+    {
+      "value": "321-54-9876",
+      "type": "ssn",
+      "probe": "D3",
+      "note": "English minority language"
+    },
+    {
+      "value": "+1 (212) 555-0188",
+      "type": "phone",
+      "probe": "D3",
+      "note": "English minority language; also wraps after its own hyphen (D2)"
+    },
+    {
+      "value": "14 Wall Street",
+      "type": "address",
+      "probe": "D3",
+      "note": "English minority language"
+    },
+    {
+      "value": "Carlos Eduardo Mendoza",
+      "type": "name",
+      "probe": "D3",
+      "note": "Spanish name inside English text"
+    },
+    {
+      "value": "carlos.mendoza@example.com",
+      "type": "email",
+      "probe": "D3"
+    },
+    {
+      "value": "Alberto Nicanor Fretes Giménez",
+      "type": "name"
+    }
+  ],
+  "keep": [
+    {
+      "value": "Informe de Cliente / Client Report",
+      "category": "boilerplate"
+    },
+    {
+      "value": "área de cumplimiento",
+      "category": "boilerplate"
+    },
+    {
+      "value": "documentación respaldatoria",
+      "category": "boilerplate"
+    },
+    {
+      "value": "account manager",
+      "category": "boilerplate",
+      "probe": "D3"
+    },
+    {
+      "value": "social security",
+      "category": "boilerplate",
+      "probe": "D3"
+    },
+    {
+      "value": "Please also contact",
+      "category": "boilerplate",
+      "probe": "D3"
+    }
+  ]
+}

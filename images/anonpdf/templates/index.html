@@ -1,0 +1,150 @@
+{% import "_brand.html" as brand %}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ _('AnonPDF — Anonimizá tus PDFs localmente') }}</title>
+  {{ brand.head() }}
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+      background: #0f1115; color: #e6e6e6;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    html { scroll-padding-top: 5rem; }
+    header {
+      position: sticky; top: 0; z-index: 20; min-height: 4.5rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      background: #171a21; border-bottom: 1px solid #262b36; padding: .5rem 1.25rem;
+    }
+    .steps { display: flex; gap: .4rem; font-size: .8rem; color: #9aa0aa; white-space: nowrap; }
+    .steps .current { color: #e6e6e6; font-weight: 600; }
+    @media (max-width: 720px) {
+      header { padding: .5rem 1rem; }
+      .steps { display: none; }
+    }
+    main { width: 100%; max-width: 560px; margin: auto; padding: 2rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+    p.sub { color: #9aa0aa; margin: 0 0 1.5rem; }
+    .card {
+      background: #171a21; border: 1px solid #262b36; border-radius: 12px; padding: 1.5rem;
+    }
+    .error {
+      background: #3a1d22; border: 1px solid #7a2e3a; color: #ffb3bd;
+      border-radius: 8px; padding: .75rem 1rem; margin-bottom: 1rem;
+    }
+    .notice {
+      background: #1b2e22; border: 1px solid #2f5a3d; color: #b5e3c2;
+      border-radius: 8px; padding: .75rem 1rem; margin-bottom: 1rem;
+    }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    label { display: block; margin-bottom: .5rem; color: #c4c9d1; }
+    input[type=password] {
+      width: 100%; padding: .6rem; border: 1px solid #3a4150; border-radius: 8px;
+      background: #10131a; color: #e6e6e6; margin-bottom: 1rem; font: inherit;
+    }
+    input[type=file] {
+      width: 100%; padding: .6rem; border: 1px dashed #3a4150; border-radius: 8px;
+      background: #10131a; color: #e6e6e6; margin-bottom: 1rem;
+    }
+    button {
+      width: 100%; padding: .75rem; border: 0; border-radius: 8px; cursor: pointer;
+      background: #3d68e6; color: #fff; font-size: 1rem; font-weight: 600;
+    }
+    button:hover:not(:disabled) { background: #3358cc; }
+    button:disabled { opacity: .8; cursor: progress; }
+    .spin { display: inline-block; width: .9em; height: .9em; margin-right: .5em; vertical-align: -.1em;
+      border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.5s; } }
+    details.help { color: #9aa0aa; }
+    details.help summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: #8fa8ff; }
+    details.help h2 { font-size: 1em; color: #c4c9d1; margin: .75rem 0 .35rem; }
+    details.help ol, details.help ul { margin: 0 0 .5rem; padding-left: 1.2rem; }
+    details.help li { margin-bottom: .3rem; }
+    button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid #8fa8ff; outline-offset: 2px; }
+    @media (pointer: coarse) { button, input[type=file], input[type=password] { min-height: 44px; } }
+    .note { margin-top: 1rem; color: #7d838e; font-size: .83em; }
+    .note p { margin: 0 0 .5rem; }
+    .note a { display: inline-flex; align-items: center; min-height: 44px; color: #8fa8ff; }
+    .note a:focus-visible { outline: 2px solid #8fa8ff; outline-offset: 2px; }
+    .detects { display: flex; flex-wrap: wrap; gap: .35rem .5rem; list-style: none; margin: 0 0 .75rem; padding: 0; }
+    .detects li { background: #10131a; border: 1px solid #262b36; border-radius: 4px; padding: .1rem .5rem; color: #9aa0aa; }
+  </style>
+</head>
+<body>
+  <header>
+    {{ brand.link() }}
+    <nav class="steps" aria-label="{{ _('Progreso') }}">
+      <span class="current" aria-current="step">{{ _('1. Subir') }}</span><span aria-hidden="true">›</span><span>{{ _('2. Revisar') }}</span><span aria-hidden="true">›</span><span>{{ _('3. Descargar') }}</span>
+    </nav>
+    {{ brand.lang_switch(lang, '/', error_code) }}
+  </header>
+  <main>
+    <h1>{{ _('Anonimizá tus PDFs') }}</h1>
+    <p class="sub">{{ _('El archivo se procesa en el servidor de AnonPDF, se guarda solo en memoria y se borra 15 minutos después del último uso.') }}</p>
+    <div class="card">
+      {% if deleted %}
+      <div class="notice" role="status">{{ _('Borramos del servidor el PDF que subiste y el resultado.') }}</div>
+      {% endif %}
+      {% if error %}
+      <div class="error" role="alert">{{ error }}</div>
+      {% endif %}
+      <form method="post" action="/upload" enctype="multipart/form-data" id="uploadForm">
+        <label for="file">{{ _('Elegí un PDF (máx. 50 MB)') }}</label>
+        <input type="file" id="file" name="file" accept="application/pdf" required>
+        <label for="password">{{ _('Contraseña del PDF (solo si tiene)') }}</label>
+        <input type="password" id="password" name="password" autocomplete="off">
+        <button type="submit" id="submitBtn">{{ _('Analizar PDF') }}</button>
+      </form>
+      <div class="note">
+        <p>{{ _('La detección automática necesita texto seleccionable; en PDFs escaneados podés tachar a mano o eliminar imágenes.') }}</p>
+        <p id="detects-title">{{ _('Se detectan:') }}</p>
+        <ul class="detects" aria-labelledby="detects-title">
+          <li>{{ _('Nombres') }}</li><li>{{ _('Ubicaciones') }}</li><li>{{ _('Organizaciones') }}</li><li>{{ _('Emails') }}</li><li>{{ _('Teléfonos') }}</li><li>{{ _('Tarjetas') }}</li>
+          <li>{{ _('Cuentas') }}</li><li>{{ _('Cédulas') }}</li><li>RUC</li><li>SSN</li><li>EIN</li><li>{{ _('Licencias y pasaportes') }}</li><li>{{ _('IPs') }}</li><li>{{ _('Fechas de nacimiento') }}</li>
+        </ul>
+        <p>{{ _('Funciona con documentos en español e inglés.') }}</p>
+        <p>{{ _('Antes de eliminar nada vas a poder revisar y ajustar cada hallazgo. Los metadatos, enlaces y adjuntos se limpian siempre.') }}</p>
+        <details class="help">
+          <summary>{{ _('Cómo funciona y qué puede escaparse') }}</summary>
+          <h2>{{ _('Cómo funciona') }}</h2>
+          <ol>
+            <li>{{ _('Subís el PDF y AnonPDF marca los datos que encuentra.') }}</li>
+            <li>{{ _('Revisás cada hallazgo sobre la página: desmarcás lo que querés conservar y tachás a mano lo que falte.') }}</li>
+            <li>{{ _('Descargás una copia nueva. Lo tachado se borra del archivo: no queda escondido debajo de un recuadro.') }}</li>
+          </ol>
+          <h2>{{ _('Qué puede escaparse') }}</h2>
+          <ul>
+            <li>{{ _('Texto dentro de imágenes o de páginas escaneadas: no se lee. Podés eliminar la imagen entera o tachar a mano.') }}</li>
+            <li>{{ _('Páginas con texto ilegible para el programa: la revisión te avisa cuáles son.') }}</li>
+            <li>{{ _('Nombres y datos escritos de una forma poco habitual.') }}</li>
+          </ul>
+          <p>{{ _('La detección ayuda, no garantiza: leé el resultado antes de compartirlo.') }}</p>
+        </details>
+        <p><a href="https://github.com/johnysats/nubeapps/tree/main/images/anonpdf" target="_blank" rel="noopener noreferrer">{{ _('Código fuente (AGPL 3.0)') }}</a></p>
+      </div>
+    </div>
+  </main>
+  <div id="status" class="sr-only" role="status"></div>
+  <script>
+    const form = document.getElementById('uploadForm');
+    const btn = document.getElementById('submitBtn');
+    const status = document.getElementById('status');
+    form.addEventListener('submit', () => {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spin" aria-hidden="true"></span>' + {{ _('Analizando… puede tardar unos segundos') | tojson }};
+      status.textContent = {{ _('Analizando el PDF… puede tardar unos segundos') | tojson }};
+    });
+    // The browser's Back button restores this page from cache: re-enable it.
+    window.addEventListener('pageshow', () => {
+      btn.disabled = false;
+      btn.textContent = {{ _('Analizar PDF') | tojson }};
+      status.textContent = '';
+    });
+  </script>
+</body>
+</html>

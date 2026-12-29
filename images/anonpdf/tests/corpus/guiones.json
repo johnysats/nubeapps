@@ -1,0 +1,76 @@
+{
+  "document": "guiones.pdf",
+  "title": "Words hyphenated across line breaks",
+  "description": "Explicit end-of-line hyphens inside names, an address and a phone; one soft hyphen.",
+  "unextractable": false,
+  "redact": [
+    {
+      "value": "Juan Carlos Giménez Benítez",
+      "type": "name",
+      "probe": "D2",
+      "fragments": [
+        "Gimé",
+        "Benítez"
+      ],
+      "note": "split 'Gimé-' / 'nez' at a line end (3 occurrences, one without a hyphen)"
+    },
+    {
+      "value": "María Fernanda Ortigoza Duarte",
+      "type": "name",
+      "probe": "D2",
+      "fragments": [
+        "Ma-",
+        "Ortigoza"
+      ],
+      "note": "'Ma-' / 'ría' split"
+    },
+    {
+      "value": "Avda. Mariscal López 1234 c/ Perú",
+      "type": "address",
+      "probe": "D2",
+      "fragments": [
+        "Ló-"
+      ]
+    },
+    {
+      "value": "0981 234-567",
+      "type": "phone",
+      "probe": "D2",
+      "note": "phone split after its own hyphen"
+    },
+    {
+      "value": "Gustavo Adolfo Páez Cardozo",
+      "type": "name",
+      "probe": "D2",
+      "fragments": [
+        "Gus-",
+        "Car-",
+        "Páez"
+      ]
+    },
+    {
+      "value": "Ortigoza Villalba",
+      "type": "name",
+      "probe": "D2",
+      "note": "soft hyphen (U+00AD) inside the surname"
+    }
+  ],
+  "keep": [
+    {
+      "value": "Nómina de firmantes (extracto)",
+      "category": "boilerplate"
+    },
+    {
+      "value": "Declaro que",
+      "category": "boilerplate"
+    },
+    {
+      "value": "titular",
+      "category": "boilerplate"
+    },
+    {
+      "value": "inmueble ubicado en la ciudad",
+      "category": "boilerplate"
+    }
+  ]
+}
