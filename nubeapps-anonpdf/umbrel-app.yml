@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nubeapps-anonpdf
 category: files
 name: AnonPDF
-version: "1.0.0"
+version: "1.0.1"
 tagline: Remove personal data from your PDFs / Quitá los datos personales de tus PDFs
 description: >-
   AnonPDF finds personal data in a PDF, lets you review every finding on the page and gives you a

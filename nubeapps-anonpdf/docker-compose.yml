@@ -9,7 +9,7 @@ services:
 
   # Un unico servicio, sin bind mounts: los PDF viven solo en memoria y nada se escribe a disco.
   web:
-    image: ghcr.io/johnysats/anonpdf:1.0.0@sha256:b6012ee5b38934f6087bdee372dc3ac10013fd3077db0a35acf3107a41532eaf
+    image: ghcr.io/johnysats/anonpdf:1.0.1@sha256:c50d7bbde472134f1c07495c220f0985ac95cddc9e60cdca502fdd469de4305e
     # healthcheck.py mata un servidor colgado: sale con error y Docker lo vuelve a levantar.
     # Necesita init: desde adentro no se le puede mandar una senal al PID 1.
     restart: on-failure
