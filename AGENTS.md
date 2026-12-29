@@ -35,6 +35,7 @@ una app instalable. `id` del store: `nubeapps` (prefija obligatoriamente cada ap
 | `.github/workflows/images.yml` | build multi-arch en runners nativos → GHCR + pin de digests |
 | `.github/workflows/upstream-check.yml` | chequeo diario de releases upstream → bump en `main` + build, sin intervención |
 | `scripts/release-notes.py` | notas de versión de un bump automático (lo corre el `pin`) |
+| `scripts/notify-updates.py` | aviso por ntfy de cada versión publicada (cron del server, no CI) |
 
 **De dónde saca el usuario los PSBT y las seeds**: cada carcasa web tiene un `<details>`
 "¿De dónde saco estos archivos?" al pie del panel de la cámara,
@@ -836,6 +837,12 @@ app, el `ARG` del Dockerfile y las imágenes de GHCR que se tagean con esa versi
    fallido prueba la imagen del build anterior y da verde. Chequear el exit de `docker build`
    (`if docker build ...; then echo BUILD_OK`), nunca el de un `| tail`. Al terminar, borrar las
    `:test` y `docker builder prune -af`: la caché de build llegó a 93 GB en un ciclo de bumps.
+
+**Aviso por ntfy**: `scripts/notify-updates.py` corre cada hora en el crontab del server (log en
+`~/logs/nubeapps-notify.log`) y avisa cuando cambia el `version:` de un manifest en `main`, o sea
+cuando umbrelOS ya puede actualizar; también los `-N` del paquete. No va en el CI porque el topic es
+la credencial: el script lo lee de `NTFY_ENV_FILE` y nunca se commitea. Un build o smoke roto no pasa por
+acá: ese lo avisa el issue del job `alert`.
 
 Bump a mano: editar `versions.yml` y pushear a `main` (o `workflow_dispatch`).
 
